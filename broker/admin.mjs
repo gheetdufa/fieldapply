@@ -4,8 +4,12 @@ process.umask(0o077)
 const [op, id, amount, ...extra] = process.argv.slice(2)
 const db = openLedger()
 try {
-  if (extra.length || (amount && op !== 'approve')) throw new CreditError('Unexpected arguments.')
+  if (op === 'reconcile' ? extra.length !== 1 : extra.length || (amount && op !== 'approve'))
+    throw new CreditError('Unexpected arguments.')
   switch (op) {
+    case 'reconcile':
+      db.reconcile(id, amount, extra[0])
+      break
     case 'invite':
     case 'reissue':
       console.log(db.invite(id, op === 'reissue'))
@@ -24,7 +28,7 @@ try {
       break
     default:
       throw new CreditError(
-        'Use invite|reissue|revoke USER_ID, list, approve REQUEST_NUMBER DOLLARS or deny REQUEST_NUMBER.',
+        'Use invite|reissue|revoke USER_ID, list, approve REQUEST_NUMBER DOLLARS deny REQUEST_NUMBER or reconcile USER_ID NONCE MICRODOLLARS.',
       )
   }
 } catch (e) {

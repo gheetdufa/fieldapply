@@ -165,6 +165,24 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
         )
       })
     },
+    reconcile(ref, nonce, amount) {
+      const id = accountId(ref)
+      check(
+        /^(0|[1-9]\d{0,4})$/.test(String(amount)) && Number(amount) <= hold,
+        'Use a verified amount of 0–10000 millionths of a dollar.',
+      )
+      check(
+        typeof nonce === 'string' &&
+          run(
+            "UPDATE usage SET cost=?,state='reconciled' WHERE id=? AND nonce=? AND (state='unknown' OR (state='held' AND ts<?))",
+            Number(amount),
+            id,
+            nonce,
+            now() - 120000,
+          ).changes === 1,
+        'No unresolved reservation. Wait at least two minutes after an interrupted request.',
+      )
+    },
     reserve(token, nonce, job) {
       check(typeof nonce === 'string' && /^[a-f0-9-]{32,64}$/.test(nonce), 'Invalid request ID.')
       return tx(() => {
@@ -173,6 +191,16 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
         const t = now()
         check(!one('SELECT 1 FROM usage WHERE id=? AND nonce=?', a.id, nonce), 'Request already used.')
         check(balance(a).remaining >= hold, 'Insufficient credit. Request more.')
+        const failures = one(
+          "SELECT count(*) n, sum(id=?) mine FROM usage WHERE ts>? AND (state='unknown' OR (state='held' AND ts<?))",
+          a.id,
+          t - 3600000,
+          t - 90000,
+        )
+        check(
+          failures.n < 10 && failures.mine < 3,
+          'Repeated provider failures. Try later or contact the owner.',
+        )
         const counts = one(
           "SELECT count(*) n, sum(id=?) mine, sum(id=? AND ts>?) minute, sum(ts>?) burst, sum(state='held' AND ts>?) busy, sum(id=? AND state='held' AND ts>?) active FROM usage WHERE ts>?",
           a.id,

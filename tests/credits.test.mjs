@@ -179,3 +179,21 @@ test('local bridge keeps account token out of browser, rejects provider keys, ar
   await call('forget')
   assert.equal((await call('balance')).connected, false)
 })
+
+test('repeated failures pause use and only unresolved charges can be reconciled once', (t) => {
+  const { db, advance } = fixture(t)
+  const { token } = db.redeem(db.invite('one'))
+  const stalled = db.reserve(token, randomUUID(), job)
+  assert.throws(() => db.reconcile(stalled.id, stalled.nonce, 0), /unresolved/)
+  advance(2 * minute)
+  for (let i = 0; i < 2; i++) {
+    db.settle(db.reserve(token, randomUUID(), job), null)
+    advance(minute)
+  }
+  assert.throws(() => db.reserve(token, randomUUID(), job), /provider failures/)
+  assert.throws(() => db.reconcile(stalled.id, stalled.nonce, -1), /verified/)
+  db.reconcile(stalled.id, stalled.nonce, 300)
+  assert.throws(() => db.reconcile(stalled.id, stalled.nonce, 0), /unresolved/)
+  assert.equal(db.balance(token).remaining, 20 * dollar - 2 * hold - 300)
+  db.settle(db.reserve(token, randomUUID(), job), 100)
+})
