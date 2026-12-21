@@ -1,12 +1,20 @@
 {
   "name": "fieldapply",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "cli": "node bin/fieldapply.mjs"
   },
-  "peerDependencies": { "playwright": ">=1.50.0" }
+  "peerDependencies": {
+    "playwright": ">=1.50.0"
+  },
+  "bin": {
+    "fieldapply": "./bin/fieldapply.mjs"
+  }
 }

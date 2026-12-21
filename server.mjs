@@ -1,3 +1,4 @@
+import { invoke } from './lib/agent.mjs'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -49,7 +50,7 @@ export async function start({
         return send(200, { ...engine.view(url.searchParams.get('id')), presets, states })
       if (
         req.method === 'POST' &&
-        url.pathname === '/action' &&
+        ['/agent', '/action'].includes(url.pathname) &&
         req.headers.origin === origin &&
         req.headers['content-type'] === 'application/json'
       ) {
@@ -59,7 +60,10 @@ export async function start({
           buf += part
           if (buf.length > 8000000) throw Error('Use a PDF under 5 MB.')
         }
-        return send(200, await engine.action(JSON.parse(buf)))
+        const body = JSON.parse(buf)
+        if (url.pathname === '/agent')
+          return send(200, await invoke(engine, body.command, body.args, offline))
+        return send(200, await engine.action(body))
       }
       send(404, {})
     } catch (error) {
