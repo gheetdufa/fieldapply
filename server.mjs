@@ -1,7 +1,7 @@
 import { creditClient } from './lib/credits.mjs'
 import { invoke } from './lib/agent.mjs'
 import { createServer } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import { execFile } from 'node:child_process'
@@ -15,7 +15,12 @@ export async function start({
   offline = false,
 } = {}) {
   const engine = createEngine(dir, { offline })
-  const credits = creditClient(dir, engine, !offline && process.env.FIELDAPPLY_BROKER_URL)
+  const sponsorConfig = new URL('./sponsor.json', import.meta.url)
+  const sponsor =
+    !offline &&
+    (process.env.FIELDAPPLY_BROKER_URL ||
+      (existsSync(sponsorConfig) && JSON.parse(readFileSync(sponsorConfig, 'utf8')).origin))
+  const credits = creditClient(dir, engine, sponsor)
   const token = randomBytes(24).toString('hex')
   const resources = {
     '/': ['index.html', 'text/html'],
@@ -58,7 +63,7 @@ export async function start({
           ...engine.view(url.searchParams.get('id')),
           presets,
           states,
-          sponsored: !offline && !!process.env.FIELDAPPLY_BROKER_URL,
+          sponsored: !!sponsor,
         })
       if (
         req.method === 'POST' &&

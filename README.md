@@ -70,7 +70,7 @@ Search is temporary. `add URL` saves a specific posting. `refresh` loads the sel
 
 The app listens on `127.0.0.1`. Keep it private. The user-only `data/profiles.json` holds personal details, résumé, listings, answers and history in unencrypted form. There is no login within the OS account. Anyone with that account or unrestricted local process access may be able to read it. Keep data out of Git and shared folders. Back up securely with the server stopped. Losing it also loses duplicate protection. Public search sends board requests without applicant details. Employer pages can run their own scripts.
 
-The optional [sponsor service](broker/README.md) gives each invited user a $20 allowance for job checklists. Users can request more at $5 or less. The owner decides each request. The provider key belongs only on the private owner host. Without a configured service the local queue still works. Never paste provider credentials into FieldApply or a coding agent.
+The optional [sponsor service](broker/README.md) gives each eligible account a single $20 allowance for job checklists. [Public signup](broker/LAUNCH.md) uses Google sign-in and Cloudflare Turnstile with limits on new accounts and daily spend. Private invitations also work. Run `node bin/package-client.mjs https://YOUR-HOST` to make a desktop ZIP without sharing the repository. Users can request more at $5 or less. The owner decides each request. The provider key belongs only on the private owner host. Without a configured service the local queue still works. Never paste provider credentials into FieldApply or a coding agent.
 
 ## Verification and remaining work
 
