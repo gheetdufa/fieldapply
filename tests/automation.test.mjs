@@ -222,13 +222,11 @@ test('UI saves a profile, switches to practice, answers an actual prompt and fit
     await p.locator('[name=expires]').fill('2038-01-01')
     await p.locator('[name=active]').check()
     await p.locator('[name=independent]').check()
-    await p
-      .locator('[name=pdf]')
-      .setInputFiles({
-        name: 'test.pdf',
-        mimeType: 'application/pdf',
-        buffer: Buffer.from('%PDF-1.4\n%%EOF'),
-      })
+    await p.locator('[name=pdf]').setInputFiles({
+      name: 'test.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+    })
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
     await click('Save profile')
     await p.waitForSelector('.hero')
@@ -343,4 +341,40 @@ test('Pausing cancels a queued attempt before its commit point', async () => {
   await running
   assert.equal(e.view().attempts, 0)
   assert.equal(e.view().armed, '')
+})
+
+test('copyable agent setup, disconnected credits, mobile saved filters and agent sync', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage({ viewport: { width: 390, height: 800 } })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const click = (name) => p.getByRole('button', { name, exact: true }).click({ timeout: 4000 })
+  try {
+    await p.goto(app.url)
+    await click('Agent setup')
+    const prompt = await p.locator('#promptText').inputValue()
+    assert.match(prompt, /fieldapply_status/)
+    assert.match(prompt, /Ask before installing/)
+    await click('Close')
+    await click('Credits')
+    await p.getByText('No sponsor connected', { exact: true }).waitFor({ timeout: 3000 })
+    await click('Close')
+    await click('Try a practice run')
+    await p.waitForSelector('#results')
+    const before = app.engine.revision()
+    const j = await app.engine.action({ id: 'demo', op: 'detail', jobId: 'sample:license' })
+    await app.engine.action({ id: 'demo', op: 'bookmark', jobId: j.id, saved: true, token: j.token })
+    assert.notEqual(app.engine.revision(), before)
+    await p.getByRole('button', { name: 'Saved 1', exact: true }).click({ timeout: 7500 })
+    assert.equal(await p.locator('.listing').count(), 1)
+    await p.locator('#query').fill('not a match')
+    assert.equal(await p.locator('.listing').count(), 0)
+    await p.locator('#query').fill('therapist')
+    assert.equal(await p.locator('.listing').count(), 1)
+    assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
+    assert.deepEqual(errors, [])
+  } finally {
+    await p.close()
+    await app.close()
+  }
 })

@@ -21,6 +21,7 @@ export async function start({
     '/': ['index.html', 'text/html'],
     '/mark.svg': ['mark.svg', 'image/svg+xml'],
     '/stamp.svg': ['stamp.svg', 'image/svg+xml'],
+    '/prompt.js': ['prompt.js', 'text/javascript'],
     '/app.js': ['app.js', 'text/javascript'],
     '/style.css': ['style.css', 'text/css'],
   }

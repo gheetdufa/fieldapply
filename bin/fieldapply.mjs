@@ -7,8 +7,10 @@ import { tools, validate } from '../lib/agent.mjs'
 
 const help = `FieldApply  ·  local application queue
 
+  fieldapply doctor                     Check prerequisites without installing software
   fieldapply serve                      Start the local web app
   fieldapply agent codex | claude       Launch a session with FieldApply tools
+  fieldapply agent prompt               Print the agent onboarding text
   fieldapply agent config               Print a portable MCP client entry
   fieldapply mcp                        Serve tools over stdio
 
@@ -164,6 +166,29 @@ async function main() {
     return
   }
   const url = endpoint(port)
+  if (command === 'doctor') {
+    const { availability } = await import('../lib/browser.mjs')
+    const { accessSync, constants } = await import('node:fs')
+    const { join, delimiter } = await import('node:path')
+    const installed = (name) =>
+      process.env.PATH.split(delimiter).some((dir) => {
+        try {
+          accessSync(join(dir, name), constants.X_OK)
+          return true
+        } catch {
+          return false
+        }
+      })
+    const result = {
+      node: process.version,
+      ...availability(),
+      codex: installed('codex'),
+      claude: installed('claude'),
+      server: url,
+    }
+    console.log(JSON.stringify(result, null, json ? 0 : 2))
+    return
+  }
   if (command === 'serve') {
     if (Number(port) !== 4248)
       throw Error('The persistent app uses port 4248 to avoid two writers sharing a profile.')
@@ -179,6 +204,11 @@ async function main() {
   }
   if (command === 'mcp') return stdio(port)
   if (command === 'agent') {
+    if (arg === 'prompt') {
+      const { promptText } = await import('../public/prompt.js')
+      console.log(json ? JSON.stringify({ prompt: promptText }) : promptText)
+      return
+    }
     const launch = agentLaunch(arg, port)
     if (arg === 'config') {
       console.log(JSON.stringify(launch, null, 2))
