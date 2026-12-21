@@ -1,3 +1,4 @@
+import { creditClient } from './lib/credits.mjs'
 import { invoke } from './lib/agent.mjs'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
@@ -14,6 +15,7 @@ export async function start({
   offline = false,
 } = {}) {
   const engine = createEngine(dir, { offline })
+  const credits = creditClient(dir, engine, !offline && process.env.FIELDAPPLY_BROKER_URL)
   const token = randomBytes(24).toString('hex')
   const resources = {
     '/': ['index.html', 'text/html'],
@@ -50,7 +52,7 @@ export async function start({
         return send(200, { ...engine.view(url.searchParams.get('id')), presets, states })
       if (
         req.method === 'POST' &&
-        ['/agent', '/action'].includes(url.pathname) &&
+        ['/agent', '/action', '/credits'].includes(url.pathname) &&
         req.headers.origin === origin &&
         req.headers['content-type'] === 'application/json'
       ) {
@@ -61,6 +63,7 @@ export async function start({
           if (buf.length > 8000000) throw Error('Use a PDF under 5 MB.')
         }
         const body = JSON.parse(buf)
+        if (url.pathname === '/credits') return send(200, await credits(body))
         if (url.pathname === '/agent')
           return send(200, await invoke(engine, body.command, body.args, offline))
         return send(200, await engine.action(body))
