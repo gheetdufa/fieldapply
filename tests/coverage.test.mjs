@@ -119,3 +119,37 @@ test('SmartRecruiters rotates public pages and leaves the portal for the applica
   assert.equal(result.jobs[0].manualOnly, true)
   assert.equal(checkDestination(result.jobs[0], result.jobs[0].url), false)
 })
+
+test('quick search adds relevant boards without inventing applicant details or arming', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'fieldapply-first-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  let profile
+  const engine = createEngine(dir, {
+    search: async (p) => {
+      profile = p
+      return { jobs: [], stats: [] }
+    },
+  })
+  const { id, version, fresh } = engine.view()
+  assert.equal(fresh, true)
+  const body = { id, version, op: 'startSearch', field: 'general', titles: 'LCSW' }
+  await engine.action(body)
+  assert.equal(profile.field, 'general')
+  assert.match(profile.boards, /blackbirdhealth/)
+  assert.equal(profile.locations, '')
+  assert.equal(profile.workMode, 'Any')
+  assert.deepEqual(profile.credentials, [])
+  assert.equal(engine.view().armed, '')
+  assert.equal(engine.view().fresh, false)
+  assert.ok(
+    assess(profile, { title: 'LCSW', location: 'New York', description: 'Work on site' }).checks.length,
+  )
+  assert.ok(
+    assess(
+      { ...profile, titles: '*,Harpist' },
+      { title: 'Harpist', location: 'Atlanta', description: 'Orchestra' },
+    ).checks.length,
+  )
+  await assert.rejects(engine.action(body), /Reload/)
+  assert.equal(createEngine(dir).view().id, id)
+})
