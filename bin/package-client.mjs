@@ -20,6 +20,7 @@ const files = [
   'fieldapply',
   'bin/fieldapply.mjs',
   'package.json',
+  '.gitignore',
   'server.mjs',
   ...[
     'agent',

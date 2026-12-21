@@ -61,4 +61,3 @@ node broker/admin.mjs deny REQUEST_NUMBER
 ```
 
 Pause stops new reservations and grants on the shared ledger without a redeploy. In-flight calls can finish. Revoke blocks repeat signup for that specific identity. To stop new public registrations while keeping existing accounts available, set `FIELDAPPLY_SIGNUPS_PER_DAY=0`. For suspected key exposure, revoke the provider key immediately. See the [owner guide](README.md) for usage units, refill rules, and interrupted charges.
-

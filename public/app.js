@@ -320,6 +320,7 @@ async function credits(op = 'balance', data = {}) {
         '<div class="well"><h3>No sponsor connected</h3><p>Sign up on the sponsor’s website. Start this app with the sponsor’s HTTPS address in <strong>FIELDAPPLY_BROKER_URL</strong>, then return here.</p></div><small>Never paste an API key into FieldApply or an agent chat.</small>',
     )
   let html = `<div class="eyebrow">${esc(c.host)}</div>` + explanation
+  if (c.expired) html += '<p>Access expired or was revoked. Sign in again or contact the sponsor.</p>'
   if (!c.connected)
     html +=
       '<div class="well"><h3>Get $20 for job checklists</h3><p><a rel="noreferrer" target="_blank" href="https://' +
