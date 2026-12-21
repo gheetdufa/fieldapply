@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!broker/
+broker/**
+!broker/admin.mjs
+!broker/server.mjs
+!broker/brief.mjs
+!broker/ledger.mjs
+!broker/hosting.mjs
+!lib/
+lib/**
+!lib/device.mjs
+!lib/boards.mjs
+!lib/domain.mjs
+!lib/catalog.mjs

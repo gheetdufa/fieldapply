@@ -1,12 +1,16 @@
+import { prepareDirectory, settings } from './hosting.mjs'
 import { createServer } from 'node:http'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { ledger, CreditError } from './ledger.mjs'
 import { brief } from './brief.mjs'
 
 export function openLedger() {
+  const { dir } = settings(process.env)
+  prepareDirectory(dir)
   return ledger({
-    dir: process.env.FIELDAPPLY_LEDGER_DIR || fileURLToPath(new URL('./data', import.meta.url)),
+    dir: dir || process.env.FIELDAPPLY_LEDGER_DIR || fileURLToPath(new URL('./data', import.meta.url)),
     budget: process.env.FIELDAPPLY_BUDGET_USD,
+    daily: process.env.FIELDAPPLY_DAILY_USD,
   })
 }
 export function service(db, options = {}) {
@@ -25,7 +29,13 @@ export function service(db, options = {}) {
         })
         res.end(JSON.stringify(body))
       }
-      const routes = { '/redeem': ['code'], '/balance': [], '/request': [], '/brief': ['job', 'nonce'] }
+      if (req.method === 'GET' && req.url === '/healthz') return reply(200, { ok: true })
+      const routes = {
+        '/redeem': ['code', 'publicKey'],
+        '/balance': [],
+        '/request': [],
+        '/brief': ['job', 'nonce'],
+      }
       if (
         req.method !== 'POST' ||
         !Object.hasOwn(routes, req.url) ||
@@ -56,8 +66,9 @@ export function service(db, options = {}) {
           !routes[req.url].every((k) => typeof data[k] === 'string')
         )
           return reply(400, {})
-        if (req.url === '/redeem') return reply(200, db.redeem(data.code))
+        if (req.url === '/redeem') return reply(200, db.redeem(data.code, data.publicKey))
         const token = req.headers.authorization?.match(/^Bearer (fa_[a-f0-9]{64})$/)?.[1]
+        db.authenticate(token, req.url, body, req.headers)
         if (req.url === '/brief') return reply(200, await brief(db, token, data, options))
         return reply(200, req.url === '/balance' ? db.balance(token) : db.request(token))
       } catch (error) {
@@ -71,10 +82,17 @@ export function service(db, options = {}) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.umask(0o077)
+  const { host, port } = settings(process.env)
   const db = openLedger()
+  const { cap, dailyCap } = db.list()
   const live =
-    process.env.FIELDAPPLY_LIVE_BILLING === 'yes' && Boolean(process.env.OPENAI_API_KEY) && db.list().cap > 0
-  service(db, { key: process.env.OPENAI_API_KEY, live }).listen(4250, '127.0.0.1', () =>
-    console.log('Owner service on 127.0.0.1:4250. Billing ' + (live ? 'enabled.' : 'paused.')),
+    process.env.FIELDAPPLY_LIVE_BILLING === 'yes' &&
+    Boolean(process.env.OPENAI_API_KEY) &&
+    cap > 0 &&
+    dailyCap > 0
+  if (process.env.FIELDAPPLY_LIVE_BILLING === 'yes' && !live)
+    throw Error('Missing provider key or positive grant and daily limits. Billing disabled.')
+  service(db, { key: process.env.OPENAI_API_KEY, live }).listen(port, host, () =>
+    console.log('Owner service listening. Billing ' + (live && !db.list().paused ? 'enabled.' : 'paused.')),
   )
 }

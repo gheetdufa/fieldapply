@@ -7,6 +7,12 @@ try {
   if (op === 'reconcile' ? extra.length !== 1 : extra.length || (amount && op !== 'approve'))
     throw new CreditError('Unexpected arguments.')
   switch (op) {
+    case 'pause':
+      db.pause(true)
+      break
+    case 'resume':
+      db.pause(false)
+      break
     case 'reconcile':
       db.reconcile(id, amount, extra[0])
       break
@@ -28,7 +34,7 @@ try {
       break
     default:
       throw new CreditError(
-        'Use invite|reissue|revoke USER_ID, list, approve REQUEST_NUMBER DOLLARS deny REQUEST_NUMBER or reconcile USER_ID NONCE MICRODOLLARS.',
+        'Use pause, resume, invite|reissue|revoke USER_ID, list, approve REQUEST_NUMBER DOLLARS deny REQUEST_NUMBER or reconcile USER_ID NONCE MICRODOLLARS.',
       )
   }
 } catch (e) {

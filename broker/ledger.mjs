@@ -1,3 +1,4 @@
+import { deviceKey, verifyRequest } from '../lib/device.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, chmodSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,9 +17,11 @@ function accountId(ref) {
   check(typeof ref === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(ref), 'Use a stable, opaque user ID.')
   return ref.toLowerCase()
 }
-export function ledger({ dir, budget = 0, now = Date.now }) {
+export function ledger({ dir, budget = 0, daily = 1, now = Date.now }) {
   check(/^(0|[1-9]\d{0,5})$/.test(String(budget)), 'Set a whole dollar lifetime budget.')
-  const cap = Number(budget) * dollar
+  check(/^(0|[1-9]\d{0,4})$/.test(String(daily)), 'Set a whole dollar daily ceiling.')
+  const cap = Number(budget) * dollar,
+    dailyCap = Number(daily) * dollar
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const path = join(dir, 'credits.sqlite')
   const db = new DatabaseSync(path)
@@ -28,6 +31,10 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
     'CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, grant_usd INTEGER NOT NULL, invite TEXT UNIQUE, expiry INTEGER, token TEXT UNIQUE, expires INTEGER, activated INTEGER, disabled INTEGER NOT NULL DEFAULT 0);' +
       'CREATE TABLE IF NOT EXISTS requests (number INTEGER PRIMARY KEY, id TEXT REFERENCES accounts, ts INTEGER, decision TEXT, extra INTEGER);' +
       'CREATE TABLE IF NOT EXISTS usage (id TEXT REFERENCES accounts, nonce TEXT, job TEXT, ts INTEGER, cost INTEGER, state TEXT, PRIMARY KEY(id,nonce));' +
+      'CREATE TABLE IF NOT EXISTS controls (name TEXT PRIMARY KEY);' +
+      'CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY REFERENCES accounts, public_key TEXT NOT NULL);' +
+      'CREATE TABLE IF NOT EXISTS receipts (id TEXT REFERENCES accounts, nonce TEXT, ts INTEGER, PRIMARY KEY(id,nonce));' +
+      'CREATE INDEX IF NOT EXISTS receipts_time ON receipts(ts);' +
       'CREATE INDEX IF NOT EXISTS usage_time ON usage(ts);',
   )
   const one = (q, ...args) => db.prepare(q).get(...args)
@@ -44,7 +51,9 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
     }
   }
   const allocated = () => one('SELECT coalesce(sum(grant_usd),0) n FROM accounts').n
+  const paused = () => !!one("SELECT 1 FROM controls WHERE name='paused'")
   function available(amount) {
+    check(!paused(), 'Owner has paused billing.')
     check(allocated() + amount <= cap && cap > 0, 'Owner budget unavailable. Contact the owner.')
     check(!one("SELECT 1 FROM usage WHERE state='overrun'"), 'Billing paused. Owner review required.')
   }
@@ -73,6 +82,10 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
   }
   return {
     close: () => db.close(),
+    pause(value) {
+      if (value) run("INSERT OR IGNORE INTO controls VALUES ('paused')")
+      else run("DELETE FROM controls WHERE name='paused'")
+    },
     invite(ref, reissue = false) {
       const id = accountId(ref),
         code = secret('invite_')
@@ -99,7 +112,24 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
         'Unknown user.',
       )
     },
-    redeem(code) {
+    authenticate(token, path, body, headers) {
+      const a = user(token)
+      const key = one('SELECT public_key FROM devices WHERE id=?', a.id)?.public_key
+      check(
+        verifyRequest(key, token, path, body, headers, now()),
+        'Device verification failed. Check your clock or reconnect.',
+      )
+      tx(() => {
+        run('DELETE FROM receipts WHERE ts<?', now() - 240000)
+        check(
+          run('INSERT OR IGNORE INTO receipts VALUES (?,?,?)', a.id, headers['x-fa-once'], now()).changes ===
+            1,
+          'Duplicate request.',
+        )
+      })
+    },
+    redeem(code, publicKey) {
+      check(deviceKey(publicKey), 'Valid device required.')
       check(typeof code === 'string' && /^invite_[\da-f]{64}$/.test(code))
       return tx(() => {
         const token = secret('fa_')
@@ -113,7 +143,9 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
             now(),
           ).changes === 1,
         )
-        return { token, ...balance(user(token)) }
+        const account = user(token)
+        run('INSERT OR REPLACE INTO devices VALUES (?,?)', account.id, publicKey)
+        return { token, ...balance(account) }
       })
     },
     balance: (token) => balance(user(token)),
@@ -128,6 +160,9 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
     list() {
       return {
         cap,
+        paused: paused(),
+        dailyCap,
+        spent24h: one('SELECT coalesce(sum(cost),0) n FROM usage WHERE ts>?', now() - day).n,
         allocated: allocated(),
         accounts: db
           .prepare(
@@ -191,6 +226,8 @@ export function ledger({ dir, budget = 0, now = Date.now }) {
         const t = now()
         check(!one('SELECT 1 FROM usage WHERE id=? AND nonce=?', a.id, nonce), 'Request already used.')
         check(balance(a).remaining >= hold, 'Insufficient credit. Request more.')
+        const spent = one('SELECT coalesce(sum(cost),0) n FROM usage WHERE ts>?', t - day).n
+        check(spent + hold <= dailyCap, 'Sponsor daily ceiling reached. Try later.')
         const failures = one(
           "SELECT count(*) n, sum(id=?) mine FROM usage WHERE ts>? AND (state='unknown' OR (state='held' AND ts<?))",
           a.id,
