@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 230" fill="none">
+ <defs>
+   <mask id="edge"><rect width="166" height="194" x="0" y="0" fill="white"/><rect width="166" height="194" x="0" y="0" stroke="black" stroke-width="9" stroke-linecap="round" stroke-dasharray=".01 12.84"/></mask>
+   <path id="around" d="M60 138a50 50 0 1 1 100 0a50 50 0 1 1-100 0"/>
+   <pattern id="stripes" width="4" height="4" patternUnits="userSpaceOnUse"><path stroke="#fff" stroke-width="1" d="M0 0h4"/></pattern>
+ </defs>
+ <g transform="translate(145 8) rotate(10 83 97)">
+  <rect width="166" height="194" mask="url(#edge)" fill="#2044c8"/>
+  <path stroke="#f9f7ee" d="M11 11H155V183H11z"/>
+  <circle cx="83" cy="92" r="64" fill="url(#stripes)" opacity=".63"/>
+  <g fill="#f9f7ee" font-family="Helvetica,Arial" font-weight="700">
+   <text x="19" y="32" font-size="18">FA</text>
+   <text x="147" y="32" text-anchor="end" font-size="12">01</text>
+   <text x="83" y="173" text-anchor="middle" letter-spacing="4" font-size="9">AIR MAIL</text>
+  </g>
+  <g stroke="#2044c8" stroke-width="2" stroke-linejoin="round" fill="#f9f7ee">
+   <path d="m18 82 129-42-42 105-31-36-21 12 11-29Z"/>
+   <path d="M64 92 147 40 53 121Z" fill="#2044c8"/>
+   <path d="M53 121 74 96 147 40 90 113Z" fill="#a6bef7"/>
+   <path d="M74 96 147 40 105 145Z"/>
+  </g>
+ </g>
+ <g transform="rotate(-12 110 138)" stroke="#222824" opacity=".84">
+  <circle cx="110" cy="138" r="61" stroke-width="2"/>
+  <circle cx="110" cy="138" r="56"/>
+  <circle cx="110" cy="138" r="36"/>
+  <g fill="#222824" font-family="monospace" font-size="11" letter-spacing="3.5" stroke="none">
+   <text dy="7"><textPath href="#around" startOffset="3%">FIELDAPPLY • EXPRESS • FIELDAPPLY • </textPath></text>
+   <text x="110" y="142" text-anchor="middle" font-size="12" letter-spacing="1" font-weight="700">LOCAL</text>
+  </g>
+  <path d="M84 127H136M84 149H136"/>
+  <g stroke-width="2">
+   <path id="wave" d="M166 119q22-12 44 0t44 0t44 0"/>
+   <use href="#wave" y="11"/><use href="#wave" y="22"/><use href="#wave" y="33"/><use href="#wave" y="44"/>
+  </g>
+ </g>
+</svg>

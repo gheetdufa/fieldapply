@@ -19,6 +19,8 @@ export async function start({
   const token = randomBytes(24).toString('hex')
   const resources = {
     '/': ['index.html', 'text/html'],
+    '/mark.svg': ['mark.svg', 'image/svg+xml'],
+    '/stamp.svg': ['stamp.svg', 'image/svg+xml'],
     '/app.js': ['app.js', 'text/javascript'],
     '/style.css': ['style.css', 'text/css'],
   }
@@ -48,8 +50,15 @@ export async function start({
         )
       }
       if (req.headers['x-fieldapply'] !== token) return send(403, { error: 'Reload this window.' })
+      if (req.method === 'GET' && url.pathname === '/revision')
+        return send(200, { revision: engine.revision() })
       if (req.method === 'GET' && url.pathname === '/state')
-        return send(200, { ...engine.view(url.searchParams.get('id')), presets, states })
+        return send(200, {
+          ...engine.view(url.searchParams.get('id')),
+          presets,
+          states,
+          sponsored: !offline && !!process.env.FIELDAPPLY_BROKER_URL,
+        })
       if (
         req.method === 'POST' &&
         ['/agent', '/action', '/credits'].includes(url.pathname) &&
