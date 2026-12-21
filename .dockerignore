@@ -3,6 +3,7 @@
 !broker/
 broker/**
 !broker/admin.mjs
+!broker/signup.mjs
 !broker/server.mjs
 !broker/brief.mjs
 !broker/ledger.mjs

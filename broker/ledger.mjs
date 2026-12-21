@@ -17,9 +17,10 @@ function accountId(ref) {
   check(typeof ref === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(ref), 'Use a stable, opaque user ID.')
   return ref.toLowerCase()
 }
-export function ledger({ dir, budget = 0, daily = 1, now = Date.now }) {
+export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date.now }) {
   check(/^(0|[1-9]\d{0,5})$/.test(String(budget)), 'Set a whole dollar lifetime budget.')
   check(/^(0|[1-9]\d{0,4})$/.test(String(daily)), 'Set a whole dollar daily ceiling.')
+  check(/^(0|[1-9]\d{0,3})$/.test(String(signupLimit)), 'Set a whole number of daily public signups.')
   const cap = Number(budget) * dollar,
     dailyCap = Number(daily) * dollar
   mkdirSync(dir, { recursive: true, mode: 0o700 })
@@ -32,6 +33,7 @@ export function ledger({ dir, budget = 0, daily = 1, now = Date.now }) {
       'CREATE TABLE IF NOT EXISTS requests (number INTEGER PRIMARY KEY, id TEXT REFERENCES accounts, ts INTEGER, decision TEXT, extra INTEGER);' +
       'CREATE TABLE IF NOT EXISTS usage (id TEXT REFERENCES accounts, nonce TEXT, job TEXT, ts INTEGER, cost INTEGER, state TEXT, PRIMARY KEY(id,nonce));' +
       'CREATE TABLE IF NOT EXISTS controls (name TEXT PRIMARY KEY);' +
+      'CREATE TABLE IF NOT EXISTS members (id TEXT PRIMARY KEY REFERENCES accounts, created INTEGER, last_login INTEGER);' +
       'CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY REFERENCES accounts, public_key TEXT NOT NULL);' +
       'CREATE TABLE IF NOT EXISTS receipts (id TEXT REFERENCES accounts, nonce TEXT, ts INTEGER, PRIMARY KEY(id,nonce));' +
       'CREATE INDEX IF NOT EXISTS receipts_time ON receipts(ts);' +
@@ -85,6 +87,42 @@ export function ledger({ dir, budget = 0, daily = 1, now = Date.now }) {
     pause(value) {
       if (value) run("INSERT OR IGNORE INTO controls VALUES ('paused')")
       else run("DELETE FROM controls WHERE name='paused'")
+    },
+    signup(identity) {
+      check(
+        identity?.email_verified === true &&
+          typeof identity.email === 'string' &&
+          identity.email.includes('@') &&
+          typeof identity.sub === 'string' &&
+          /^[a-zA-Z0-9_-]{1,255}$/.test(identity.sub),
+        'Use a verified Google account.',
+      )
+      // Stable subject from server-authenticated Google UserInfo. Do not retain email or access tokens.
+      const id = 'g_' + hash('https://accounts.google.com/' + identity.sub).slice(0, 48)
+      const code = secret('invite_')
+      return tx(() => {
+        const t = now()
+        const member = one(
+          'SELECT a.disabled,m.last_login FROM accounts a JOIN members m ON m.id=a.id WHERE a.id=?',
+          id,
+        )
+        if (member) {
+          check(!member.disabled, 'Contact the sponsor about this account.')
+          check(t >= member.last_login + 30000, 'Please wait 30 seconds before reconnecting.')
+          run('UPDATE members SET last_login=? WHERE id=?', t, id)
+        } else {
+          check(
+            one('SELECT count(*) n FROM members WHERE created>?', t - day).n < Number(signupLimit),
+            'Public signup limit reached. Please try again tomorrow.',
+          )
+          available(20 * dollar)
+          run('INSERT INTO accounts (id,grant_usd) VALUES (?,?)', id, 20 * dollar)
+          run('INSERT INTO members VALUES (?,?,?)', id, t, t)
+        }
+        // Keep an existing device connected until the new code is actually redeemed.
+        run('UPDATE accounts SET invite=?,expiry=? WHERE id=?', hash(code), t + 600000, id)
+        return { code, returning: !!member }
+      })
     },
     invite(ref, reissue = false) {
       const id = accountId(ref),
@@ -160,6 +198,8 @@ export function ledger({ dir, budget = 0, daily = 1, now = Date.now }) {
     list() {
       return {
         cap,
+        signupLimit: Number(signupLimit),
+        signups24h: one('SELECT count(*) n FROM members WHERE created>?', now() - day).n,
         paused: paused(),
         dailyCap,
         spent24h: one('SELECT coalesce(sum(cost),0) n FROM usage WHERE ts>?', now() - day).n,

@@ -1,3 +1,4 @@
+import { signupSettings, signupHandler } from './signup.mjs'
 import { prepareDirectory, settings } from './hosting.mjs'
 import { createServer } from 'node:http'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -11,6 +12,7 @@ export function openLedger() {
     dir: dir || process.env.FIELDAPPLY_LEDGER_DIR || fileURLToPath(new URL('./data', import.meta.url)),
     budget: process.env.FIELDAPPLY_BUDGET_USD,
     daily: process.env.FIELDAPPLY_DAILY_USD,
+    signupLimit: process.env.FIELDAPPLY_SIGNUPS_PER_DAY,
   })
 }
 export function service(db, options = {}) {
@@ -18,6 +20,7 @@ export function service(db, options = {}) {
   let reset = 0,
     requests = 0,
     redemptions = 0
+  const signup = signupHandler(db, options.signup, options.identityProvider)
   const server = createServer(
     { requestTimeout: 10000, headersTimeout: 8000, maxHeaderSize: 4096 },
     async (req, res) => {
@@ -30,6 +33,8 @@ export function service(db, options = {}) {
         res.end(JSON.stringify(body))
       }
       if (req.method === 'GET' && req.url === '/healthz') return reply(200, { ok: true })
+      if (req.url === '/' || req.url === '/signup' || req.url.startsWith('/auth/google?'))
+        return signup(req, res)
       const routes = {
         '/redeem': ['code', 'publicKey'],
         '/balance': [],
@@ -92,7 +97,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     dailyCap > 0
   if (process.env.FIELDAPPLY_LIVE_BILLING === 'yes' && !live)
     throw Error('Missing provider key or positive grant and daily limits. Billing disabled.')
-  service(db, { key: process.env.OPENAI_API_KEY, live }).listen(port, host, () =>
-    console.log('Owner service listening. Billing ' + (live && !db.list().paused ? 'enabled.' : 'paused.')),
+  service(db, { key: process.env.OPENAI_API_KEY, live, signup: signupSettings(process.env) }).listen(
+    port,
+    host,
+    () =>
+      console.log('Owner service listening. Billing ' + (live && !db.list().paused ? 'enabled.' : 'paused.')),
   )
 }
