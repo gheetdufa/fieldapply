@@ -1,0 +1,68 @@
+/* First run: a field, a question and a search */
+.welcome {
+  position: relative;
+  padding: 52px 40px 32px;
+  overflow: hidden;
+  color: #fff;
+  background: #2344d6 url('/field.svg') right bottom / cover no-repeat;
+  border-radius: 18px;
+}
+.welcome h1 {
+  max-width: 13ch;
+  font-size: clamp(38px, 5.4vw, 60px);
+  line-height: 0.98;
+}
+.welcome > p {
+  max-width: 40ch;
+  margin-top: 16px;
+  font-size: 17px;
+  color: #e6ecff;
+}
+.finder {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr auto;
+  align-items: end;
+  gap: 14px;
+  margin-top: 84px;
+  padding: 20px;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -18px #3d2b0099;
+}
+.finder :is(input, select, button) {
+  height: 48px;
+}
+.finder button {
+  padding-inline: 24px;
+  font-size: 15px;
+}
+.finder small {
+  grid-column: 1/-1;
+}
+@media (max-width: 900px) {
+  .finder {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 72px;
+  }
+  .finder > button {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 700px) {
+  .welcome {
+    margin-inline: -16px;
+    padding: 30px 16px 20px;
+    border-radius: 0;
+    background-size: auto 330px;
+    background-position: 78% 190px;
+  }
+  main:has(.welcome) {
+    padding-top: 0;
+  }
+  .finder {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 130px;
+    padding: 16px;
+  }
+}
