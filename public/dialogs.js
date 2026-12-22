@@ -1,5 +1,5 @@
 import { employer } from './employers.js'
-import { btn, esc } from './html.js'
+import { btn, esc, tileFor } from './html.js'
 import { icon } from './icons.js'
 import { promptText } from './prompt.js'
 import { dialog } from './shell.js'
@@ -27,21 +27,17 @@ export function addJob() {
 }
 export function profiles() {
   dialog(
-    'Applicant profiles',
-    app.state.profiles
+    'Profiles',
+    `<p>Each profile has its own résumé, search, answers and history. Keep one per person, or one per kind of job.</p>
+    <ul class="people">${app.state.profiles
       .map(
         (a) =>
-          '<button class="item" data-act="switch" data-id="' +
-          a.id +
-          '"><span class="body">' +
-          esc(a.label) +
-          '</span>' +
-          icon(app.id === a.id ? 'check' : 'right') +
-          '</button>',
+          `<li><button type="button" data-act="switch" data-id="${esc(a.id)}" ${app.id === a.id ? 'aria-current="true"' : ''}>${tileFor(a.label)}<span>${esc(a.label)}</span>${app.id === a.id ? icon('check') : ''}</button></li>`,
       )
-      .join('') +
-      '<form id="create" class="stack"><label>New profile name<input required name="name" placeholder="Applicant or search name"></label><button class="primary" type="submit">Create separate profile</button></form><small>Profiles keep résumés, answers and queues separate. Anyone with access to this Mac account can read them.</small>' +
-      btn('demo', 'Practice with sample data', 'play'),
+      .join('')}</ul>
+    <form id="create" class="inline"><label>New profile<input required name="name" maxlength="60" placeholder="A name or a kind of job"></label><button type="submit">Create</button></form>
+    <small>Anyone who can use this computer account can open these profiles.</small>`,
+    { foot: btn('demo', 'Try a practice run', 'play', 'link') },
   )
 }
 export function enable() {
