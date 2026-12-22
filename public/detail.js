@@ -2,11 +2,23 @@ import { place } from './employers.js'
 import { btn, check, esc, tileFor } from './html.js'
 import { icon } from './icons.js'
 import { dialog } from './shell.js'
-import { complete, pill } from './status.js'
+import { complete, groups, meaning, pill } from './status.js'
 import { action, app, demo } from './store.js'
 import { ago } from './time.js'
 
-export function ask(f, i, prompts) {
+// Boards send one long string with bullets between blocks. Short lines without an
+// ending are almost always headings.
+function prose(text) {
+  return String(text || 'This posting has no description here. Open the original to read it.')
+    .split(' • ')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) =>
+      line.length < 64 && !/[.,;!?]$/.test(line) ? `<h4>${esc(line)}</h4>` : `<p>${esc(line)}</p>`,
+    )
+    .join('')
+}
+function ask(f, i, prompts) {
   const repeated = prompts.filter((prompt) => prompt.label === f.label)
   const kind = f.multiple ? 'select all that apply' : f.options.length ? 'choose one' : 'enter a response'
   const context =
@@ -66,16 +78,15 @@ export async function detail(jobId) {
   )}</p>${pill(item)}</div></div>`
   if (!demo())
     html += `<div class="actions"><a class="button" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Open the original posting ${icon('out')}</a></div>`
-  html +=
-    '<details><summary>Full job description</summary><p>' +
-    esc(j.description.split(' • ').join('\n')) +
-    '</p></details>'
+  const tone = groups.attention(item) ? 'handoff' : complete.includes(item.status) ? 'good' : ''
+  html += `<div class="meaning ${tone}">${icon(tone === 'good' ? 'check' : 'info')}<div><p>${meaning[item.status]}</p>${
+    j.note && j.note !== m.blocked ? '<p>' + esc(j.note) + '</p>' : ''
+  }</div></div>`
   if (!demo() && !j.manualOnly && app.state.sponsored)
     html +=
       '<details><summary>Sponsored job checklist</summary><p>The sponsor receives the public job ID and sends the posting text to OpenAI. No résumé or answers. Check the result yourself. It cannot change your application.</p><div id="brief">' +
       btn('brief', 'Generate checklist · up to $0.01') +
       '</div></details>'
-  if (j.note) html += '<div class="notice">' + esc(j.note) + '</div>'
   if (!locked) {
     if (m.blocked)
       html +=
@@ -129,5 +140,8 @@ export async function detail(jobId) {
       ? btn('external', 'I applied elsewhere', '', 'link')
       : '') +
     '</div>'
+  // Show the posting straight away while deciding. Tuck it away once there are questions to answer.
+  const reading = groups.review(item) && !j.review
+  html += `<details class="description" ${reading ? 'open' : ''}><summary>Job description</summary><div class="posting">${prose(j.description)}</div></details>`
   dialog('Job details', html, { sheet: true })
 }

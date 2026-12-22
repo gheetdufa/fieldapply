@@ -124,3 +124,42 @@ dialog.sheet > .pad {
 .job-head .pill {
   margin-top: 10px;
 }
+.meaning {
+  display: flex;
+  gap: 10px;
+  padding: 13px 16px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--sunken);
+  border-radius: 10px;
+}
+.meaning p {
+  margin: 0;
+  color: inherit;
+}
+.meaning p + p {
+  margin-top: 6px;
+}
+.meaning svg {
+  margin-top: 2px;
+}
+.meaning.handoff {
+  color: var(--sun-ink);
+  background: var(--sun-soft);
+}
+.meaning.good {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+.posting {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.posting h4 {
+  margin: 20px 0 2px;
+  font-size: 15px;
+}
+.posting p {
+  margin: 6px 0 0;
+  color: var(--ink);
+}
