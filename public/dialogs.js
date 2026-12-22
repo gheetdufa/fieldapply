@@ -63,3 +63,21 @@ export function enable() {
       '<form id="enable" class="stack"><label>Type APPLY to authorize this session<input required autocomplete="off" pattern="APPLY" name="confirm"></label><button class="primary">Enable & run</button></form>',
   )
 }
+export function boards() {
+  dialog(
+    'Board coverage',
+    app.state.stats
+      .map(
+        (s) =>
+          '<div class="well"><b>' +
+          esc(s.source) +
+          '</b><p>' +
+          esc(
+            s.error ||
+              s.count + ' matches from ' + s.total + ' postings' + (s.more ? ' · next page on refresh' : ''),
+          ) +
+          '</p></div>',
+      )
+      .join(''),
+  )
+}

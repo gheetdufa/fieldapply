@@ -1,16 +1,15 @@
-import { inbox, results } from './jobs.js'
-import { detail } from './detail.js'
-import { license, profile, setLicense } from './profile.js'
-import { agentSetup, addJob, profiles, enable } from './dialogs.js'
+import { agentSetup, addJob, boards, enable, profiles } from './dialogs.js'
 import { credits, makeBrief } from './credits.js'
+import { detail } from './detail.js'
 import { history } from './history.js'
-import { page, modal, alertUser, dialog, status, heading } from './shell.js'
-import { stamp } from './time.js'
-import { complete, pill, inGroup } from './status.js'
-import { $, esc, btn, options, check } from './html.js'
+import { $, btn, esc } from './html.js'
 import { icon } from './icons.js'
+import { inbox, results } from './jobs.js'
+import { license, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
-import { app, demo, action, credit, load, request } from './store.js'
+import { alertUser, modal, status } from './shell.js'
+import { action, app, demo, load, request } from './store.js'
+
 async function reload(render = true) {
   await load()
   if (render) draw()
@@ -134,26 +133,7 @@ document.addEventListener('click', async (e) => {
       app.limit += 40
       return inbox()
     case 'boards':
-      return dialog(
-        'Board coverage',
-        app.state.stats
-          .map(
-            (s) =>
-              '<div class="well"><b>' +
-              esc(s.source) +
-              '</b><p>' +
-              esc(
-                s.error ||
-                  s.count +
-                    ' matches from ' +
-                    s.total +
-                    ' postings' +
-                    (s.more ? ' · next page on refresh' : ''),
-              ) +
-              '</p></div>',
-          )
-          .join(''),
-      )
+      return boards()
   }
   await run(async () => {
     switch (act) {
