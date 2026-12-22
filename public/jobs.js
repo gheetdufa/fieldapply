@@ -94,18 +94,17 @@ function toolbar() {
     blocked: 'On hold',
     skipped: 'Skipped',
   }
-  return `<div class="toolbar"><div class="tabs">${Object.entries(names)
-    .map(([k, v]) =>
-      btn(
-        'filter',
-        v + ' ' + app.state.jobs.filter((j) => inGroup(j, k)).length,
-        '',
-        k === app.filter ? 'active' : '',
-        k,
-      ),
+  const tabs = Object.entries(names)
+    .map(([key, name]) => [key, name, app.state.jobs.filter((j) => inGroup(j, key)).length])
+    // Rare groups appear only when they hold something.
+    .filter(([key, , n]) => n || key === app.filter || !['blocked', 'skipped'].includes(key))
+  return `<div class="tabs" role="group" aria-label="Show jobs">${tabs
+    .map(
+      ([key, name, n]) =>
+        `<button type="button" data-act="filter" data-id="${key}" aria-pressed="${key === app.filter}" class="${key === app.filter ? 'active' : ''}">${name} <span class="count">${n}</span></button>`,
     )
     .join('')}</div>
-    <input type="search" id="query" aria-label="Filter jobs" placeholder="Filter by title, company or city" value="${esc(app.term)}"></div><div id="results"></div>`
+    <div class="toolbar"><div class="search">${icon('search')}<input type="search" id="query" aria-label="Filter jobs" placeholder="Search by title, company or city" value="${esc(app.term)}"></div></div><div id="results"></div>`
 }
 export function results() {
   const visible = app.state.jobs.filter(

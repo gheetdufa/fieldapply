@@ -120,41 +120,6 @@ footer svg {
 footer .link {
   font-size: 13px;
 }
-.summary {
-  padding: 18px 0;
-  border-block: 1px solid var(--line);
-  margin-bottom: 20px;
-}
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0 16px;
-  border-bottom: 1px solid var(--ink);
-}
-.tabs {
-  display: flex;
-  gap: 3px;
-  flex-wrap: wrap;
-}
-.tabs button {
-  border: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--dim);
-  padding: 7px 10px;
-  min-height: 35px;
-}
-.tabs button.active {
-  background: var(--ink);
-  color: white;
-}
-#query {
-  max-width: 260px;
-  font-size: 14px;
-}
 .listing,
 .item {
   display: flex;
@@ -394,12 +359,6 @@ details p,
   .item .pill {
     justify-self: start;
     min-width: 0;
-  }
-  .tabs button {
-    padding: 6px 8px;
-  }
-  #query {
-    max-width: 100%;
   }
   dialog > .row {
     padding: 7px 16px;
