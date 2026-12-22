@@ -5,7 +5,7 @@ import { help } from './help.js'
 import { activity } from './history.js'
 import { $ } from './html.js'
 import { inbox, results, visibleJobs } from './jobs.js'
-import { jump, license, picked, profile, setLicense } from './profile.js'
+import { jump, license, noteChanges, picked, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
 import { parse, remember } from './route.js'
 import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
@@ -26,6 +26,7 @@ function draw() {
   else inbox()
 }
 document.addEventListener('input', (e) => {
+  if (e.target.closest('#setup')) noteChanges()
   if (e.target.id === 'query') {
     app.term = e.target.value
     app.limit = 40
@@ -137,9 +138,12 @@ document.addEventListener('click', async (e) => {
     case 'enable':
       return enable()
     case 'license':
-      return $('#licenses').insertAdjacentHTML('beforeend', license())
+      $('#licenses').insertAdjacentHTML('beforeend', license())
+      noteChanges()
+      return $('#licenses > :last-child [name=type]').focus()
     case 'remove':
-      return button.closest('.license').remove()
+      button.closest('.license').remove()
+      return noteChanges()
     case 'filter':
       app.filter = key
       app.limit = 40
@@ -226,6 +230,7 @@ document.addEventListener('change', (e) => {
     app.sort = e.target.value
     return results()
   }
+  if (e.target.closest('#setup')) queueMicrotask(noteChanges)
   if (e.target.matches('#setup [name=pdf]')) return picked(e.target)
   if (!e.target.matches('#setup [name=field]')) return
   const f = $('#setup').elements

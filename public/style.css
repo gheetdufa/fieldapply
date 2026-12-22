@@ -58,13 +58,6 @@ fieldset,
   border: 1px solid var(--line);
   border-radius: 6px;
 }
-.form-footer {
-  position: sticky;
-  bottom: 0;
-  padding: 18px 0;
-  background: var(--bg);
-  border-top: 1px solid var(--ink);
-}
 details p,
 .brief {
   white-space: pre-line;
@@ -98,12 +91,6 @@ details p,
     font-size: 29px;
     letter-spacing: -0.9px;
   }
-  .form-footer {
-    position: static;
-  }
-  .form-footer button {
-    padding: 9px 12px;
-  }
   .item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -118,11 +105,7 @@ details p,
     min-width: 0;
   }
 }
-@media (max-width: 370px) {
-  .form-footer .actions {
-    gap: 6px;
-  }
-}
+
 .brief {
   white-space: pre-line;
 }

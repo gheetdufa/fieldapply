@@ -111,10 +111,11 @@ export function profile() {
       'A cap on how many applications can go out each day, even with auto-apply on.',
       `<label class="short">Applications per day<input name="daily" type="number" min="1" max="20" required value="${p.daily}"></label>`,
     ) +
-    '<div class="row form-footer"><small>Saving pauses auto-apply. Changes clear answers you have approved but not sent.</small><div class="actions"><button type="submit">Save profile</button><button class="primary" type="submit" value="search">Save & find jobs</button></div></div></form></div>' +
+    '<div class="savebar"><small id="saveNote">Everything is saved.</small><button type="submit">Save profile</button><button class="primary" type="submit" value="search">Save & find jobs</button></div></form></div>' +
     footer()
   document.querySelectorAll('#setup [data-tokens] textarea').forEach(showTokens)
   setLicense()
+  settle()
 }
 export function setLicense() {
   const f = $('#setup').elements
@@ -141,4 +142,23 @@ export function picked(input) {
   $('#pdfName').textContent = file && !bad ? file.name : app.state.resume || 'Drop your résumé here'
   $('#pdfHint').textContent = bad || (file ? 'Ready. It’s added when you save.' : 'Choose a PDF, up to 5 MB.')
   $('#pdfHint').classList.toggle('danger', !!bad)
+}
+// Compare with what was loaded, so typing and undoing it doesn't leave a warning behind.
+const snapshot = () => {
+  const form = $('#setup')
+  return form && JSON.stringify([...new FormData(form)].map(([k, v]) => [k, v instanceof File ? v.name : v]))
+}
+let loaded = ''
+export const unsaved = () => !!loaded && !!$('#setup') && snapshot() !== loaded
+export const settle = () => (loaded = snapshot() || '')
+export function noteChanges() {
+  const note = $('#saveNote')
+  if (!note) return
+  const dirty = unsaved()
+  note.parentElement.classList.toggle('dirty', dirty)
+  note.textContent = !dirty
+    ? 'Everything is saved.'
+    : app.state.armed === app.id
+      ? 'Unsaved changes. Saving pauses auto-apply and clears unsent approvals.'
+      : 'Unsaved changes. Saving clears approvals you haven’t sent.'
 }
