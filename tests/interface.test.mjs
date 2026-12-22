@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { missing, newProfile } from '../lib/domain.mjs'
 import { employer, place, tile } from '../public/employers.js'
+import { nextStep, setupSteps } from '../public/next.js'
 import { groups, inGroup, meaning, statuses } from '../public/status.js'
 import { ago, dayLabel, stamp } from '../public/time.js'
 
@@ -48,4 +50,36 @@ test('Interface puts every job in exactly one group and keeps manual-only boards
   assert.equal(inGroup({ status: 'manual', manualOnly: true }, 'attention'), false)
   assert.equal(inGroup({ status: 'manual', manualOnly: false }, 'attention'), true)
   assert.equal(inGroup({ status: 'qualify' }, 'attention'), false)
+})
+
+test('Interface suggests one next step and asks for the profile before any answers', () => {
+  const view = (statuses, extra = {}) => ({
+    id: 'a',
+    armed: '',
+    missing: [],
+    profile: { licenseRequired: false },
+    jobs: statuses.map((status) => ({ status })),
+    ...extra,
+  })
+  const incomplete = view(['questions'], { missing: ['name, email and phone', 'a PDF résumé'] })
+  assert.equal(nextStep(incomplete).key, 'about')
+  assert.deepEqual(
+    setupSteps(incomplete).map((s) => s.done),
+    [true, false, false],
+  )
+  assert.equal(nextStep(view(['new', 'ready', 'questions', 'uncertain'])).title, '2 jobs need you')
+  assert.equal(nextStep(view(['questions'])).title, '1 job needs you')
+  assert.equal(nextStep(view(['new', 'ready'])).act, 'enable')
+  assert.equal(nextStep(view(['new', 'ready'], { armed: 'a' })).act, 'review')
+  assert.equal(nextStep(view(['submitted'])).act, undefined)
+})
+test('Interface setup steps recognize everything the server can report missing', () => {
+  for (const field of ['clinical', 'custom']) {
+    const profile = newProfile(field)
+    const state = { missing: missing(profile, null), profile }
+    assert.ok(state.missing.length)
+    const open = setupSteps(state).filter((s) => !s.done).length
+    assert.equal(open, 3, field)
+  }
+  assert.ok(setupSteps({ missing: [], profile: newProfile('clinical') }).every((s) => s.done))
 })
