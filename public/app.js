@@ -27,12 +27,18 @@ async function reload(render = true) {
   if (render) draw()
 }
 function draw() {
+  // Rendering replaces the page, which would drop a keyboard user back at the top.
+  const { act, id: key } = document.activeElement?.dataset || {}
   remember()
   masthead()
   status()
   if (app.tab === 'profile' && !demo()) profile()
   else if (app.tab === 'history') activity()
   else inbox()
+  if (act && !modal.open)
+    [...document.querySelectorAll('[data-act]')]
+      .find((el) => el.dataset.act === act && (el.dataset.id || '') === (key || ''))
+      ?.focus({ preventScroll: true })
 }
 document.addEventListener('input', (e) => {
   if (e.target.closest('#setup')) noteChanges()
