@@ -54,3 +54,16 @@ export const label = (j) =>
       : statuses[j.status]
 export const pill = (j) =>
   `<span class="pill ${j.status} ${groups.attention(j) ? 'handoff' : ''}">${label(j)}</span>`
+// Sending records two events: the attempt with its answers, then the result. People
+// think of that as one thing, so show the result and keep the answers inside it.
+export function merge(events) {
+  const out = []
+  for (let i = 0; i < events.length; i++) {
+    const [event, before] = [events[i], events[i + 1]]
+    if (!event.attempt && before?.attempt && before.id === event.id) {
+      out.push({ ...event, fields: before.fields })
+      i++
+    } else out.push(event)
+  }
+  return out
+}

@@ -1,23 +1,10 @@
 import { btn, esc, tileFor } from './html.js'
 import { plural } from './next.js'
 import { footer, heading, page } from './shell.js'
-import { complete, inGroup, label } from './status.js'
+import { complete, inGroup, label, merge } from './status.js'
 import { app, demo } from './store.js'
 import { clock, dayLabel } from './time.js'
 
-// Sending records two events: the attempt with its answers, then the result. People
-// think of that as one thing, so show the result and keep the answers inside it.
-export function merge(events) {
-  const out = []
-  for (let i = 0; i < events.length; i++) {
-    const [event, before] = [events[i], events[i + 1]]
-    if (!event.attempt && before?.attempt && before.id === event.id) {
-      out.push({ ...event, fields: before.fields })
-      i++
-    } else out.push(event)
-  }
-  return out
-}
 function entry(e) {
   const tone = complete.includes(e.status) ? e.status : ''
   return `<li><time>${clock(e.time)}</time>${tileFor(e.company)}<div><b>${esc(e.title)}</b><small>${esc(e.company)}</small>${

@@ -5,7 +5,7 @@ import { missing, newProfile, presets } from '../lib/domain.mjs'
 import { employer, place, readBoard, tile } from '../public/employers.js'
 import { nextStep, setupSteps } from '../public/next.js'
 import { address, parse } from '../public/route.js'
-import { groups, inGroup, meaning, statuses } from '../public/status.js'
+import { groups, inGroup, meaning, merge, statuses } from '../public/status.js'
 import { ago, dayLabel, stamp } from '../public/time.js'
 
 const now = new Date(2026, 5, 17, 15, 0)
@@ -114,4 +114,21 @@ test('Interface turns pasted board links into addresses the server accepts', () 
     assert.throws(() => readBoard(bad), /supported job board/)
   for (const preset of Object.values(presets))
     for (const line of preset.boards.split('\n').filter(Boolean)) assert.equal(readBoard(line), line)
+})
+test('Interface history joins a result to its own attempt and keeps an interrupted one', () => {
+  const sent = [{ label: 'Email', value: 'a@example.invalid' }]
+  const merged = merge([
+    { id: 'a', status: 'submitted' },
+    { id: 'a', status: 'submitting', attempt: true, fields: sent },
+    { id: 'b', status: 'ready' },
+    { id: 'c', status: 'submitting', attempt: true, fields: sent },
+  ])
+  assert.deepEqual(
+    merged.map((e) => [e.id, e.status, !!e.fields]),
+    [
+      ['a', 'submitted', true],
+      ['b', 'ready', false],
+      ['c', 'submitting', true],
+    ],
+  )
 })
