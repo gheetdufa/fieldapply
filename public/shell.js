@@ -1,5 +1,6 @@
 import { $, btn, esc } from './html.js'
 import { icon } from './icons.js'
+import { inGroup } from './status.js'
 import { app, demo } from './store.js'
 
 export const page = $('#page'),
@@ -69,12 +70,15 @@ const tabs = [
   ['history', 'History'],
 ]
 export function masthead() {
+  const waiting = app.state.jobs.filter((j) => inGroup(j, 'attention')).length
+  const name = tabs.find(([k]) => k === app.tab)[1]
+  document.title = `${waiting ? '(' + waiting + ') ' : ''}${demo() ? 'Practice' : name} · FieldApply`
   $('#side').innerHTML = `<div class="mast">
     <button type="button" class="brand" data-act="inbox" aria-label="FieldApply home"><img src="/mark.svg" alt=""><span>FieldApply</span></button>
     <nav aria-label="Main">${tabs
       .map(
         ([k, label]) =>
-          `<button type="button" data-act="${k}" ${app.tab === k ? 'class="active" aria-current="page"' : ''}>${esc(label)}</button>`,
+          `<button type="button" data-act="${k}" ${app.tab === k ? 'class="active" aria-current="page"' : ''}>${esc(label)}${k === 'inbox' && waiting ? ` <span class="count">${waiting}<span class="sr"> waiting for you</span></span>` : ''}</button>`,
       )
       .join('')}</nav>
     <div class="utility">${tool('agent', 'Agent setup', 'terminal')}${demo() ? '' : tool('credits', 'Credits', 'ticket')}
