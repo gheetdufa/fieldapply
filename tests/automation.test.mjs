@@ -380,3 +380,34 @@ test('copyable agent setup, disconnected credits, mobile saved filters and agent
     await app.close()
   }
 })
+test('Interface review walks through each waiting job, undoes a skip and ends with a next step', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage({ viewport: { width: 1200, height: 860 } })
+  p.setDefaultTimeout(4500)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const click = (name) => p.getByRole('button', { name, exact: true }).click()
+  try {
+    await p.goto(app.url)
+    await click('Try a practice run')
+    await click('Run simulation')
+    await click('Review one by one')
+    await p.getByRole('heading', { name: 'Job 1 of 3' }).waitFor()
+    await click('Skip job')
+    await p.getByRole('heading', { name: 'Job 2 of 3' }).waitFor()
+    assert.equal(app.engine.view('demo').jobs.filter((j) => j.status === 'skipped').length, 1)
+    await click('Undo')
+    await p.getByText('Put back on your list.').waitFor()
+    assert.equal(app.engine.view('demo').jobs.filter((j) => j.status === 'skipped').length, 0)
+    await click('Skip job')
+    await p.getByRole('heading', { name: 'Job 3 of 3' }).waitFor()
+    await click('Skip job')
+    await p.getByRole('heading', { name: 'That was the last one' }).waitFor()
+    await click('Back to practice')
+    assert.equal(app.engine.view('demo').attempts, 1)
+    assert.deepEqual(errors, [])
+  } finally {
+    await p.close()
+    await app.close()
+  }
+})

@@ -208,3 +208,9 @@ main {
 #toast button:hover {
   background: #ffffff1f;
 }
+/* Inside the job panel, stay clear of the buttons at the bottom. */
+.sheet #toast {
+  inset: 72px min(320px, 50%) auto auto;
+  max-width: calc(min(640px, 100vw) - 32px);
+  transform: translateX(50%);
+}

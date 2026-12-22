@@ -1,4 +1,4 @@
-import { agentSetup, addJob, boards, enable, profiles } from './dialogs.js'
+import { agentSetup, addJob, boards, enable, profiles, reviewed } from './dialogs.js'
 import { credits, makeBrief } from './credits.js'
 import { detail } from './detail.js'
 import { history } from './history.js'
@@ -64,6 +64,16 @@ async function run(fn) {
     clearInterval(timer)
     status()
   }
+}
+// After a decision, go to the next job in the review or finish. Outside a review, just close.
+async function advance(jobId) {
+  if (!app.reviewing) return modal.close()
+  const open = (id) => app.state.jobs.some((j) => j.id === id && inGroup(j, app.reviewing))
+  const at = app.queue.indexOf(jobId)
+  const next = [...app.queue.slice(at + 1), ...app.queue.slice(0, at)].find(open)
+  if (next) return detail(next)
+  app.reviewing = ''
+  reviewed()
 }
 const jobData = () => ({ jobId: app.job.id, token: app.job.token })
 document.addEventListener('click', async (e) => {
@@ -156,11 +166,12 @@ document.addEventListener('click', async (e) => {
       case 'reset':
         app.filter = 'all'
         return mutate('reset')
-      case 'review': {
-        const first = app.state.jobs.find((j) => inGroup(j, key))
-        return first && detail(first.id)
-      }
+      case 'review':
+        app.reviewing = key
+        app.queue = app.state.jobs.filter((j) => inGroup(j, key)).map((j) => j.id)
+        return app.queue.length ? detail(app.queue[0]) : modal.close()
       case 'detail':
+        app.reviewing = ''
         app.queue = visibleJobs().map((j) => j.id)
         return detail(key)
       case 'step':
@@ -176,17 +187,18 @@ document.addEventListener('click', async (e) => {
       case 'skip': {
         const { id: jobId, title } = app.job
         await mutate(act, jobData())
-        modal.close()
+        await advance(jobId)
         return alertUser('Skipped ' + title + '.', false, async () => {
           const j = await action('detail', { jobId })
           await mutate('restore', { jobId, token: j.token })
+          alertUser('Put back on your list.')
         })
       }
       case 'external':
       case 'restore':
         await mutate(act, jobData())
-        modal.close()
-        return
+        await advance(app.job.id)
+        return alertUser(act === 'external' ? 'Marked as applied.' : 'Restored to your list.')
       case 'run':
       case 'refresh':
         await mutate(act)
@@ -304,7 +316,7 @@ document.addEventListener('submit', async (e) => {
         confirm: f.confirm.checked,
       }
       await mutate('approve', data)
-      modal.close()
+      await advance(app.job.id)
       alertUser(
         demo() ? 'Queued. Run the simulation to finish.' : 'Approval saved. Check application status.',
       )

@@ -242,3 +242,22 @@ dialog.sheet > .pad {
 .bar .save.selected {
   color: var(--link);
 }
+
+.done {
+  display: grid;
+  justify-items: center;
+  padding: 20px 0 8px;
+  text-align: center;
+}
+.done > svg {
+  width: 52px;
+  height: 52px;
+  padding: 12px;
+  margin-bottom: 16px;
+  color: #1c1500;
+  background: var(--sun);
+  border-radius: 50%;
+}
+.done .actions {
+  margin-top: 20px;
+}

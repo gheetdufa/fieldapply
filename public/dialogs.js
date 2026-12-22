@@ -3,7 +3,8 @@ import { btn, esc } from './html.js'
 import { icon } from './icons.js'
 import { promptText } from './prompt.js'
 import { dialog } from './shell.js'
-import { app } from './store.js'
+import { nextStep } from './next.js'
+import { app, demo } from './store.js'
 
 export function agentSetup() {
   dialog(
@@ -78,5 +79,21 @@ export function boards() {
       ? `<p>${failed.length} of ${app.state.stats.length} did not respond. This is usually temporary. If it keeps happening, check the address in Profile & search.</p>`
       : '<p>Each number shows how many of an employer’s open jobs match your titles and locations.</p>') +
       `<ul class="coverage">${[...failed, ...app.state.stats.filter((s) => !s.error)].map(row).join('')}</ul>`,
+  )
+}
+export function reviewed() {
+  const step = demo()
+    ? {
+        title: 'That was the last one',
+        body: 'Run the simulation again to see your answers go through.',
+        act: 'close',
+        label: 'Back to practice',
+      }
+    : nextStep(app.state)
+  dialog(
+    'Review finished',
+    `<div class="done">${icon('check')}<h2>${esc(step.title)}</h2><p>${esc(step.body)}</p><div class="actions">${
+      step.act ? btn(step.act, step.label, '', 'primary', step.key || '') : ''
+    }${step.act === 'close' ? '' : btn('close', 'Back to jobs')}</div></div>`,
   )
 }

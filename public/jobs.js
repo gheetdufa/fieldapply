@@ -40,6 +40,7 @@ function practice() {
     heading('Practice', btn('exit', 'Return to my search', 'right')) +
     `<section class="hero compact"><div><h2>Try the application process</h2><p>Four fictional jobs, a sample résumé and real form controls. See which questions stop the queue. Everything stays on this device.</p>
       <div class="actions">${btn('run', 'Run simulation', 'play', 'primary')}${btn('reset', 'Reset')}</div></div><img class="stamp" src="/stamp.svg" alt=""></section>` +
+    (app.state.jobs.some((j) => inGroup(j, 'attention')) ? suggestion() : '') +
     toolbar() +
     footer()
   )
