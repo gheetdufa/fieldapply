@@ -1,3 +1,4 @@
+import { employer } from './employers.js'
 import { btn, esc } from './html.js'
 import { icon } from './icons.js'
 import { promptText } from './prompt.js'
@@ -64,20 +65,18 @@ export function enable() {
   )
 }
 export function boards() {
+  const failed = app.state.stats.filter((s) => s.error)
+  const row = (s) => {
+    const { name, platform } = employer(s.source)
+    return `<li><span><b>${esc(name)}</b><small>${esc(platform)}</small></span><span class="${s.error ? 'danger' : ''}">${esc(
+      s.error || s.count + ' of ' + s.total + ' postings match' + (s.more ? ', more next time' : ''),
+    )}</span></li>`
+  }
   dialog(
-    'Board coverage',
-    app.state.stats
-      .map(
-        (s) =>
-          '<div class="well"><b>' +
-          esc(s.source) +
-          '</b><p>' +
-          esc(
-            s.error ||
-              s.count + ' matches from ' + s.total + ' postings' + (s.more ? ' · next page on refresh' : ''),
-          ) +
-          '</p></div>',
-      )
-      .join(''),
+    'Employers checked',
+    (failed.length
+      ? `<p>${failed.length} of ${app.state.stats.length} did not respond. This is usually temporary. If it keeps happening, check the address in Profile & search.</p>`
+      : '<p>Each number shows how many of an employer’s open jobs match your titles and locations.</p>') +
+      `<ul class="coverage">${[...failed, ...app.state.stats.filter((s) => !s.error)].map(row).join('')}</ul>`,
   )
 }
