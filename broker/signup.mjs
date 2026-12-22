@@ -1,6 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { CreditError } from './ledger.mjs'
-import { document } from './pages.mjs'
+import { document, joinForm, landing } from './pages.mjs'
 
 export function signupSettings(env) {
   if (env.FIELDAPPLY_PUBLIC_SIGNUP !== 'yes') return null
@@ -39,7 +39,7 @@ function html(res, status, title, body, widget = false) {
       "; connect-src 'self' " +
       (widget ? cf : ''),
   })
-  res.end(document(title, body, { widget }))
+  res.end(title ? document(title, body, { widget }) : body)
 }
 export function signupHandler(db, config, send = fetch) {
   const pending = new Map()
@@ -83,12 +83,22 @@ export function signupHandler(db, config, send = fetch) {
           })
           return res.end()
         }
+        if (req.url === '/')
+          return html(
+            res,
+            200,
+            '',
+            landing(
+              `<div class="card"><h2>Get $20 in credits</h2><p>Credits pay for one optional extra, an AI checklist of what a job asks for. Everything else is free without an account.</p>${joinForm(site)}<small>One allowance per person while the sponsor has room.</small></div>`,
+            ),
+            true,
+          )
         return html(
           res,
           200,
           'Get $20 in job credits',
           `<p>Sign in with a verified Google account to connect a device. New users receive a one-time $20 allowance for job checklists while the sponsor has room. Returning users keep their balance.</p>
-       <form action="/signup" method="post"><div class="cf-turnstile" data-sitekey="${site}" data-action="fieldapply_signup" data-size="flexible"></div><button>Continue with Google</button></form>
+       ${joinForm(site)}
        <small>Google verifies your account and Cloudflare checks for bots. We store a pseudonymous account ID, device public key, listing IDs and usage. We do not save your Google email or access token. Credits have no cash value. Applying locally is free without sign-in.</small>`,
           true,
         )

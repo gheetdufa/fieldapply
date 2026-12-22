@@ -20,11 +20,51 @@ small{display:block;color:var(--dim);font-size:13px;line-height:1.5}
 .top{display:flex;align-items:center;justify-content:space-between;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font:700 24px/1 Familjen,sans-serif;letter-spacing:-.04em;color:var(--ink);text-decoration:none}.brand img{width:32px;height:32px}
 .narrow{max-width:520px;margin:5vh auto 8vh}
-.card{padding:26px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.cf-turnstile{margin:18px 0 12px}form+small{margin-top:14px}.card{padding:26px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
 button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:11px 22px;font:600 16px/1.3 system-ui,-apple-system,sans-serif;color:#fff;text-decoration:none;background:var(--brand);border:0;border-radius:9px;cursor:pointer}
 button:hover,.button:hover{background:var(--brand-hover)}
 code{display:block;margin-top:10px;padding:14px 16px;font:14px/1.5 ui-monospace,Consolas,monospace;color:#eef1fb;background:#060a17;border-radius:9px;overflow-wrap:anywhere;user-select:all}`
 
+const landingCss = `.sky{position:relative;padding:clamp(48px,8vw,88px) 0 clamp(210px,27vw,300px);color:#fff;background:#2344d6 url(${uri('field.svg', 'image/svg+xml')}) 70% bottom/cover no-repeat}
+.sky h1{max-width:12ch;font-size:clamp(42px,7.4vw,78px);line-height:.96}.sky p{max-width:44ch;margin-top:20px;font-size:18px;color:#e6ecff}
+.sky .button{margin-top:26px;color:#1c1500;background:var(--sun)}.sky .button:hover{background:#ffd95c}
+section.wrap{padding-block:clamp(52px,7vw,84px) 0}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:26px}
+.trio h3{margin-top:18px}.trio p{margin-top:4px;font-size:15px}
+.demo{display:grid;align-content:center;gap:7px;height:178px;padding:18px;background:#e9edf6;border-radius:16px;color:#111a33;font-size:14px;overflow:hidden}
+.demo span{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:#fff;border-radius:8px}.demo b{font-size:13px;color:#11694a}.demo .ask{background:var(--sun)}.demo .ask b{color:inherit}.demo img{height:172px;margin:auto}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:26px;counter-reset:s}
+.steps li{counter-increment:s;padding-top:16px;border-top:3px solid var(--sun)}.steps li::before{content:counter(s);font:700 26px/1 Familjen,sans-serif;color:var(--link)}.steps h3{margin-top:8px}.steps p{margin-top:4px;font-size:15px}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:start}
+.never{display:grid;gap:14px;margin-top:22px}.never li{padding-left:18px;border-left:3px solid var(--line)}.never b{display:block}.never span{color:var(--dim);font-size:15px}
+.end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;margin-top:72px;padding-block:22px 34px;border-top:1px solid var(--line)}
+@media(max-width:760px){.trio,.steps,.split{grid-template-columns:minmax(0,1fr)}.sky{background-size:auto 420px;padding-bottom:230px}}`
+
+export function landing(join) {
+  return document(
+    'FieldApply · Job applications without the retyping',
+    `<style>${landingCss}</style>
+    <div class="sky"><div class="wrap"><h1>Job applications without the retyping</h1><p>FieldApply finds openings on employers’ own job boards, fills in your details and asks you only what it can’t know. It runs on your computer.</p><a class="button" href="#start">See how to start</a></div></div>
+    <section class="wrap"><h2>What it does</h2><div class="trio">
+      <article><div class="demo" aria-hidden="true"><span>Care coordinator<b>New match</b></span><span>Staff nurse<b>New match</b></span><span>Clinic manager<b>New match</b></span></div><h3>Finds openings that fit</h3><p>Pick a job title, a place and the employers you care about. It checks their boards for you.</p></article>
+      <article><div class="demo" aria-hidden="true"><span>Name<b>Filled in</b></span><span>Résumé<b>Filled in</b></span><span class="ask">Are you licensed here?<b>Asks you</b></span></div><h3>Fills in what it knows</h3><p>Your contact details and résumé go in the right boxes. Every other question comes to you.</p></article>
+      <article><div class="demo" aria-hidden="true"><img src="${uri('stamp.svg', 'image/svg+xml')}" alt=""></div><h3>Sends when you say so</h3><p>Nothing goes out until you turn on auto-apply. You set the daily limit and can pause any time.</p></article>
+    </div></section>
+    <section class="wrap" id="start"><h2>How to start</h2><ol class="steps">
+      <li><h3>Get the app</h3><p>Ask the person who invited you for <strong>FieldApply.zip</strong> and unzip it. It needs Node 22 or later.</p></li>
+      <li><h3>Open it</h3><p>On a Mac, double-click <strong>Open FieldApply</strong>. Anywhere else, run this in the folder.</p><code>node bin/fieldapply.mjs start</code></li>
+      <li><h3>Search</h3><p>Type a job title and look around. You don’t need an account or a résumé until you’re ready to apply.</p></li>
+    </ol></section>
+    <section class="wrap split"><div><h2>What it won’t do</h2><ul class="never">
+      <li><b>Guess about you</b><span>Licenses, work authorization, experience and anything you’d sign are always your answer.</span></li>
+      <li><b>Get past a human check</b><span>If a site asks for one, FieldApply stops and hands the form to you.</span></li>
+      <li><b>Apply twice</b><span>If it can’t tell whether an application went through, it stops and asks you to check.</span></li>
+      <li><b>Upload your profile here</b><span>Your résumé, answers and history stay on your computer. This site never receives them.</span></li>
+    </ul></div>${join}</section>
+    <footer class="wrap end"><small>FieldApply runs on your computer. This site only handles optional credits.</small><small><a href="/signup">Sign in for credits</a></small></footer>`,
+    { widget: true, heading: false },
+  )
+}
 export function document(title, main, { widget = false, heading = true } = {}) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading ? title + ' · FieldApply' : title}</title><link rel="icon" href="${mark}"><style>${css}</style>${
     widget ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''
@@ -34,3 +74,6 @@ export function document(title, main, { widget = false, heading = true } = {}) {
       : `<main>${main}</main>`
   }</body></html>`
 }
+// One form for the home page and /signup. It must post from this exact origin.
+export const joinForm = (site) =>
+  `<form action="/signup" method="post"><div class="cf-turnstile" data-sitekey="${site}" data-action="fieldapply_signup" data-size="flexible"></div><button>Continue with Google</button></form>`
