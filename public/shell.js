@@ -46,19 +46,19 @@ export function dialog(title, html, { sheet = false, tools = '', foot = '' } = {
   modal.scrollTop = 0
 }
 export function status() {
-  const any = app.state.armed,
-    here = any === app.id
+  const { state } = app
+  const live = state.profiles.find((p) => p.id === state.armed)
+  const progress = app.working || state.busy ? state.progress : ''
   $('#status').innerHTML =
-    (any
-      ? '<div class="notice row"><b>Live applications on · ' +
-        esc(app.state.profiles.find((p) => p.id === any)?.label) +
-        '</b>' +
-        btn('pause', 'Pause now', 'pause') +
-        '</div>'
-      : '') +
-    (app.working || app.state.busy
-      ? '<div class="note">' + esc(app.state.progress || 'Working…') + '</div>'
-      : '')
+    (live
+      ? `<div class="live"><span><b>Auto-apply is on</b> for ${esc(live.label)}. Applications are being sent.</span>${btn('pause', 'Pause now', 'pause')}</div>`
+      : '') + (progress ? `<div class="working"><i class="spinner"></i>${esc(progress)}</div>` : '')
+  // The page is hidden behind an open panel, so repeat progress inside it.
+  const inside = $('.foot small')
+  if (inside) {
+    inside.dataset.text ??= inside.textContent
+    inside.textContent = progress || inside.dataset.text
+  }
 }
 // Icon buttons keep their name in a span so small screens can show the icon alone.
 const tool = (act, label, k) =>

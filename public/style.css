@@ -213,12 +213,6 @@ details p,
   background: #e4eafa;
   color: #193682;
 }
-#status:not(:empty) {
-  margin-bottom: 16px;
-  position: sticky;
-  top: 10px;
-  z-index: 5;
-}
 @media (max-width: 1000px) {
   .stamp {
     height: 172px;

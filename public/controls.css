@@ -216,3 +216,33 @@ fieldset {
   background: var(--brand-soft);
   border-color: var(--link);
 }
+/* Work in progress */
+.spinner,
+button.busy::after {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  content: '';
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+button.busy {
+  pointer-events: none;
+}
+.listing button.busy::after,
+.bar button.busy::after {
+  display: none;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  button.busy::after {
+    animation-duration: 2.8s;
+  }
+}

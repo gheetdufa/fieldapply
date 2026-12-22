@@ -45,9 +45,11 @@ async function switchTo(which) {
   await reload()
   window.scrollTo(0, 0)
 }
-async function run(fn) {
+async function run(fn, button) {
   if (app.working) return
   app.working = true
+  button?.classList.add('busy')
+  document.body.setAttribute('aria-busy', 'true')
   status()
   const timer = setInterval(async () => {
     try {
@@ -61,6 +63,8 @@ async function run(fn) {
     alertUser(e.message, true)
   } finally {
     app.working = false
+    button?.classList.remove('busy')
+    document.body.removeAttribute('aria-busy')
     clearInterval(timer)
     status()
   }
@@ -205,7 +209,7 @@ document.addEventListener('click', async (e) => {
         alertUser(act === 'run' ? 'Run finished. Check the results below.' : 'Search complete.')
         return
     }
-  })
+  }, button)
 })
 document.addEventListener('change', (e) => {
   if (e.target.id === 'sort') {
@@ -321,7 +325,7 @@ document.addEventListener('submit', async (e) => {
         demo() ? 'Queued. Run the simulation to finish.' : 'Approval saved. Check application status.',
       )
     }
-  })
+  }, e.submitter)
 })
 await reload()
 setInterval(async () => {
