@@ -1,14 +1,9 @@
+import { $, esc, btn, options, check } from './html.js'
 import { icon } from './icons.js'
 import { promptText } from './prompt.js'
 import { app, demo, action, credit, load, request } from './store.js'
-const $ = (s) => document.querySelector(s)
 const page = $('#page'),
   modal = $('#dialog')
-const esc = (x) =>
-  String(x ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  )
 const statuses = {
   saved: 'Saved',
   new: 'Matched',
@@ -27,39 +22,12 @@ const attention = ['questions', 'qualify', 'uncertain', 'manual'],
   complete = ['submitted', 'external']
 let toastTimer
 const stamp = (s) => new Date(s).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-const btn = (act, label, k = '', cls = '', item = '') =>
-  '<button type="button" class="' +
-  cls +
-  '" data-act="' +
-  act +
-  '" data-id="' +
-  esc(item) +
-  '">' +
-  icon(k) +
-  esc(label) +
-  '</button>'
 const pill = (status) =>
   '<span class="pill ' +
   status +
   '">' +
   (demo() && status === 'submitted' ? 'Simulated' : statuses[status]) +
   '</span>'
-const options = (choices, val) =>
-  Object.entries(choices)
-    .map(
-      ([k, v]) =>
-        '<option value="' + esc(k) + '" ' + (k === val ? 'selected' : '') + '>' + esc(v) + '</option>',
-    )
-    .join('')
-const check = (name, txt, selected = false, required = false) =>
-  '<label class="check"><input type="checkbox" name="' +
-  name +
-  '" ' +
-  (selected ? 'checked ' : '') +
-  (required ? 'required' : '') +
-  '>' +
-  esc(txt) +
-  '</label>'
 function alertUser(msg, error = false) {
   if (error && modal.open) {
     const box = $('#modalError')
