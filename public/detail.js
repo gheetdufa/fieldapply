@@ -68,8 +68,8 @@ export async function detail(jobId) {
   }</div></div>`
   if (!demo() && !j.manualOnly && app.state.sponsored)
     html +=
-      '<details><summary>Sponsored job checklist</summary><p>The sponsor receives the public job ID and sends the posting text to OpenAI. No résumé or answers. Check the result yourself. It cannot change your application.</p><div id="brief">' +
-      btn('brief', 'Generate checklist · up to $0.01') +
+      '<details><summary>AI checklist</summary><p>Lists what this posting asks for. The sponsor sends the public posting to OpenAI, never your résumé or answers. Check it against the posting yourself.</p><div id="brief">' +
+      btn('brief', 'Make a checklist for up to $0.01') +
       '</div></details>'
   if (!locked) {
     if (m.blocked)

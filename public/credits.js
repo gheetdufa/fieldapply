@@ -9,31 +9,29 @@ export async function credits(op = 'balance', data = {}) {
     c = await credit(op, data)
   } catch (error) {
     if (op !== 'balance') throw error
-    return dialog('Sponsored credits', '<p>' + esc(error.message) + '</p>' + redeemForm())
+    return dialog('Credits', '<p>' + esc(error.message) + '</p>' + redeemForm())
   }
-  const explanation =
-    '<p>Search, form checks and automatic applications are free locally. Credits cover optional job checklists only. Codex and Claude Code use your own accounts.</p>'
+  const about =
+    '<p>Credits pay for one optional extra, an AI checklist of what a posting requires. Searching, checking forms and applying are always free.</p>'
   if (!c.configured)
     return dialog(
-      'Sponsored credits',
-      explanation +
-        '<div class="well"><h3>No sponsor connected</h3><p>Sign up on the sponsor’s website. Start this app with the sponsor’s HTTPS address in <strong>FIELDAPPLY_BROKER_URL</strong>, then return here.</p></div><small>Never paste an API key into FieldApply or an agent chat.</small>',
+      'Credits',
+      about +
+        '<div class="meaning"><div><p><b>No sponsor connected</b></p><p>If someone is sponsoring you, sign up on their site. Then start FieldApply with the address they gave you in <strong>FIELDAPPLY_BROKER_URL</strong> and come back here.</p></div></div><small>Never paste an API key into FieldApply or an agent chat.</small>',
     )
-  let html = `<div class="eyebrow">${esc(c.host)}</div>` + explanation
-  if (c.expired) html += '<p>Access expired or was revoked. Sign in again or contact the sponsor.</p>'
-  if (!c.connected)
-    html +=
-      '<div class="well"><h3>Get $20 for job checklists</h3><p><a rel="noreferrer" target="_blank" href="https://' +
-      esc(c.host) +
-      '/signup">Sign up or sign in with Google ↗</a></p><p>One allowance per verified account, subject to the sponsor’s budget. Paste the code here within ten minutes. Existing members keep their balance.</p></div>' +
-      redeemForm()
-  else
-    html += `<div class="well"><h2>${dollars(c.remaining)} left</h2><p>${dollars(c.granted, 2)} granted toward job briefs. Open a supported role to request a checklist.</p></div>${c.pending ? '<p>Your request is waiting for the owner.</p>' : c.canRequest ? btn('refill', 'Request more credit', '', 'primary') : '<small>Requests open at $5 or less, once per day.</small>'}
- <details><summary>Replace or disconnect access</summary><p>Sign in again at your sponsor’s site to replace expired access. Disconnecting deletes the local token and device signing key. Ask the owner to revoke a lost token.</p>${redeemForm()}${btn('forget', 'Disconnect on this device', '', 'link danger')}</details>`
-  dialog('Sponsored credits', html)
+  const share = c.granted ? Math.max(0, Math.min(100, (c.remaining / c.granted) * 100)) : 0
+  const html = c.connected
+    ? `<div class="balance"><b>${dollars(c.remaining, 2)}</b><span>left of ${dollars(c.granted, 2)}</span><progress max="100" value="${share}" aria-label="Credit left"></progress></div>
+      <p>Open a job and choose <b>AI checklist</b> to use it. Each one costs up to one cent.</p>
+      ${c.pending ? '<div class="meaning"><p>You asked for more credit. The sponsor hasn’t answered yet.</p></div>' : c.canRequest ? btn('refill', 'Ask for more credit', '', 'primary') : '<small>You can ask for more once you have $5 or less, up to once a day.</small>'}
+      <details><summary>Reconnect or disconnect</summary><p>Sign in again on ${esc(c.host)} to replace expired access. If you lose this computer, ask the sponsor to revoke it.</p>${redeemForm()}<p>${btn('forget', 'Disconnect this computer', '', 'link danger')}</p></details>`
+    : `${about}${c.expired ? '<div class="meaning handoff"><p>Your access expired or was revoked. Sign in again to reconnect.</p></div>' : ''}
+      <ol class="todo-steps"><li><b>Sign in with Google</b><p>New accounts can get $20 while the sponsor has room. Your existing balance is kept.</p><a class="button" rel="noreferrer" target="_blank" href="https://${esc(c.host)}/signup">Open ${esc(c.host)}</a></li>
+      <li><b>Paste your code</b><p>It works once and lasts ten minutes.</p>${redeemForm()}</li></ol>`
+  dialog('Credits', html)
 }
 export function redeemForm() {
-  return '<form id="redeem" class="stack"><label>Private connection code<input type="password" name="invite" autocomplete="off" placeholder="invite_…" maxlength="71" pattern="invite_[0-9a-f]{64}" required></label><small>Use the one-time code from FieldApply. Never enter an API key.</small><button class="primary">Connect device</button></form>'
+  return '<form id="redeem" class="inline"><label>Connection code<input type="password" name="invite" autocomplete="off" placeholder="invite_…" maxlength="71" pattern="invite_[0-9a-f]{64}" required></label><button class="primary">Connect</button></form>'
 }
 export async function makeBrief() {
   const pane = $('#brief')
