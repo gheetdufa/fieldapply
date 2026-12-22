@@ -1,7 +1,7 @@
 import { $, btn, esc, options } from './html.js'
 import { place, tile } from './employers.js'
 import { icon } from './icons.js'
-import { nextStep, setupSteps } from './next.js'
+import { nextStep, plural, setupSteps } from './next.js'
 import { heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
 import { app, demo } from './store.js'
@@ -21,7 +21,7 @@ export function inbox() {
     page.innerHTML =
       title +
       (searched || state.jobs.length
-        ? `<div class="desk"><div class="feed">${suggestion()}${toolbar()}</div><aside class="rail" aria-label="Auto-apply and search">${automation()}</aside></div>`
+        ? `<div class="desk"><div class="feed">${suggestion()}${toolbar()}</div><aside class="rail" aria-label="Auto-apply and search">${automation()}${searchCard()}</aside></div>`
         : begin()) +
       footer()
   }
@@ -91,6 +91,33 @@ function automation() {
     <div class="seeds" aria-hidden="true">${Array.from({ length: daily }, (_, i) => `<i class="${i < state.attempts ? 'used' : ''}"></i>`).join('')}</div>
     <small>${state.attempts} of ${daily} applications used today</small>
     ${steps.some((step) => !step.done) ? checklist(steps) : on ? `<div class="actions">${btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', '')}</section>`
+}
+const split = (text) =>
+  String(text || '')
+    .split(/[,;\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+function searchCard() {
+  const { profile, stats, refreshed } = app.state
+  const titles = split(profile.titles)
+  const any = titles.includes('*')
+  const failed = stats.filter((s) => s.error).length
+  const where = split(profile.locations).join(', ') || 'Any location'
+  return `<section class="card"><div class="row"><h3>Your search</h3>${btn('section', 'Edit', '', 'link', 'search')}</div>
+    <p class="chips">${
+      any
+        ? '<span>Any title</span>'
+        : titles
+            .slice(0, 5)
+            .map((t) => `<span>${esc(t)}</span>`)
+            .join('') + (titles.length > 5 ? `<span>+${titles.length - 5} more</span>` : '')
+    }</p>
+    <p>${esc(where)} · ${profile.workMode === 'Any' ? 'Remote, hybrid or on-site' : esc(profile.workMode)}</p>
+    ${
+      refreshed
+        ? `<p class="small">${plural(stats.length, 'employer')} checked ${ago(refreshed)}.${failed ? ` <span class="danger">${failed} did not respond.</span>` : ''}</p>${btn('boards', 'See employers', '', 'link flush')}`
+        : '<p class="small">Showing links you added. No search has run yet.</p>'
+    }</section>`
 }
 function toolbar() {
   const names = {

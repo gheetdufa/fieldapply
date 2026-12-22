@@ -381,3 +381,28 @@
   background: none;
   text-decoration: underline;
 }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 10px 0;
+}
+.chips span {
+  padding: 3px 9px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--sunken);
+  border-radius: 6px;
+}
+.card > button.flush {
+  width: auto;
+  min-height: 0;
+  margin: 4px 0 0 -8px;
+  padding-block: 4px;
+}
+.card .row .link {
+  min-height: 0;
+  margin: -4px -8px -4px 0;
+  padding-block: 4px;
+}
