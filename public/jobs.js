@@ -71,11 +71,19 @@ function welcome() {
         .map(([k, v]) => btn('browse', esc(v.name), '', '', k))
         .join('')}</div>
     </section>
-    <section class="guide"><h2>Get started</h2>
-    <article><span>01</span><div><h3>Make it yours</h3><p>Add your résumé, choose employers and set a daily application limit.</p></div>${btn('profile', 'Set up profile', 'user')}</article>
-    <article><span>02</span><div><h3>See what gets sent</h3><p>Walk through a fictional application and see where the queue pauses for you.</p></div>${btn('demo', 'Try a practice run', 'play')}</article>
-    <article><span>03</span><div><h3>Work with your agent</h3><p>Search and shortlist from Codex or Claude Code. You control sending here.</p></div>${btn('agent', 'Get setup prompt', 'terminal')}</article></section>` +
-    footer()
+    <section class="how"><h2>How it works</h2><div class="trio">
+      <article><div class="demo" aria-hidden="true"><p class="mini"><b>Care coordinator</b><span class="pill">New match</span></p><p class="mini"><b>Staff nurse</b><span class="pill">New match</span></p><p class="mini"><b>Clinic manager</b><span class="pill">New match</span></p></div>
+        <h3>Find openings</h3><p>FieldApply reads employers’ own job boards and keeps the ones that match.</p></article>
+      <article><div class="demo" aria-hidden="true"><p class="mini fill"><span>Name</span><b>Filled in</b></p><p class="mini fill"><span>Résumé</span><b>Filled in</b></p><p class="mini fill ask"><span>Are you licensed here?</span><b>Asks you</b></p></div>
+        <h3>Answer only what’s new</h3><p>It fills in your contact details and résumé. Anything else on the form comes to you.</p></article>
+      <article><div class="demo stamped" aria-hidden="true"><img src="/stamp.svg" alt=""></div>
+        <h3>Send when you say so</h3><p>Nothing goes out until you turn on auto-apply. You set a daily limit and can pause any time.</p></article>
+    </div></section>
+    <section class="paths"><h2>Other ways to start</h2><div>
+      <article>${icon('play')}<h3>Watch it work first</h3><p>Run four made-up jobs with a sample résumé. No employer is contacted.</p>${btn('demo', 'Try a practice run')}</article>
+      <article>${icon('user')}<h3>Set up your details</h3><p>Add your résumé, employers and daily limit now, then search.</p>${btn('profile', 'Set up profile')}</article>
+      <article>${icon('link')}<h3>Already have a job in mind?</h3><p>Paste its link and FieldApply will track it with the rest.</p>${btn('add', 'Add a job link')}</article>
+    </div></section>` + footer()
   )
 }
 const checklist = (steps) =>

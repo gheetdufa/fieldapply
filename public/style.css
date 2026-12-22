@@ -64,48 +64,6 @@ footer {
 .hero.compact .actions {
   margin-top: 24px;
 }
-#startSearch {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1.16fr 1fr auto;
-  gap: 12px;
-  align-items: end;
-}
-#startSearch button,
-#startSearch input,
-#startSearch select {
-  height: 46px;
-}
-#startSearch button {
-  padding: 10px 24px;
-}
-.guide {
-  margin-top: 39px;
-}
-.guide h2 {
-  font-size: 28px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--ink);
-}
-.guide article {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 44px 1fr auto;
-  gap: 12px;
-  padding: 19px 0;
-  border-bottom: 1px solid var(--line);
-}
-.guide article span {
-  font: italic 22px var(--display);
-  color: var(--brand);
-}
-.guide p {
-  margin-top: 2px;
-  font-size: 14px;
-}
-.guide button {
-  min-width: 181px;
-}
 footer {
   padding: 24px 0;
   color: var(--dim);
@@ -219,9 +177,6 @@ details p,
     right: 2%;
     top: 3%;
   }
-  #startSearch {
-    grid-template-columns: 1fr 1fr;
-  }
   .form-section {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
     column-gap: 20px;
@@ -258,25 +213,6 @@ details p,
   .intro,
   .hero.compact > div {
     max-width: 100%;
-  }
-  #startSearch {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .guide {
-    margin-top: 27px;
-  }
-  .guide h2 {
-    font-size: 25px;
-  }
-  .guide article {
-    grid-template-columns: 30px 1fr;
-    align-items: start;
-    gap: 11px;
-  }
-  .guide button {
-    grid-column: 2;
-    justify-self: start;
-    min-width: 0;
   }
   .form-section {
     display: block;
