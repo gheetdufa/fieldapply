@@ -239,14 +239,14 @@ main {
 .practising {
   justify-content: space-between;
   padding-right: 10px;
-  color: #1c1500;
-  background: var(--sun);
+  color: #fff;
+  background: #111a33;
 }
 .practising button {
   min-height: 34px;
-  color: #fff;
-  background: #1c1500;
-  border-color: #1c1500;
+  color: #111a33;
+  background: #fff;
+  border-color: #fff;
 }
 .live {
   justify-content: space-between;
