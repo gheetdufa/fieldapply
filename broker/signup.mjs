@@ -50,8 +50,17 @@ export function signupHandler(db, config, send = fetch) {
   let reset = 0,
     count = 0,
     attempts = 0
-  const fail = (res, status = 400, msg = 'Sign-in could not be verified. Please start again.') =>
-    html(res, status, 'Sign-in paused', `<p>${msg}</p><a href="/signup">Return to sign-in</a>`)
+  const fail = (
+    res,
+    status = 400,
+    msg = 'Sign-ins time out after five minutes, and only work in the browser tab that started them.',
+  ) =>
+    html(
+      res,
+      status,
+      status === 404 ? 'Page not found' : status === 429 ? 'Too many tries' : 'That sign-in didn’t finish',
+      `<p>${status === 404 ? 'There is nothing at this address.' : msg}</p><p>Nothing was charged and no account was changed.</p><p><a class="button" href="/signup">Start again</a></p>`,
+    )
   async function provider(url, payload, token) {
     const response = await send(url, {
       method: payload ? 'POST' : 'GET',
@@ -66,7 +75,12 @@ export function signupHandler(db, config, send = fetch) {
   }
   return async (req, res) => {
     if (!config)
-      return html(res, 404, 'Sign-up unavailable', '<p>The sponsor has not enabled public sign-up.</p>')
+      return html(
+        res,
+        404,
+        'Sign-up is closed',
+        '<p>The sponsor isn’t taking new sign-ups right now. FieldApply still works on your computer without one.</p>',
+      )
     const { origin, site, turnstile, client, secret } = config
     const callback = origin + '/auth/google'
     if (Date.now() >= reset) {
