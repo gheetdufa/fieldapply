@@ -59,7 +59,7 @@ export function signupHandler(db, config, send = fetch) {
       res,
       status,
       status === 404 ? 'Page not found' : status === 429 ? 'Too many tries' : 'That sign-in didn’t finish',
-      `<p>${status === 404 ? 'There is nothing at this address.' : msg}</p><p>Nothing was charged and no account was changed.</p><p><a class="button" href="/signup">Start again</a></p>`,
+      `<p>${status === 404 ? 'There is nothing at this address.' : msg}</p><p>Nothing was charged.</p><p><a class="button" href="/signup">Start again</a></p>`,
     )
   async function provider(url, payload, token) {
     const response = await send(url, {
@@ -118,7 +118,7 @@ export function signupHandler(db, config, send = fetch) {
           'Get $20 in job credits',
           `<p>Credits pay for AI checklists of what a job asks for. Sign in once to connect your computer. If you have been here before, you keep your balance.</p>
        <div class="card">${joinForm(site)}<small>One $20 allowance per person while the sponsor has room. Credits have no cash value.</small></div>
-       <h3>What we keep</h3><p>A random-looking account ID, your computer’s public key, which listings you made checklists for and what they cost. We don’t save your email or Google access.</p>
+       <h3>What we keep</h3><p>An account ID that isn’t your name or email, your computer’s public key, which listings you made checklists for and what they cost. We don’t save your email or Google access.</p>
        <p>Cloudflare checks that you’re not a bot. Searching and applying on your computer never need this sign-in.</p>`,
           true,
         )

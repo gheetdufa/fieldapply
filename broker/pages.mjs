@@ -27,8 +27,8 @@ button,.button{display:inline-flex;align-items:center;justify-content:center;min
 button:hover,.button:hover{background:var(--brand-hover)}
 code{display:block;margin-top:10px;padding:14px 16px;font:14px/1.5 ui-monospace,Consolas,monospace;color:#eef1fb;background:#060a17;border-radius:9px;overflow-wrap:anywhere;user-select:all}`
 
-const landingCss = `.sky{position:relative;padding:clamp(48px,8vw,88px) 0 clamp(210px,27vw,300px);color:#fff;background:#2344d6 url(${uri('field.svg', 'image/svg+xml')}) 70% bottom/cover no-repeat}
-.sky h1{max-width:12ch;font-size:clamp(42px,7.4vw,78px);line-height:.96}.sky p{max-width:44ch;margin-top:20px;font-size:18px;color:#e6ecff}
+const landingCss = `.sky{position:relative;padding:clamp(48px,7vw,84px) 0 max(230px,23vw);color:#fff;background:#2344d6 url(${uri('field.svg', 'image/svg+xml')}) 70% bottom/max(100%,1180px) auto no-repeat}
+.sky h1{max-width:19ch;font-size:clamp(42px,7.4vw,78px);line-height:.96}.sky p{max-width:44ch;margin-top:20px;font-size:18px;color:#e6ecff}
 .sky .button{margin-top:26px;color:#1c1500;background:var(--sun)}.sky .button:hover{background:#ffd95c}
 section.wrap{padding-block:clamp(52px,7vw,84px) 0}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:26px}
@@ -40,7 +40,7 @@ section.wrap{padding-block:clamp(52px,7vw,84px) 0}
 .split{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:start}
 .never{display:grid;gap:14px;margin-top:22px}.never li{padding-left:18px;border-left:3px solid var(--line)}.never b{display:block}.never span{color:var(--dim);font-size:15px}
 .end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;margin-top:72px;padding-block:22px 34px;border-top:1px solid var(--line)}
-@media(max-width:760px){.trio,.steps,.split{grid-template-columns:minmax(0,1fr)}.sky{background-size:auto 420px;padding-bottom:230px}}`
+@media(max-width:760px){.trio,.steps,.split{grid-template-columns:minmax(0,1fr)}.sky{background-size:auto 340px;padding-bottom:262px}}`
 
 export function landing(join, download = '') {
   return document(
@@ -64,7 +64,7 @@ export function landing(join, download = '') {
     <section class="wrap split"><div><h2>What it won’t do</h2><ul class="never">
       <li><b>Guess about you</b><span>Licenses, work authorization, experience and anything you’d sign are always your answer.</span></li>
       <li><b>Get past a human check</b><span>If a site asks for one, FieldApply stops and hands the form to you.</span></li>
-      <li><b>Apply twice</b><span>If it can’t tell whether an application went through, it stops and asks you to check.</span></li>
+      <li><b>Resend when it’s unsure</b><span>If it can’t tell whether an application went through, it stops and asks you to check.</span></li>
       <li><b>Upload your profile here</b><span>Your résumé, answers and history stay on your computer. This site never receives them.</span></li>
     </ul></div>${join}</section>
     <footer class="wrap end"><small>FieldApply runs on your computer. This site only handles optional credits.</small><small><a href="/signup">Sign in for credits</a></small></footer>`,
