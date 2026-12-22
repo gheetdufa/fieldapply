@@ -23,7 +23,7 @@
   grid-template-columns: 1.3fr 1fr 1fr auto;
   align-items: end;
   gap: 14px;
-  margin-top: 84px;
+  margin-top: 104px;
   padding: 20px;
   color: var(--ink);
   background: var(--surface);
@@ -54,8 +54,9 @@
     margin-inline: -16px;
     padding: 30px 16px 20px;
     border-radius: 0;
-    background-size: auto 330px;
-    background-position: 78% 190px;
+    background:
+      url('/field.svg') 78% 190px / auto 330px no-repeat,
+      linear-gradient(#2344d6 400px, #ffc91f 400px);
   }
   main:has(.welcome) {
     padding-top: 0;
@@ -167,5 +168,17 @@
   .trio,
   .paths > div {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .fields {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .fields > * {
+    flex: none;
   }
 }

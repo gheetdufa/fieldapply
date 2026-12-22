@@ -68,14 +68,14 @@ function welcome() {
         state.presets,
       )
         .filter(([k]) => !['general', 'custom'].includes(k))
-        .map(([k, v]) => btn('browse', esc(v.name), '', '', k))
+        .map(([k, v]) => btn('browse', v.name, '', '', k))
         .join('')}</div>
     </section>
     <section class="how"><h2>How it works</h2><div class="trio">
       <article><div class="demo" aria-hidden="true"><p class="mini"><b>Care coordinator</b><span class="pill">New match</span></p><p class="mini"><b>Staff nurse</b><span class="pill">New match</span></p><p class="mini"><b>Clinic manager</b><span class="pill">New match</span></p></div>
         <h3>Find openings</h3><p>FieldApply reads employers’ own job boards and keeps the ones that match.</p></article>
       <article><div class="demo" aria-hidden="true"><p class="mini fill"><span>Name</span><b>Filled in</b></p><p class="mini fill"><span>Résumé</span><b>Filled in</b></p><p class="mini fill ask"><span>Are you licensed here?</span><b>Asks you</b></p></div>
-        <h3>Answer only what’s new</h3><p>It fills in your contact details and résumé. Anything else on the form comes to you.</p></article>
+        <h3>Answer only what’s left</h3><p>It fills in your contact details and résumé. Anything else on the form comes to you.</p></article>
       <article><div class="demo stamped" aria-hidden="true"><img src="/stamp.svg" alt=""></div>
         <h3>Send when you say so</h3><p>Nothing goes out until you turn on auto-apply. You set a daily limit and can pause any time.</p></article>
     </div></section>
