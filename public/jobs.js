@@ -50,7 +50,7 @@ function welcome() {
   return (
     `<section class="welcome"><h1>What work are you looking for?</h1>
       <p>Search real openings straight from employers. You don’t need an account or a résumé to look.</p>
-      <form id="startSearch" class="finder"><label>Job title<input name="titles" maxlength="180" placeholder="Nurse, designer, accountant" autocomplete="off"></label><label><span>Location <span class="optional">Optional</span></span><input name="locations" maxlength="180" placeholder="City or state"></label><label>Field<select name="field">${options(
+      <form id="startSearch" class="finder"><label>Job title<input name="titles" maxlength="180" placeholder="Nurse, designer, accountant" autocomplete="off" list="titleIdeas"></label><label><span>Location <span class="optional">Optional</span></span><input name="locations" maxlength="180" placeholder="City or state"></label><label>Field<select name="field">${options(
         Object.fromEntries(
           Object.entries(state.presets)
             .filter(([k]) => k !== 'custom')
@@ -58,7 +58,18 @@ function welcome() {
         ),
         'general',
       )}</select></label><button class="primary" type="submit">${icon('search')}Find jobs</button>
-      <small>Separate titles with commas. Leave the title empty to see everything in a field.</small></form>
+      <small>Separate titles with commas. Leave the title empty to see everything in a field.</small>
+      <datalist id="titleIdeas">${[...new Set(Object.values(state.presets).flatMap((p) => split(p.titles)))]
+        .filter((t) => t !== '*')
+        .sort()
+        .map((t) => `<option value="${esc(t)}">`)
+        .join('')}</datalist></form>
+      <div class="fields" role="group" aria-label="Or browse a field"><b>Or browse a field</b>${Object.entries(
+        state.presets,
+      )
+        .filter(([k]) => !['general', 'custom'].includes(k))
+        .map(([k, v]) => btn('browse', esc(v.name), '', '', k))
+        .join('')}</div>
     </section>
     <section class="guide"><h2>Get started</h2>
     <article><span>01</span><div><h3>Make it yours</h3><p>Add your résumé, choose employers and set a daily application limit.</p></div>${btn('profile', 'Set up profile', 'user')}</article>

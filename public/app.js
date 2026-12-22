@@ -163,6 +163,8 @@ document.addEventListener('click', async (e) => {
         await mutate('bookmark', { jobId: key, token: j.token, saved: !j.saved })
         return
       }
+      case 'browse':
+        return mutate('startSearch', { field: key, titles: '', locations: '', version: app.state.version })
       case 'demo':
         return switchTo('demo')
       case 'switch':

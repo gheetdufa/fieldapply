@@ -66,3 +66,26 @@
     padding: 16px;
   }
 }
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+  color: #2b1f00;
+}
+.fields b {
+  margin-right: 4px;
+  font-size: 14px;
+}
+.fields button {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 13.5px;
+  color: #2b1f00;
+  background: #fff3c9;
+  border-color: transparent;
+}
+.fields button:hover {
+  background: #fff;
+}
