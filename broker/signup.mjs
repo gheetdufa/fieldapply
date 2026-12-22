@@ -102,9 +102,10 @@ export function signupHandler(db, config, send = fetch) {
           res,
           200,
           'Get $20 in job credits',
-          `<p>Sign in with a verified Google account to connect a device. New users receive a one-time $20 allowance for job checklists while the sponsor has room. Returning users keep their balance.</p>
-       ${joinForm(site)}
-       <small>Google verifies your account and Cloudflare checks for bots. We store a pseudonymous account ID, device public key, listing IDs and usage. We do not save your Google email or access token. Credits have no cash value. Applying locally is free without sign-in.</small>`,
+          `<p>Credits pay for AI checklists of what a job asks for. Sign in once to connect your computer. If you have been here before, you keep your balance.</p>
+       <div class="card">${joinForm(site)}<small>One $20 allowance per person while the sponsor has room. Credits have no cash value.</small></div>
+       <h3>What we keep</h3><p>A random-looking account ID, your computer’s public key, which listings you made checklists for and what they cost. We don’t save your email or Google access.</p>
+       <p>Cloudflare checks that you’re not a bot. Searching and applying on your computer never need this sign-in.</p>`,
           true,
         )
       }
