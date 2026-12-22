@@ -243,13 +243,13 @@ dialog.sheet > .pad {
   color: var(--link);
 }
 
-.done {
+.finished {
   display: grid;
   justify-items: center;
   padding: 20px 0 8px;
   text-align: center;
 }
-.done > svg {
+.finished > svg {
   width: 52px;
   height: 52px;
   padding: 12px;
@@ -258,7 +258,7 @@ dialog.sheet > .pad {
   background: var(--sun);
   border-radius: 50%;
 }
-.done .actions {
+.finished .actions {
   margin-top: 20px;
 }
 .flow {

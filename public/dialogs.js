@@ -101,7 +101,7 @@ export function reviewed() {
     : nextStep(app.state)
   dialog(
     'Review finished',
-    `<div class="done">${icon('check')}<h2>${esc(step.title)}</h2><p>${esc(step.body)}</p><div class="actions">${
+    `<div class="finished">${icon('check')}<h2>${esc(step.title)}</h2><p>${esc(step.body)}</p><div class="actions">${
       step.act ? btn(step.act, step.label, '', 'primary', step.key || '') : ''
     }${step.act === 'close' ? '' : btn('close', 'Back to jobs')}</div></div>`,
   )
