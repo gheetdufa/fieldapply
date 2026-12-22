@@ -254,6 +254,7 @@ document.addEventListener('change', (e) => {
   if (!e.target.matches('#setup [name=field]')) return
   const f = $('#setup').elements
   const preset = app.state.presets[f.field.value]
+  const before = Object.fromEntries(['titles', 'exclude', 'boards'].map((k) => [k, f[k].value]))
   for (const k of ['titles', 'exclude', 'boards']) {
     f[k].value = preset[k]
     if (f[k].closest('[data-tokens]')) showTokens(f[k])
@@ -261,6 +262,14 @@ document.addEventListener('change', (e) => {
   f.licenseRequired.checked = f.field.value === 'clinical'
   f.allowExact.checked = false
   setLicense()
+  if (preset.titles === before.titles && preset.boards === before.boards) return
+  alertUser('Loaded titles and employers for ' + preset.name + '.', false, () => {
+    for (const k in before) {
+      f[k].value = before[k]
+      showTokens(f[k])
+    }
+    noteChanges()
+  })
 })
 document.addEventListener('submit', async (e) => {
   e.preventDefault()
