@@ -126,6 +126,18 @@ export function agentLaunch(name, port) {
   if (name === 'claude') return [name, ['--mcp-config', JSON.stringify(entry)]]
   throw Error('Choose codex, claude or config.')
 }
+function openBrowser(url) {
+  const [bin, args] =
+    process.platform === 'darwin'
+      ? ['open', [url]]
+      : process.platform === 'win32'
+        ? ['cmd', ['/c', 'start', '', url]]
+        : ['xdg-open', [url]]
+  // The address is printed either way, so a machine without a browser is not an error.
+  spawn(bin, args, { stdio: 'ignore', detached: true })
+    .on('error', () => {})
+    .unref()
+}
 function format(result) {
   if (result.items) {
     const rows = result.items.map((j) =>
@@ -155,12 +167,12 @@ async function main() {
       'port',
     ].map((k) => [k, { type: 'string' }]),
   )
-  for (const key of ['help', 'json', 'demo', 'saved', 'remove']) options[key] = { type: 'boolean' }
+  for (const key of ['help', 'json', 'demo', 'saved', 'remove', 'open']) options[key] = { type: 'boolean' }
   const {
     values,
     positionals: [command, arg, ...extra],
   } = parseArgs({ allowPositionals: true, options })
-  const { port = '4248', json, remove, demo, help: wantsHelp, ...args } = values
+  const { port = '4248', json, remove, demo, open, help: wantsHelp, ...args } = values
   if (wantsHelp || !command || command === 'help') {
     console.log(help)
     return
@@ -189,12 +201,25 @@ async function main() {
     console.log(JSON.stringify(result, null, json ? 0 : 2))
     return
   }
-  if (command === 'serve') {
+  if (command === 'serve' || command === 'start') {
     if (Number(port) !== 4248)
       throw Error('The persistent app uses port 4248 to avoid two writers sharing a profile.')
+    const show = () => (command === 'start' || open) && openBrowser(url)
     const { start } = await import('../server.mjs')
-    const app = await start()
-    console.log('FieldApply running at ' + app.url + ' · Control-C to stop')
+    let app
+    try {
+      app = await start()
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE') throw error
+      await call(port, 'status', {})
+      console.log('FieldApply is already running at ' + url)
+      return show()
+    }
+    console.log(`FieldApply is running at ${app.url}
+
+  Keep this window open while you use it. Closing the browser tab is fine.
+  Auto-apply starts off every time. Press Control-C to stop.`)
+    show()
     for (const s of ['SIGINT', 'SIGTERM'])
       process.on(s, async () => {
         await app.close()
