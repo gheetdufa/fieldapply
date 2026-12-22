@@ -1,37 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 230" fill="none">
- <defs>
-   <mask id="edge"><rect width="166" height="194" x="0" y="0" fill="white"/><rect width="166" height="194" x="0" y="0" stroke="black" stroke-width="9" stroke-linecap="round" stroke-dasharray=".01 12.84"/></mask>
-   <path id="around" d="M60 138a50 50 0 1 1 100 0a50 50 0 1 1-100 0"/>
-   <pattern id="stripes" width="4" height="4" patternUnits="userSpaceOnUse"><path stroke="#fff" stroke-width="1" d="M0 0h4"/></pattern>
- </defs>
- <g transform="translate(145 8) rotate(10 83 97)">
-  <rect width="166" height="194" mask="url(#edge)" fill="#2044c8"/>
-  <path stroke="#f9f7ee" d="M11 11H155V183H11z"/>
-  <circle cx="83" cy="92" r="64" fill="url(#stripes)" opacity=".63"/>
-  <g fill="#f9f7ee" font-family="Helvetica,Arial" font-weight="700">
-   <text x="19" y="32" font-size="18">FA</text>
-   <text x="147" y="32" text-anchor="end" font-size="12">01</text>
-   <text x="83" y="173" text-anchor="middle" letter-spacing="4" font-size="9">AIR MAIL</text>
+  <defs>
+    <mask id="edge"><path fill="#fff" d="M0 0h166v194H0z"/><rect width="166" height="194" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-dasharray=".01 12.84"/></mask>
+    <clipPath id="view"><path d="M12 12h142v160H12z"/></clipPath>
+    <path id="around" d="M60 138a50 50 0 1 1 100 0a50 50 0 1 1-100 0"/>
+  </defs>
+  <g transform="translate(145 8) rotate(8 83 97)">
+    <path fill="#fff" mask="url(#edge)" d="M0 0h166v194H0z"/>
+    <g clip-path="url(#view)">
+      <path fill="#2344d6" d="M12 12h142v160H12z"/>
+      <circle cx="122" cy="46" r="13" fill="#ffdf6e"/>
+      <path fill="#1a7a55" d="M12 104V92c30-9 60-9 84-4s40 4 58-2v44H12z"/>
+      <path fill="#ffc91f" d="M70.2 100L122.2 100L620 172L-420 172z"/><path fill="#d99a00" d="M71.0 100L71.5 100L-394 172L-403 172z"/><path fill="#d99a00" d="M72.3 100L72.8 100L-368 172L-377 172z"/><path fill="#d99a00" d="M73.7 100L74.1 100L-342 172L-351 172z"/><path fill="#d99a00" d="M75.0 100L75.4 100L-316 172L-325 172z"/><path fill="#d99a00" d="M76.2 100L76.7 100L-290 172L-299 172z"/><path fill="#d99a00" d="M77.5 100L78.0 100L-264 172L-273 172z"/><path fill="#d99a00" d="M78.8 100L79.3 100L-238 172L-247 172z"/><path fill="#d99a00" d="M80.2 100L80.6 100L-212 172L-221 172z"/><path fill="#d99a00" d="M81.5 100L81.9 100L-186 172L-195 172z"/><path fill="#d99a00" d="M82.8 100L83.2 100L-160 172L-169 172z"/><path fill="#d99a00" d="M84.0 100L84.5 100L-134 172L-143 172z"/><path fill="#d99a00" d="M85.3 100L85.8 100L-108 172L-117 172z"/><path fill="#d99a00" d="M86.7 100L87.1 100L-82 172L-91 172z"/><path fill="#d99a00" d="M88.0 100L88.4 100L-56 172L-65 172z"/><path fill="#d99a00" d="M89.2 100L89.7 100L-30 172L-39 172z"/><path fill="#d99a00" d="M90.5 100L91.0 100L-4 172L-13 172z"/><path fill="#d99a00" d="M91.8 100L92.3 100L22 172L13 172z"/><path fill="#d99a00" d="M93.2 100L93.6 100L48 172L39 172z"/><path fill="#d99a00" d="M94.5 100L94.9 100L74 172L65 172z"/><path fill="#d99a00" d="M95.8 100L96.2 100L100 172L91 172z"/><path fill="#d99a00" d="M97.0 100L97.5 100L126 172L117 172z"/><path fill="#d99a00" d="M98.3 100L98.8 100L152 172L143 172z"/><path fill="#d99a00" d="M99.7 100L100.1 100L178 172L169 172z"/><path fill="#d99a00" d="M101.0 100L101.4 100L204 172L195 172z"/><path fill="#d99a00" d="M102.2 100L102.7 100L230 172L221 172z"/><path fill="#d99a00" d="M103.5 100L104.0 100L256 172L247 172z"/><path fill="#d99a00" d="M104.8 100L105.3 100L282 172L273 172z"/><path fill="#d99a00" d="M106.2 100L106.6 100L308 172L299 172z"/><path fill="#d99a00" d="M107.5 100L107.9 100L334 172L325 172z"/><path fill="#d99a00" d="M108.8 100L109.2 100L360 172L351 172z"/><path fill="#d99a00" d="M110.0 100L110.5 100L386 172L377 172z"/><path fill="#d99a00" d="M111.3 100L111.8 100L412 172L403 172z"/><path fill="#d99a00" d="M112.7 100L113.1 100L438 172L429 172z"/><path fill="#d99a00" d="M114.0 100L114.4 100L464 172L455 172z"/><path fill="#d99a00" d="M115.2 100L115.7 100L490 172L481 172z"/><path fill="#d99a00" d="M116.5 100L117.0 100L516 172L507 172z"/><path fill="#d99a00" d="M117.8 100L118.3 100L542 172L533 172z"/><path fill="#d99a00" d="M119.2 100L119.6 100L568 172L559 172z"/><path fill="#d99a00" d="M120.5 100L120.9 100L594 172L585 172z"/><path fill="#d99a00" d="M121.8 100L122.2 100L620 172L611 172z"/>
+      <path fill="#fff" d="M44 66 92 40 65 80 59 68z"/><path fill="#c6d2ff" d="M59 68 92 40 55 76z"/>
+    </g>
+    <path fill="#111a33" d="M12 172h142v1H12z"/>
+    <text x="14" y="187" fill="#111a33" font-family="Helvetica,Arial" font-size="10.500" font-weight="700">FieldApply</text>
+    <text x="152" y="187" text-anchor="end" fill="#111a33" font-family="Helvetica,Arial" font-size="10.500" font-weight="700">1</text>
   </g>
-  <g stroke="#2044c8" stroke-width="2" stroke-linejoin="round" fill="#f9f7ee">
-   <path d="m18 82 129-42-42 105-31-36-21 12 11-29Z"/>
-   <path d="M64 92 147 40 53 121Z" fill="#2044c8"/>
-   <path d="M53 121 74 96 147 40 90 113Z" fill="#a6bef7"/>
-   <path d="M74 96 147 40 105 145Z"/>
+  <g transform="rotate(-12 110 138)" stroke="#111a33" opacity=".82">
+    <circle cx="110" cy="138" r="61" stroke-width="2"/><circle cx="110" cy="138" r="37"/>
+    <g fill="#111a33" font-family="Helvetica,Arial" font-weight="700" font-size="10.500" letter-spacing="3.400" stroke="none">
+      <text dy="5"><textPath href="#around" startOffset="2%">YOU CHECK IT • YOU APPROVE IT •</textPath></text>
+      <text x="110" y="143" text-anchor="middle" font-size="14" letter-spacing="1">SENT</text>
+    </g>
+    <path d="M85 126h50M85 151h50"/>
+    <g stroke-width="2"><path id="wave" d="M166 119q22-12 44 0t44 0t44 0"/><use href="#wave" y="11"/><use href="#wave" y="22"/><use href="#wave" y="33"/></g>
   </g>
- </g>
- <g transform="rotate(-12 110 138)" stroke="#222824" opacity=".84">
-  <circle cx="110" cy="138" r="61" stroke-width="2"/>
-  <circle cx="110" cy="138" r="56"/>
-  <circle cx="110" cy="138" r="36"/>
-  <g fill="#222824" font-family="monospace" font-size="11" letter-spacing="3.5" stroke="none">
-   <text dy="7"><textPath href="#around" startOffset="3%">FIELDAPPLY • EXPRESS • FIELDAPPLY • </textPath></text>
-   <text x="110" y="142" text-anchor="middle" font-size="12" letter-spacing="1" font-weight="700">LOCAL</text>
-  </g>
-  <path d="M84 127H136M84 149H136"/>
-  <g stroke-width="2">
-   <path id="wave" d="M166 119q22-12 44 0t44 0t44 0"/>
-   <use href="#wave" y="11"/><use href="#wave" y="22"/><use href="#wave" y="33"/><use href="#wave" y="44"/>
-  </g>
- </g>
 </svg>
