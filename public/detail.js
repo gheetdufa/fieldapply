@@ -74,10 +74,8 @@ export async function detail(jobId) {
   if (!locked) {
     if (m.blocked)
       html +=
-        '<div class="notice">' +
-        esc(m.blocked) +
-        '</div>' +
-        (j.manualOnly ? '' : btn('edit-profile', 'Edit profile', 'user'))
+        `<div class="meaning"><p>${esc(m.blocked)}</p></div>` +
+        (j.manualOnly ? '' : '<div class="actions">' + btn('edit-profile', 'Edit profile', 'user') + '</div>')
     if (m.checks.length || m.evidence?.length)
       html += `<section class="fit"><h3>Check before applying</h3><ul>${m.checks
         .map((c) => `<li>${icon('search')}${esc(c)}</li>`)

@@ -402,3 +402,10 @@ progress::-moz-progress-bar {
 .brief {
   white-space: pre-line;
 }
+.error {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--bad);
+  background: var(--bad-soft);
+  border-radius: 10px;
+}
