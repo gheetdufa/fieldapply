@@ -6,7 +6,7 @@ import { $ } from './html.js'
 import { inbox, results } from './jobs.js'
 import { license, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
-import { alertUser, masthead, modal, status } from './shell.js'
+import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
 import { inGroup } from './status.js'
 import { action, app, demo, load, request } from './store.js'
 
@@ -164,8 +164,18 @@ document.addEventListener('click', async (e) => {
         return detail(key)
       case 'inspect':
         return mutate('inspect', jobData(), () => detail(app.job.id))
+      case 'undo':
+        return takeUndo()?.()
+      case 'skip': {
+        const { id: jobId, title } = app.job
+        await mutate(act, jobData())
+        modal.close()
+        return alertUser('Skipped ' + title + '.', false, async () => {
+          const j = await action('detail', { jobId })
+          await mutate('restore', { jobId, token: j.token })
+        })
+      }
       case 'external':
-      case 'skip':
       case 'restore':
         await mutate(act, jobData())
         modal.close()

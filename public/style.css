@@ -219,21 +219,6 @@ details p,
   top: 10px;
   z-index: 5;
 }
-#toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: white;
-  background: var(--ink);
-  padding: 14px 20px;
-  border-radius: 6px;
-  font-size: 14px;
-  max-width: min(92%, 650px);
-  width: max-content;
-  pointer-events: none;
-  z-index: 6;
-}
 @media (max-width: 1000px) {
   .stamp {
     height: 172px;

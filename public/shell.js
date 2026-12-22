@@ -10,8 +10,11 @@ modal.addEventListener('pointerdown', (e) => (pressed = e.target))
 modal.addEventListener('click', (e) => {
   if (e.target === modal && pressed === modal) modal.close()
 })
+modal.addEventListener('close', () => document.body.append(toast))
 let toastTimer
-export function alertUser(msg, error = false) {
+const toast = $('#toast')
+let undo = null
+export function alertUser(msg, error = false, back = null) {
   if (error && modal.open) {
     const box = $('#modalError')
     box.textContent = msg
@@ -19,16 +22,26 @@ export function alertUser(msg, error = false) {
     box.scrollIntoView({ block: 'nearest' })
     return
   }
-  const box = $('#toast')
-  box.textContent = msg
-  box.hidden = false
+  undo = back
+  toast.className = error ? 'error' : ''
+  toast.innerHTML = `<span>${esc(msg)}</span>${back ? '<button type="button" data-act="undo">Undo</button>' : ''}`
+  // An open dialog covers the page, so the message has to live inside it to be seen.
+  ;(modal.open ? modal : document.body).append(toast)
+  toast.hidden = false
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (box.hidden = true), error ? 8000 : 3600)
+  toastTimer = setTimeout(() => (toast.hidden = true), error || back ? 8000 : 4000)
+}
+export function takeUndo() {
+  const fn = undo
+  undo = null
+  toast.hidden = true
+  return fn
 }
 export function dialog(title, html, { sheet = false, tools = '' } = {}) {
   modal.className = sheet ? 'sheet' : ''
   modal.innerHTML = `<header class="bar"><h2 id="dialogTitle">${esc(title)}</h2>${tools}<button type="button" data-act="close" aria-label="Close" title="Close">${icon('x')}</button></header>
     <div class="pad stack"><div id="modalError" class="error" role="alert" hidden></div>${html}</div>`
+  if (!toast.hidden) modal.append(toast)
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
 }
