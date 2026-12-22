@@ -7,6 +7,7 @@ import { inbox, results } from './jobs.js'
 import { license, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
 import { alertUser, masthead, modal, status } from './shell.js'
+import { inGroup } from './status.js'
 import { action, app, demo, load, request } from './store.js'
 
 async function reload(render = true) {
@@ -107,6 +108,10 @@ document.addEventListener('click', async (e) => {
       app.tab = 'profile'
       draw()
       return
+    case 'section':
+      app.tab = 'profile'
+      draw()
+      return $('#section-' + key)?.scrollIntoView({ block: 'start' })
     case 'enable':
       return enable()
     case 'license':
@@ -147,6 +152,10 @@ document.addEventListener('click', async (e) => {
       case 'reset':
         app.filter = 'all'
         return mutate('reset')
+      case 'review': {
+        const first = app.state.jobs.find((j) => inGroup(j, key))
+        return first && detail(first.id)
+      }
       case 'detail':
         return detail(key)
       case 'inspect':

@@ -1,6 +1,7 @@
 import { $, btn, esc, options } from './html.js'
 import { place, tile } from './employers.js'
 import { icon } from './icons.js'
+import { nextStep } from './next.js'
 import { heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
 import { app, demo } from './store.js'
@@ -20,7 +21,7 @@ export function inbox() {
     page.innerHTML =
       title +
       (searched || state.jobs.length
-        ? `<div class="desk"><div class="feed">${toolbar()}</div><aside class="rail" aria-label="Auto-apply and search">${automation()}</aside></div>`
+        ? `<div class="desk"><div class="feed">${suggestion()}${toolbar()}</div><aside class="rail" aria-label="Auto-apply and search">${automation()}</aside></div>`
         : begin()) +
       footer()
   }
@@ -66,6 +67,12 @@ function welcome() {
     footer()
   )
 }
+function suggestion() {
+  const step = nextStep(app.state)
+  return `<section class="next ${step.kind}" aria-label="Next step"><div><h2>${esc(step.title)}</h2><p>${esc(step.body)}</p></div>${
+    step.act ? btn(step.act, step.label, '', step.kind === 'attention' ? '' : 'primary', step.key || '') : ''
+  }</section>`
+}
 function automation() {
   const { state } = app
   const on = state.armed === state.id
@@ -74,7 +81,7 @@ function automation() {
     <p>${on ? 'Sending approved jobs and clear matches, up to your daily limit.' : 'Nothing is sent while this is off.'}</p>
     <div class="seeds" aria-hidden="true">${Array.from({ length: daily }, (_, i) => `<i class="${i < state.attempts ? 'used' : ''}"></i>`).join('')}</div>
     <small>${state.attempts} of ${daily} applications used today</small>
-    ${on ? `<div class="actions">${btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', state.missing.length ? '' : 'primary')}</section>`
+    ${on ? `<div class="actions">${btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', '')}</section>`
 }
 function toolbar() {
   const names = {

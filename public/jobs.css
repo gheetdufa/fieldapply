@@ -207,3 +207,47 @@
     position: static;
   }
 }
+
+/* The one thing to do next */
+.next {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.next > div {
+  flex: 1;
+}
+.next h2 {
+  font-size: 22px;
+}
+.next p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.next.attention {
+  color: #1c1500;
+  background: var(--sun);
+  border-color: var(--sun);
+}
+.next.attention p {
+  color: #4d3a00;
+}
+.next.attention button {
+  color: #fff;
+  background: #1c1500;
+  border-color: #1c1500;
+}
+.next.clear {
+  background: transparent;
+}
+@media (max-width: 700px) {
+  .next {
+    display: grid;
+    gap: 14px;
+  }
+}
