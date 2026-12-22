@@ -1,0 +1,65 @@
+import { btn, esc } from './html.js'
+import { icon } from './icons.js'
+import { promptText } from './prompt.js'
+import { dialog } from './shell.js'
+import { app } from './store.js'
+
+export function agentSetup() {
+  dialog(
+    'Connect your agent',
+    `<div><h2>Paste into Codex or Claude Code</h2><p>Use this in an existing session. The agent can work through the CLI without changing your settings.</p></div>
+    <textarea rows="7" id="promptText" aria-label="Agent setup prompt" readonly>${esc(promptText)}</textarea><div class="actions">${btn('copy', 'Copy setup prompt', 'copy', 'primary')}<span id="copied" role="status"></span></div>
+    <div class="well"><h3>Or launch with built-in tools</h3><p>Run one of these commands from the FieldApply folder. The connection lasts for that session.</p>
+    <code>./fieldapply agent codex</code><code>./fieldapply agent claude</code></div>
+    <small>Requires access to the repository and your own agent account. The tools can inspect and shortlist jobs. Approval and automatic sending stay in FieldApply.</small>`,
+  )
+}
+export function addJob() {
+  dialog(
+    'Add job',
+    `<form id="addJob" class="stack"><label>Public job link<input type="url" name="url" required placeholder="https://" maxlength="2048"></label>
+  <p>We’ll look up supported listings. For other sites, enter a title to track the link and finish on the employer’s site. Use public links without sign-in tokens.</p>
+  <label>Job title<input name="title" maxlength="200"></label><div class="grid"><label>Company<input name="company" maxlength="150"></label><label>Location<input name="location" maxlength="180"></label></div>
+  <button class="primary">Save job</button></form>`,
+  )
+}
+export function profiles() {
+  dialog(
+    'Applicant profiles',
+    app.state.profiles
+      .map(
+        (a) =>
+          '<button class="item" data-act="switch" data-id="' +
+          a.id +
+          '"><span class="body">' +
+          esc(a.label) +
+          '</span>' +
+          icon(app.id === a.id ? 'check' : 'right') +
+          '</button>',
+      )
+      .join('') +
+      '<form id="create" class="stack"><label>New profile name<input required name="name" placeholder="Applicant or search name"></label><button class="primary" type="submit">Create separate profile</button></form><small>Profiles keep résumés, answers and queues separate. Anyone with access to this Mac account can read them.</small>' +
+      btn('demo', 'Practice with sample data', 'play'),
+  )
+}
+export function enable() {
+  dialog(
+    'Enable automatic applications',
+    '<div class="notice"><b>Real applications will be sent</b><p>FieldApply will search now and hourly while the server runs. It processes the queue every five minutes, even when this tab is closed.</p></div>' +
+      '<div class="well"><h3>' +
+      esc(app.state.profile.first + ' ' + app.state.profile.last) +
+      '</h3><p>' +
+      esc(app.state.resume) +
+      ' · Up to ' +
+      app.state.profile.daily +
+      ' attempts per day</p><p>' +
+      esc(app.state.profile.titles) +
+      '</p><p>' +
+      esc(app.state.profile.locations || 'All locations') +
+      ' · ' +
+      esc(app.state.profile.workMode) +
+      '</p></div>' +
+      '<p>Approved roles and matches that pass your filters may go out without any further review. Forms may receive your PDF before the final click. Use only employers where automated applications are permitted.</p>' +
+      '<form id="enable" class="stack"><label>Type APPLY to authorize this session<input required autocomplete="off" pattern="APPLY" name="confirm"></label><button class="primary">Enable & run</button></form>',
+  )
+}
