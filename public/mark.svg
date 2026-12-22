@@ -1,3 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 44" fill="#2044c8">
-  <path d="M1 4h46l-8 10H9zm10 14h25l-8 10H19zm8 14h11l-8 10h-3z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Two ploughed furrows bend into an F. One seed is planted. -->
+  <clipPath id="tile"><rect width="48" height="48" rx="11"/></clipPath>
+  <g clip-path="url(#tile)">
+    <path fill="#2344d6" d="M0 0h48v48H0z"/>
+    <path fill="none" stroke="#fff" stroke-width="5.500" d="M10.500 50V21a10.500 10.500 0 0 1 10.500-10.500h29M20.500 50V28.500a8 8 0 0 1 8-8H40"/>
+    <circle cx="35" cy="34.500" r="5.200" fill="#ffc91f"/>
+  </g>
 </svg>
