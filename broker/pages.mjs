@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 // else is inlined, so the content policy can stay closed to scripts, fonts and images.
 const asset = (path) => readFileSync(new URL('../public/' + path, import.meta.url))
 const uri = (path, type) => `data:${type};base64,${asset(path).toString('base64')}`
+const summary =
+  'Finds openings on employers’ own job boards, fills in your details and asks you only what it can’t know. Runs on your computer.'
 const mark = uri('mark.svg', 'image/svg+xml')
 
 const css = `@font-face{font-family:Familjen;src:url(${uri('fonts/familjen.woff2', 'font/woff2')}) format('woff2');font-weight:400 700}
@@ -70,7 +72,11 @@ export function landing(join, download = '') {
   )
 }
 export function document(title, main, { widget = false, heading = true } = {}) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading ? title + ' · FieldApply' : title}</title><link rel="icon" href="${mark}"><style>${css}</style>${
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading ? title + ' · FieldApply' : title}</title>${
+    heading
+      ? '<meta name="robots" content="noindex">'
+      : `<meta name="description" content="${summary}"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:type" content="website">`
+  }<link rel="icon" href="${mark}"><style>${css}</style>${
     widget ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''
   }</head><body><header class="top"><a class="brand" href="/"><img src="${mark}" alt="">FieldApply</a></header>${
     heading

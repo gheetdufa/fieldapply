@@ -254,3 +254,33 @@ test('OAuth uses verified Turnstile origin and action, session cookie, PKCE, one
   ])
     assert.equal(raw.includes(secret), false)
 })
+test('Interface home page explains the app, loads nothing extra and fits a phone', async (t) => {
+  const { db } = setup(t)
+  const local = await startBroker(t, db)
+  const response = await fetch(local + '/')
+  const body = await response.text()
+  const policy = response.headers.get('content-security-policy')
+  assert.match(policy, /default-src 'none'/)
+  assert.match(policy, /img-src data:; font-src data:/)
+  assert.doesNotMatch(policy, /script-src[^;]*unsafe/)
+  assert.match(body, /Ask the person who invited you/)
+  assert.doesNotMatch(body, /fake-google-secret|fake-turnstile-secret/)
+  const remote = [...body.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map((m) => new URL(m[1]).origin)
+  assert.deepEqual([...new Set(remote)], ['https://challenges.cloudflare.com'])
+  const page = await (await browser()).newPage({ viewport: { width: 360, height: 780 } })
+  t.after(closeBrowser)
+  await page.route('https://challenges.cloudflare.com/**', (route) => route.abort())
+  for (const path of ['/', '/signup', '/auth/google?code=x&state=y']) {
+    await page.goto(local + path)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path)
+    assert.equal(await page.locator('h1').count(), 1, path)
+  }
+  await page.close()
+})
+test('Interface download link must be plain HTTPS', () => {
+  const url = 'https://files.example/FieldApply.zip'
+  assert.equal(signupSettings({ ...env, FIELDAPPLY_DOWNLOAD_URL: url }).download, url)
+  assert.equal(signupSettings(env).download, '')
+  for (const bad of ['http://files.example/a.zip', 'javascript:alert(1)', url + '"onclick="x'])
+    assert.throws(() => signupSettings({ ...env, FIELDAPPLY_DOWNLOAD_URL: bad }), /DOWNLOAD/)
+})
