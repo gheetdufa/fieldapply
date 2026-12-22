@@ -329,6 +329,24 @@ document.addEventListener('submit', async (e) => {
     }
   }, e.submitter)
 })
+// Single keys only act when nobody is typing and no modifier is held.
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, select, textarea')) return
+  const inPanel = modal.open && modal.classList.contains('sheet')
+  const press = (selector) => {
+    const target = document.querySelector(selector)
+    if (!target || target.disabled) return
+    e.preventDefault()
+    target.click()
+  }
+  if (e.key === '/' && !modal.open && $('#query')) {
+    e.preventDefault()
+    $('#query').focus()
+  } else if (inPanel && ['j', 'ArrowRight'].includes(e.key)) press('[data-act=step][data-id="1"]')
+  else if (inPanel && ['k', 'ArrowLeft'].includes(e.key)) press('[data-act=step][data-id="-1"]')
+  else if (inPanel && e.key === 's') press('[data-act=keep]')
+  else if (!modal.open && e.key === '?') press('[data-act=help]')
+})
 window.addEventListener('popstate', async () => {
   const { id, tab } = parse(location.hash)
   modal.close()
