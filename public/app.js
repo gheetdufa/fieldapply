@@ -1,3 +1,4 @@
+import { icon } from './icons.js'
 import { promptText } from './prompt.js'
 import { app, demo, action, credit, load, request } from './store.js'
 const $ = (s) => document.querySelector(s)
@@ -8,30 +9,6 @@ const esc = (x) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   )
-const paths = {
-  terminal: 'M3 4h18v16H3z M7 9l3 3-3 3 M13 15h4',
-  save: 'M6 4h12v17l-6-4-6 4z',
-  copy: 'M8 8h12v13H8z M16 5V3H4v13h1',
-  inbox: 'M3 14l3-9h12l3 9v5H3z M3 14h5l2 3h4l2-3h5',
-  user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2',
-  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7v5l4 2',
-  right: 'm9 6 6 6-6 6',
-  down: 'm6 9 6 6 6-6',
-  play: 'M6 4v16l13-8z',
-  plus: 'M12 4v16M4 12h16',
-  x: 'm6 6 12 12M6 18 18 6',
-  check: 'm4 13 5 5L20 6',
-  refresh: 'M21 11a9 9 0 1 0-2 7 M21 5v6h-6',
-  pause: 'M8 5v14M16 5v14',
-  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
-  lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
-}
-const icon = (k) =>
-  k
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
-      paths[k] +
-      '"/></svg>'
-    : ''
 const statuses = {
   saved: 'Saved',
   new: 'Matched',
