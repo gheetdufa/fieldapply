@@ -13,7 +13,7 @@
   line-height: 0.98;
 }
 .welcome > p {
-  max-width: 40ch;
+  max-width: 37ch;
   margin-top: 16px;
   font-size: 17px;
   color: #e6ecff;
@@ -40,6 +40,25 @@
 .finder small {
   grid-column: 1/-1;
 }
+/* Below this width a stretched scene would put the plane and sun behind the words.
+   Keep it at a fixed size instead and let the rows run on underneath. */
+@media (max-width: 1040px) {
+  .welcome {
+    background:
+      url('/field.svg#tall') right 50px / 1180px 900px no-repeat,
+      linear-gradient(#2344d6 50%, #ffc91f 50%);
+  }
+}
+@media (max-width: 800px) {
+  .welcome {
+    background-position:
+      right -80px top 50px,
+      0 0;
+  }
+  .welcome > p {
+    max-width: 30ch;
+  }
+}
 @media (max-width: 900px) {
   .finder {
     grid-template-columns: 1fr 1fr;
@@ -55,8 +74,11 @@
     padding: 30px 16px 20px;
     border-radius: 0;
     background:
-      url('/field.svg') 78% 190px / auto 330px no-repeat,
+      url('/field.svg#tall') 78% 190px / 846px 645px no-repeat,
       linear-gradient(#2344d6 400px, #ffc91f 400px);
+  }
+  .welcome > p {
+    max-width: 37ch;
   }
   main:has(.welcome) {
     padding-top: 0;
