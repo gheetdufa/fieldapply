@@ -5,26 +5,38 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { tools, validate } from '../lib/agent.mjs'
 
-const help = `FieldApply  ·  local application queue
+const help = `FieldApply  ·  find, check and send job applications from this computer
 
-  fieldapply doctor                     Check prerequisites without installing software
-  fieldapply serve                      Start the local web app
-  fieldapply agent codex | claude       Launch a session with FieldApply tools
-  fieldapply agent prompt               Print the agent onboarding text
-  fieldapply agent config               Print a portable MCP client entry
-  fieldapply mcp                        Serve tools over stdio
+  Start here
+    fieldapply start                    Run the app and open it in your browser
+    fieldapply doctor                   See what is ready and what is missing
+    fieldapply practice                 Try it on made-up jobs. Nothing is sent
 
-  fieldapply status | profiles | history | pause
-  fieldapply search --field design --query "Designer" [--locations Boston]
-  fieldapply refresh                    Check the selected profile's boards
-  fieldapply jobs [--status questions] [--query text] [--saved]
-  fieldapply add URL [--title text] [--company text] [--location text]
-  fieldapply show ID | inspect ID | shortlist ID [--remove]
-  fieldapply practice                   Local simulation using fictional data
+  Find jobs
+    fieldapply search --query "Nurse"   Look without saving
+      [--field health] [--locations Boston] [--workplace Remote]
+    fieldapply refresh                  Check your employers for new jobs
+    fieldapply add URL                  Track one job link
+      [--title text] [--company text] [--location text]
+
+  Work through them
+    fieldapply status                   Auto-apply, today's limit and what is waiting
+    fieldapply jobs                     List your jobs
+      [--status questions] [--query text] [--saved]
+    fieldapply show ID                  Read a posting and its open questions
+    fieldapply inspect ID               Read its form without typing or sending
+    fieldapply shortlist ID             Save it. Add --remove to unsave
+    fieldapply history | profiles
+    fieldapply pause                    Stop auto-apply now
+
+  Use an AI agent
+    fieldapply agent claude | codex     Start a session with FieldApply connected
+    fieldapply agent prompt | config    Print text or settings for another client
+    fieldapply mcp                      Serve tools over stdio
 
   Flags: --json  --profile ID  --demo  --limit 1..50  --offset N  --port N
-  The CLI and agent use the same running server. Review and enable real
-  applications in the web app. No agent tool can enable or approve sending.
+  "serve" runs the app without opening a browser.
+  Approving jobs and turning on auto-apply only happen in the app.
 `
 export const endpoint = (port) => {
   if (!/^\d{1,5}$/.test(String(port)) || +port < 1 || +port > 65535) throw Error('Invalid local port.')
@@ -37,7 +49,7 @@ export async function call(port, command, args) {
   try {
     page = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(4000) })
   } catch {
-    throw Error('FieldApply is offline. Start ./fieldapply serve in another terminal.')
+    throw Error('FieldApply is offline. Start it with ./fieldapply start in another terminal.')
   }
   const token = (await page.text()).match(/name="fieldapply" content="([a-f0-9]+)"/)?.[1]
   if (!token) throw Error('Unrecognized local server.')
