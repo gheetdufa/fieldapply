@@ -106,6 +106,15 @@ function toolbar() {
     .join('')}</div>
     <div class="toolbar"><div class="search">${icon('search')}<input type="search" id="query" aria-label="Filter jobs" placeholder="Search by title, company or city" value="${esc(app.term)}"></div></div><div id="results"></div>`
 }
+// The order work happens in, so the top of the list is always the most useful part.
+const sections = [
+  ['attention', 'Needs you', 'Waiting on an answer or a check'],
+  ['ready', 'Ready to send', 'Approved by you'],
+  ['review', 'To review', 'Best matches first'],
+  ['complete', 'Sent', ''],
+  ['blocked', 'On hold', 'Ruled out by your profile or search'],
+]
+const rank = (j) => sections.findIndex(([key]) => inGroup(j, key))
 export function results() {
   const visible = app.state.jobs.filter(
     (j) =>
@@ -115,12 +124,25 @@ export function results() {
         .toLowerCase()
         .includes(app.term.toLowerCase().trim()),
   )
+  if (app.filter === 'all') visible.sort((a, b) => rank(a) - rank(b))
+  const shown = visible.slice(0, app.limit)
+  const list = (jobs) => '<div class="list">' + jobs.map(row).join('') + '</div>'
   $('#results').innerHTML =
-    (visible.slice(0, app.limit).map(row).join('') ||
-      '<div class="empty"><h3>No matching jobs</h3><p>Try a different filter or adjust your search.</p></div>') +
+    (!shown.length
+      ? '<div class="empty"><h3>No matching jobs</h3><p>Try a different filter or adjust your search.</p></div>'
+      : app.filter === 'all'
+        ? sections
+            .map(([key, name, hint]) => [name, hint, shown.filter((j) => inGroup(j, key))])
+            .filter(([, , jobs]) => jobs.length)
+            .map(
+              ([name, hint, jobs]) =>
+                `<section class="group"><header><h3>${name}</h3><small>${hint}</small></header>${list(jobs)}</section>`,
+            )
+            .join('')
+        : list(shown)) +
     (visible.length > app.limit
-      ? '<div class="row">' +
-        btn('more', 'Show more · ' + (visible.length - app.limit) + ' left', 'down', 'link') +
+      ? '<div class="more">' +
+        btn('more', 'Show ' + Math.min(40, visible.length - app.limit) + ' more') +
         '</div>'
       : '')
 }

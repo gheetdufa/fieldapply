@@ -311,3 +311,22 @@
     flex: none;
   }
 }
+
+.group + .group {
+  margin-top: 26px;
+}
+.group > header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.group > header small {
+  margin-left: auto;
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  margin-top: 16px;
+}
