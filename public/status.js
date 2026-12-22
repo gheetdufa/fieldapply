@@ -46,9 +46,11 @@ export function inGroup(j, k) {
   if (k === 'saved') return j.saved
   return groups[k](j)
 }
-export const pill = (status) =>
-  '<span class="pill ' +
-  status +
-  '">' +
-  (demo() && status === 'submitted' ? 'Simulated' : statuses[status]) +
-  '</span>'
+export const label = (j) =>
+  demo() && j.status === 'submitted'
+    ? 'Simulated'
+    : j.status === 'questions' && j.questions
+      ? j.questions + (j.questions === 1 ? ' question' : ' questions')
+      : statuses[j.status]
+export const pill = (j) =>
+  `<span class="pill ${j.status} ${groups.attention(j) ? 'handoff' : ''}">${label(j)}</span>`

@@ -1,0 +1,136 @@
+/* Job rows */
+.listing {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top-width: 0;
+}
+.listing:first-child {
+  border-top-width: 1px;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.listing:last-child {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.listing:only-child {
+  border-radius: var(--radius);
+}
+.listing:hover {
+  background: color-mix(in srgb, var(--brand-soft) 45%, var(--surface));
+}
+.listing .open {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 13px 8px 13px 16px;
+  text-align: left;
+  font-weight: 400;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+}
+.listing .open:active {
+  transform: none;
+}
+.listing .body {
+  flex: 1;
+  min-width: 0;
+}
+.listing b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.listing small {
+  margin-top: 1px;
+}
+.tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  font: 700 18px/1 var(--display);
+  border-radius: 9px;
+  color: hsl(var(--h) 60% 30%);
+  background: hsl(var(--h) 70% 91%);
+}
+.tone0 {
+  --h: 226;
+}
+.tone1 {
+  --h: 158;
+}
+.tone2 {
+  --h: 12;
+}
+.tone3 {
+  --h: 282;
+}
+.tone4 {
+  --h: 195;
+}
+.tone5 {
+  --h: 338;
+}
+.save {
+  flex: none;
+  width: 40px;
+  margin-right: 8px;
+  padding: 0;
+  color: var(--dim);
+  background: transparent;
+  border-color: transparent;
+}
+.save:hover {
+  color: var(--link);
+  background: var(--brand-soft);
+  border-color: transparent;
+}
+.save.selected {
+  color: var(--link);
+}
+.save.selected svg {
+  fill: currentColor;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--dim);
+  background: var(--sunken);
+  border-radius: 99px;
+}
+.pill:is(.ready, .submitting) {
+  color: var(--link);
+  background: var(--brand-soft);
+}
+.pill:is(.questions, .uncertain, .handoff) {
+  color: var(--sun-ink);
+  background: var(--sun-soft);
+}
+.pill:is(.submitted, .external) {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+@media (max-width: 700px) {
+  .listing .open {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-left: 12px;
+  }
+  .listing .body {
+    flex-basis: calc(100% - 60px);
+  }
+  .listing .pill {
+    margin-left: 50px;
+  }
+}

@@ -25,7 +25,7 @@ export function history() {
               '</details>'
             : '') +
           '</div>' +
-          (e.attempt ? '<span class="pill">Attempt</span>' : pill(e.status)) +
+          (e.attempt ? '<span class="pill">Attempt</span>' : pill(e)) +
           '</div>',
       )
       .join('') || '<div class="empty">Checks and application receipts will appear here.</div>') +

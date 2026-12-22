@@ -1,10 +1,10 @@
 import { $, btn, esc, options } from './html.js'
-import { place } from './employers.js'
+import { place, tile } from './employers.js'
 import { icon } from './icons.js'
 import { heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
 import { app, demo } from './store.js'
-import { stamp } from './time.js'
+import { ago, stamp } from './time.js'
 
 export function inbox() {
   const setup = app.state.missing.length > 0,
@@ -93,18 +93,21 @@ export function results() {
         .includes(app.term.toLowerCase().trim()),
   )
   $('#results').innerHTML =
-    (visible
-      .slice(0, app.limit)
-      .map(
-        (j) => `<div class="listing">
-    <button class="save ${j.saved ? 'selected' : ''}" aria-pressed="${j.saved}" aria-label="${j.saved ? 'Unsave' : 'Save'} ${esc(j.title)}" data-act="bookmark" data-id="${esc(j.id)}">${icon('save')}</button>
-    <button class="item" data-act="detail" data-id="${esc(j.id)}"><span class="body"><b>${esc(j.title)}</b><small>${esc([j.company, place(j)].filter(Boolean).join(' · '))}</small></span><span class="source">${esc(j.kind)}</span>${pill(j.status)}${icon('right')}</button></div>`,
-      )
-      .join('') ||
+    (visible.slice(0, app.limit).map(row).join('') ||
       '<div class="empty"><h3>No matching jobs</h3><p>Try a different filter or adjust your search.</p></div>') +
     (visible.length > app.limit
       ? '<div class="row">' +
         btn('more', 'Show more · ' + (visible.length - app.limit) + ' left', 'down', 'link') +
         '</div>'
       : '')
+}
+const tileFor = (company) => {
+  const { letter, tone } = tile(company)
+  return `<span class="tile tone${tone}" aria-hidden="true">${esc(letter)}</span>`
+}
+function row(j) {
+  const about = [j.company, place(j), ago(j.date)].filter(Boolean).join(' · ')
+  return `<div class="listing">
+    <button type="button" class="open" data-act="detail" data-id="${esc(j.id)}">${tileFor(j.company)}<span class="body"><b>${esc(j.title)}</b><small>${esc(about)}</small></span>${pill(j)}</button>
+    <button type="button" class="save ${j.saved ? 'selected' : ''}" aria-pressed="${j.saved}" aria-label="${j.saved ? 'Unsave' : 'Save'} ${esc(j.title)}" title="${j.saved ? 'Remove from saved' : 'Save for later'}" data-act="bookmark" data-id="${esc(j.id)}">${icon('save')}</button></div>`
 }
