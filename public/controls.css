@@ -186,3 +186,33 @@ fieldset {
     font-size: 16px;
   }
 }
+
+/* Tap targets for short lists of choices */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.choices .check {
+  flex: 0 1 auto;
+  align-items: center;
+  padding: 9px 16px 9px 12px;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+}
+.choices .check:hover {
+  border-color: var(--dim);
+}
+.choices .check:has(:checked) {
+  font-weight: 600;
+  background: var(--brand-soft);
+  border-color: var(--link);
+}

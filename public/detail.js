@@ -18,59 +18,43 @@ function prose(text) {
     )
     .join('')
 }
-function ask(f, i, prompts) {
+function ask(f, i, prompts, saved = {}) {
   const repeated = prompts.filter((prompt) => prompt.label === f.label)
   const kind = f.multiple ? 'select all that apply' : f.options.length ? 'choose one' : 'enter a response'
-  const context =
-    repeated.length > 1 ? ' · ' + (repeated.indexOf(f) + 1) + ' of ' + repeated.length + ' · ' + kind : ''
-  const label = esc(f.label) + (f.required ? ' *' : ' (optional)') + context
-  const k = 'a' + i
-  let field
-  if (f.multiple && f.options.length)
-    field =
-      '<fieldset class="stack"><legend>' +
-      label +
-      '</legend>' +
-      f.options
-        .map(
-          (o) =>
-            '<label class="check"><input name="' +
-            k +
-            '" type="checkbox" value="' +
-            esc(o) +
-            '">' +
-            esc(o) +
-            '</label>',
-        )
-        .join('') +
-      '</fieldset>'
-  else {
-    const attrs = ' name="' + k + '" ' + (f.required ? 'required' : '')
-    field =
-      '<label>' +
-      label +
-      (f.options.length
-        ? '<select' +
-          attrs +
-          '><option value="">Choose an answer</option>' +
-          f.options.map((o) => '<option>' + esc(o) + '</option>').join('') +
-          '</select>'
-        : f.type === 'textarea'
-          ? '<textarea rows="3"' + attrs + '></textarea>'
-          : '<input type="' +
-            (['email', 'tel', 'url', 'number', 'date'].includes(f.type) ? f.type : 'text') +
-            '"' +
-            attrs +
-            '>') +
-      '</label>'
-  }
-  return '<div class="stack">' + field + (f.help ? '<small>' + esc(f.help) + '</small>' : '') + '</div>'
+  const context = repeated.length > 1 ? ` (${repeated.indexOf(f) + 1} of ${repeated.length}, ${kind})` : ''
+  const label = `${esc(f.label + context)}${f.required ? '' : ' <span class="optional">Optional</span>'}`
+  const help = f.help ? `<span class="hint">${esc(f.help)}</span>` : ''
+  const name = 'a' + i
+  const required = f.required ? 'required' : ''
+  const before = saved[f.key]
+  // Up to six choices are one tap each. Nothing is ever chosen in advance unless
+  // the applicant already approved this exact answer for this exact form.
+  if (f.options.length && (f.multiple || f.options.length <= 6))
+    return `<fieldset class="choices"><legend>${label}${help ? '<br>' + help : ''}</legend>${f.options
+      .map((o) => {
+        const on = f.multiple ? before?.includes(o) : before === o
+        return `<label class="check"><input type="${f.multiple ? 'checkbox' : 'radio'}" name="${name}" value="${esc(o)}" ${
+          f.multiple ? '' : required
+        } ${on ? 'checked' : ''}>${esc(o)}</label>`
+      })
+      .join('')}</fieldset>`
+  const attrs = `name="${name}" ${required}`
+  const type = ['email', 'tel', 'url', 'number', 'date'].includes(f.type) ? f.type : 'text'
+  const field = f.options.length
+    ? `<select ${attrs}><option value="">Choose an answer</option>${f.options
+        .map((o) => `<option ${o === before ? 'selected' : ''}>${esc(o)}</option>`)
+        .join('')}</select>`
+    : f.type === 'textarea'
+      ? `<textarea rows="4" ${attrs}>${esc(before)}</textarea>`
+      : `<input type="${type}" value="${esc(before)}" ${attrs}>`
+  return `<label><span>${label}</span>${help}${field}</label>`
 }
 export async function detail(jobId) {
   app.job = await action('detail', { jobId })
   const j = app.job,
     m = j.fit
   const locked = [...complete, 'skipped', 'submitting', 'uncertain'].includes(j.status)
+  const saved = j.approval && j.approval.signature === j.review?.signature ? j.approval.values : {}
   const live = app.state.armed === app.id
   const item = app.state.jobs.find((x) => x.id === j.id) || j
   let html = `<div class="job-head">${tileFor(j.company)}<div><h2>${esc(j.title)}</h2><p>${esc(
@@ -108,7 +92,7 @@ export async function detail(jobId) {
         '<form class="stack" id="answers"><h3>' +
         (j.review.ask.length ? 'Questions for you' : 'Review this application') +
         '</h3><small>Use your exact details. Leave optional questions blank to omit them. Answers are only used for this job.</small>' +
-        j.review.ask.map(ask).join('') +
+        j.review.ask.map((f, i, all) => ask(f, i, all, saved)).join('') +
         '<div class="well"><b>Form details</b>' +
         j.review.fill
           .map(
