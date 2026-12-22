@@ -59,6 +59,7 @@ export function inbox() {
       all: 'All roles',
       saved: 'Saved',
       attention: 'Needs you',
+      review: 'To review',
       ready: 'Ready',
       complete: demo() ? 'Simulated' : 'Applied',
       blocked: 'On hold',

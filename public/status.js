@@ -29,14 +29,22 @@ export const meaning = {
   blocked: 'Your profile or search settings rule this out for now.',
   skipped: 'You passed on this one. Restore it any time.',
 }
-export const attention = ['questions', 'qualify', 'uncertain', 'manual'],
-  complete = ['submitted', 'external']
+export const complete = ['submitted', 'external']
+// A manual job is only urgent when automation handed it back. Boards that always need a
+// manual application are ordinary matches, and there can be hundreds of them.
+const handedBack = (j) => j.status === 'manual' && !j.manualOnly
+export const groups = {
+  attention: (j) => ['questions', 'uncertain'].includes(j.status) || handedBack(j),
+  ready: (j) => ['ready', 'submitting'].includes(j.status),
+  review: (j) => ['new', 'qualify'].includes(j.status) || (j.status === 'manual' && !handedBack(j)),
+  complete: (j) => complete.includes(j.status),
+  blocked: (j) => j.status === 'blocked',
+  skipped: (j) => j.status === 'skipped',
+}
 export function inGroup(j, k) {
   if (k === 'all') return j.status !== 'skipped'
   if (k === 'saved') return j.saved
-  if (k === 'attention') return attention.includes(j.status)
-  if (k === 'complete') return complete.includes(j.status)
-  return j.status === k
+  return groups[k](j)
 }
 export const pill = (status) =>
   '<span class="pill ' +

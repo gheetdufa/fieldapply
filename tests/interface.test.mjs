@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { employer, place, tile } from '../public/employers.js'
-import { attention, inGroup, meaning, statuses } from '../public/status.js'
+import { groups, inGroup, meaning, statuses } from '../public/status.js'
 import { ago, dayLabel, stamp } from '../public/time.js'
 
 const now = new Date(2026, 5, 17, 15, 0)
@@ -25,7 +25,6 @@ test('Interface dates stay unambiguous after a week and tolerate missing values'
 
 test('Interface explains every status a job can reach', () => {
   for (const key of Object.keys(statuses)) if (key !== 'saved') assert.ok(meaning[key], key)
-  assert.ok(attention.every((key) => key in statuses))
   assert.equal(inGroup({ status: 'skipped' }, 'all'), false)
   assert.equal(inGroup({ status: 'external' }, 'complete'), true)
 })
@@ -38,4 +37,15 @@ test('Interface names employers and never repeats the workplace', () => {
   assert.deepEqual(employer('lever:acme-tools'), { name: 'Acme Tools', platform: 'Lever' })
   assert.deepEqual(tile('Figma'), tile('Figma'))
   assert.equal(tile('').letter, '?')
+})
+
+test('Interface puts every job in exactly one group and keeps manual-only boards out of Needs you', () => {
+  for (const status of Object.keys(statuses).filter((key) => key !== 'saved'))
+    for (const manualOnly of [true, false]) {
+      const found = Object.keys(groups).filter((k) => inGroup({ status, manualOnly }, k))
+      assert.equal(found.length, 1, status)
+    }
+  assert.equal(inGroup({ status: 'manual', manualOnly: true }, 'attention'), false)
+  assert.equal(inGroup({ status: 'manual', manualOnly: false }, 'attention'), true)
+  assert.equal(inGroup({ status: 'qualify' }, 'attention'), false)
 })
