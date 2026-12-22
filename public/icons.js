@@ -15,6 +15,7 @@ const paths = {
   pause: 'M8 5v14M16 5v14',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
   ticket: 'M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z M14 7v2M14 13v2M14 18v1',
+  out: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
 }
 export const icon = (k) =>

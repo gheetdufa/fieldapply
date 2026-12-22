@@ -1,5 +1,5 @@
-import { $, btn, esc, options } from './html.js'
-import { place, tile } from './employers.js'
+import { $, btn, esc, options, tileFor } from './html.js'
+import { place } from './employers.js'
 import { icon } from './icons.js'
 import { nextStep, plural, setupSteps } from './next.js'
 import { heading, page } from './shell.js'
@@ -207,10 +207,6 @@ export function results() {
         btn('more', 'Show ' + Math.min(40, visible.length - app.limit) + ' more') +
         '</div>'
       : '')
-}
-const tileFor = (company) => {
-  const { letter, tone } = tile(company)
-  return `<span class="tile tone${tone}" aria-hidden="true">${esc(letter)}</span>`
 }
 function row(j) {
   const about = [j.company, place(j), ago(j.date)].filter(Boolean).join(' · ')

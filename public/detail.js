@@ -1,8 +1,10 @@
 import { place } from './employers.js'
-import { btn, check, esc } from './html.js'
+import { btn, check, esc, tileFor } from './html.js'
+import { icon } from './icons.js'
 import { dialog } from './shell.js'
-import { complete } from './status.js'
+import { complete, pill } from './status.js'
 import { action, app, demo } from './store.js'
+import { ago } from './time.js'
 
 export function ask(f, i, prompts) {
   const repeated = prompts.filter((prompt) => prompt.label === f.label)
@@ -58,19 +60,12 @@ export async function detail(jobId) {
     m = j.fit
   const locked = [...complete, 'skipped', 'submitting', 'uncertain'].includes(j.status)
   const live = app.state.armed === app.id
-  let html =
-    '<div><div class="eyebrow">' +
-    esc(j.company) +
-    ' · ' +
-    esc(j.kind) +
-    '</div><h2>' +
-    esc(j.title) +
-    '</h2><p>' +
-    esc(place({ location: j.location, mode: m.mode })) +
-    '</p></div>'
+  const item = app.state.jobs.find((x) => x.id === j.id) || j
+  let html = `<div class="job-head">${tileFor(j.company)}<div><h2>${esc(j.title)}</h2><p>${esc(
+    [j.company, place({ location: j.location, mode: m.mode }), ago(j.date)].filter(Boolean).join(' · '),
+  )}</p>${pill(item)}</div></div>`
   if (!demo())
-    html +=
-      '<a href="' + esc(j.url) + '" target="_blank" rel="noopener noreferrer">Open the original posting ↗</a>'
+    html += `<div class="actions"><a class="button" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Open the original posting ${icon('out')}</a></div>`
   html +=
     '<details><summary>Full job description</summary><p>' +
     esc(j.description.split(' • ').join('\n')) +
@@ -134,5 +129,5 @@ export async function detail(jobId) {
       ? btn('external', 'I applied elsewhere', '', 'link')
       : '') +
     '</div>'
-  dialog('Job details', html)
+  dialog('Job details', html, { sheet: true })
 }

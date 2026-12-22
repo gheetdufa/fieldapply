@@ -1,3 +1,4 @@
+import { tile } from './employers.js'
 import { icon } from './icons.js'
 export const $ = (s) => document.querySelector(s)
 export const esc = (x) =>
@@ -32,3 +33,7 @@ export const check = (name, txt, selected = false, required = false) =>
   '>' +
   esc(txt) +
   '</label>'
+export const tileFor = (company) => {
+  const { letter, tone } = tile(company)
+  return `<span class="tile tone${tone}" aria-hidden="true">${esc(letter)}</span>`
+}

@@ -76,3 +76,51 @@ body:has(dialog[open]) {
     padding: 18px;
   }
 }
+
+/* Job panel: full height on the right, so the list stays visible beside it */
+dialog.sheet {
+  width: min(640px, 100%);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-radius: 16px 0 0 16px;
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.sheet > .pad {
+  flex: 1;
+  align-content: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet[open] {
+    animation-name: slide;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@media (max-width: 700px) {
+  dialog.sheet {
+    border-radius: 0;
+  }
+}
+.job-head {
+  display: flex;
+  gap: 14px;
+}
+.job-head h2 {
+  font-size: 27px;
+}
+.job-head .tile {
+  width: 48px;
+  height: 48px;
+  font-size: 23px;
+}
+.job-head .pill {
+  margin-top: 10px;
+}
