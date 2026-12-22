@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { createEngine } from './lib/engine.mjs'
-import { closeBrowser } from './lib/browser.mjs'
+import { availability, closeBrowser } from './lib/browser.mjs'
 import { presets, states } from './lib/domain.mjs'
 import { resources } from './lib/assets.mjs'
 
@@ -54,6 +54,7 @@ export async function start({
           presets,
           states,
           sponsored: !!sponsor,
+          formChecks: Object.values(availability()).every(Boolean),
         })
       if (
         req.method === 'POST' &&

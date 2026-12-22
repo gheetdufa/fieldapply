@@ -446,3 +446,22 @@ test('Interface profile editor adds chips, reads board links, guards unsaved wor
     await app.close()
   }
 })
+test('Interface asks for the form tools before it touches a job', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage()
+  p.setDefaultTimeout(4500)
+  try {
+    await p.route('**/state?*', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({ response, json: { ...(await response.json()), formChecks: false } })
+    })
+    await p.goto(app.url)
+    await p.getByRole('button', { name: 'Try a practice run', exact: true }).click()
+    await p.getByRole('button', { name: 'Run simulation', exact: true }).click()
+    await p.getByRole('heading', { name: 'One install left' }).waitFor()
+    assert.ok(app.engine.view('demo').jobs.every((j) => j.status === 'new'))
+  } finally {
+    await p.close()
+    await app.close()
+  }
+})

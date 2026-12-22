@@ -1,4 +1,13 @@
-import { agentSetup, addJob, boards, enable, leaveProfile, profiles, reviewed } from './dialogs.js'
+import {
+  agentSetup,
+  addJob,
+  boards,
+  enable,
+  leaveProfile,
+  needsBrowser,
+  profiles,
+  reviewed,
+} from './dialogs.js'
 import { credits, makeBrief } from './credits.js'
 import { detail } from './detail.js'
 import { help } from './help.js'
@@ -74,6 +83,14 @@ async function run(fn, button) {
     status()
   }
 }
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    alertUser('Copied.')
+  } catch {
+    alertUser('Your browser blocked copying. Select the text and copy it yourself.', true)
+  }
+}
 // After a decision, go to the next job in the review or finish. Outside a review, just close.
 async function advance(jobId) {
   if (!app.reviewing) return modal.close()
@@ -118,6 +135,10 @@ document.addEventListener('click', async (e) => {
     return alertUser('Paused. Any click already in progress may finish.')
   }
   if (app.working) return
+  if (act === 'copy-text') return copy(key)
+  // Pages from an older server do not report this, so only an explicit no counts.
+  if (app.state.formChecks === false && (['inspect', 'enable'].includes(act) || (act === 'run' && demo())))
+    return needsBrowser()
   if (['profile', 'inbox', 'history'].includes(act)) {
     if (act === 'profile' && demo()) return profiles()
     app.tab = act

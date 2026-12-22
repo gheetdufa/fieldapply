@@ -154,3 +154,17 @@ details p {
 .coverage li > :last-child {
   text-align: right;
 }
+.command {
+  display: flex;
+}
+.command code {
+  flex: 1;
+  border-radius: var(--radius-small) 0 0 var(--radius-small);
+}
+.command button {
+  flex: none;
+  width: 44px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+}

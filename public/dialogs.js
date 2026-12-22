@@ -105,3 +105,16 @@ export function leaveProfile() {
       btn('save-first', 'Save profile', '', 'primary'),
   })
 }
+// Search works with Node alone. Reading forms needs a local Chromium. Without this
+// check a job would be marked as manual only because a tool is not installed.
+export function needsBrowser() {
+  const steps = ['npm install --no-save playwright', './node_modules/.bin/playwright install chromium']
+  dialog(
+    'One install left',
+    `<p>Searching works already. To read and fill in forms, FieldApply uses its own copy of the Chromium browser, which isn’t installed yet.</p>
+    <p>Stop the app with Control-C, run these two commands in the FieldApply folder, then start it again.</p>
+    ${steps.map(command).join('')}<small>Together they download a few hundred megabytes. Your jobs and profile are not affected.</small>`,
+  )
+}
+export const command = (text) =>
+  `<div class="command"><code>${esc(text)}</code><button type="button" data-act="copy-text" data-id="${esc(text)}" aria-label="Copy command" title="Copy command">${icon('copy')}</button></div>`
