@@ -18,11 +18,11 @@ export function agentSetup() {
 }
 export function addJob() {
   dialog(
-    'Add job',
-    `<form id="addJob" class="stack"><label>Public job link<input type="url" name="url" required placeholder="https://" maxlength="2048"></label>
-  <p>We’ll look up supported listings. For other sites, enter a title to track the link and finish on the employer’s site. Use public links without sign-in tokens.</p>
-  <label>Job title<input name="title" maxlength="200"></label><div class="grid"><label>Company<input name="company" maxlength="150"></label><label>Location<input name="location" maxlength="180"></label></div>
-  <button class="primary">Save job</button></form>`,
+    'Add a job link',
+    `<form id="addJob" class="stack"><label>Link to the job<input type="url" name="url" required placeholder="https://" maxlength="2048" autofocus></label>
+    <small>Links from Greenhouse, Lever, Ashby, Recruitee and SmartRecruiters fill in the rest. Use the public link, not one from a signed-in page.</small>
+    <details><summary>Is it on another site?</summary><p>Add a title so you can track it here. You’ll apply on the employer’s site.</p><div class="stack"><label>Job title<input name="title" maxlength="200"></label><div class="grid"><label>Company<input name="company" maxlength="150"></label><label>Location<input name="location" maxlength="180"></label></div></div></details></form>`,
+    { foot: btn('close', 'Cancel') + '<button class="primary" type="submit" form="addJob">Add job</button>' },
   )
 }
 export function profiles() {
