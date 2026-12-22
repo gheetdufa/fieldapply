@@ -1,3 +1,4 @@
+import { stamp } from './time.js'
 import { complete, pill, inGroup } from './status.js'
 import { $, esc, btn, options, check } from './html.js'
 import { icon } from './icons.js'
@@ -6,7 +7,6 @@ import { app, demo, action, credit, load, request } from './store.js'
 const page = $('#page'),
   modal = $('#dialog')
 let toastTimer
-const stamp = (s) => new Date(s).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 function alertUser(msg, error = false) {
   if (error && modal.open) {
     const box = $('#modalError')
