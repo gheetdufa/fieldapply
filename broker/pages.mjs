@@ -34,13 +34,13 @@ section.wrap{padding-block:clamp(52px,7vw,84px) 0}
 .demo{display:grid;align-content:center;gap:7px;height:178px;padding:18px;background:#e9edf6;border-radius:16px;color:#111a33;font-size:14px;overflow:hidden}
 .demo span{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:#fff;border-radius:8px}.demo b{font-size:13px;color:#11694a}.demo .ask{background:var(--sun)}.demo .ask b{color:inherit}.demo img{height:172px;margin:auto}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:26px;counter-reset:s}
-.steps li{counter-increment:s;padding-top:16px;border-top:3px solid var(--sun)}.steps li::before{content:counter(s);font:700 26px/1 Familjen,sans-serif;color:var(--link)}.steps h3{margin-top:8px}.steps p{margin-top:4px;font-size:15px}
+.steps li{counter-increment:s;padding-top:16px;border-top:3px solid var(--sun)}.steps li::before{content:counter(s);font:700 26px/1 Familjen,sans-serif;color:var(--link)}.steps .button{margin-top:12px}.steps h3{margin-top:8px}.steps p{margin-top:4px;font-size:15px}
 .split{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:start}
 .never{display:grid;gap:14px;margin-top:22px}.never li{padding-left:18px;border-left:3px solid var(--line)}.never b{display:block}.never span{color:var(--dim);font-size:15px}
 .end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;margin-top:72px;padding-block:22px 34px;border-top:1px solid var(--line)}
 @media(max-width:760px){.trio,.steps,.split{grid-template-columns:minmax(0,1fr)}.sky{background-size:auto 420px;padding-bottom:230px}}`
 
-export function landing(join) {
+export function landing(join, download = '') {
   return document(
     'FieldApply · Job applications without the retyping',
     `<style>${landingCss}</style>
@@ -51,7 +51,11 @@ export function landing(join) {
       <article><div class="demo" aria-hidden="true"><img src="${uri('stamp.svg', 'image/svg+xml')}" alt=""></div><h3>Sends when you say so</h3><p>Nothing goes out until you turn on auto-apply. You set the daily limit and can pause any time.</p></article>
     </div></section>
     <section class="wrap" id="start"><h2>How to start</h2><ol class="steps">
-      <li><h3>Get the app</h3><p>Ask the person who invited you for <strong>FieldApply.zip</strong> and unzip it. It needs Node 22 or later.</p></li>
+      <li><h3>Get the app</h3>${
+        download
+          ? `<p>Download the ZIP and unzip it. It needs Node 22 or later.</p><a class="button" href="${download}">Download FieldApply</a>`
+          : '<p>Ask the person who invited you for <strong>FieldApply.zip</strong> and unzip it. It needs Node 22 or later.</p>'
+      }</li>
       <li><h3>Open it</h3><p>On a Mac, double-click <strong>Open FieldApply</strong>. Anywhere else, run this in the folder.</p><code>node bin/fieldapply.mjs start</code></li>
       <li><h3>Search</h3><p>Type a job title and look around. You don’t need an account or a résumé until you’re ready to apply.</p></li>
     </ol></section>

@@ -20,7 +20,11 @@ export function signupSettings(env) {
     throw Error('Public sign-up requires an HTTPS origin, Google web credentials and Turnstile keys.')
   // Cloudflare testing keys MUST NOT run against a funded broker.
   if (/^[123]x0{8}/.test(site) || /^[123]x0{8}/.test(turnstile)) throw Error('Use live Turnstile keys.')
-  return { origin, client, secret, site, turnstile }
+  // Optional. Without it the home page tells visitors to ask whoever invited them.
+  const download = env.FIELDAPPLY_DOWNLOAD_URL || ''
+  if (download && !/^https:\/\/[a-z0-9.-]+\/[\w./-]*$/i.test(download))
+    throw Error('Set FIELDAPPLY_DOWNLOAD_URL to a plain HTTPS link to the desktop ZIP.')
+  return { origin, client, secret, site, turnstile, download }
 }
 const random = () => randomBytes(32).toString('base64url')
 function html(res, status, title, body, widget = false) {
@@ -90,6 +94,7 @@ export function signupHandler(db, config, send = fetch) {
             '',
             landing(
               `<div class="card"><h2>Get $20 in credits</h2><p>Credits pay for one optional extra, an AI checklist of what a job asks for. Everything else is free without an account.</p>${joinForm(site)}<small>One allowance per person while the sponsor has room.</small></div>`,
+              config.download,
             ),
             true,
           )

@@ -34,6 +34,7 @@ Desktop credentials are scoped to the sponsor URL. When switching an existing de
 | `FIELDAPPLY_SIGNUPS_PER_DAY` | `5` | Maximum new sponsored accounts in 24 hours |
 | `FIELDAPPLY_PUBLIC_SIGNUP` | `yes` | Enable the public sign-in page |
 | `FIELDAPPLY_LIVE_BILLING` | `no` | Keep paid calls disabled during setup |
+| `FIELDAPPLY_DOWNLOAD_URL` | unset | Optional HTTPS link to the desktop ZIP. Adds a Download button to the home page. Anyone can use it |
 
 These are example limits. A positive lifetime cap is required and defaults to zero. The daily ceiling defaults to $1 and the new-account limit to five. Each new account reserves $20 of the lifetime cap, even if the person never connects a device. Account creation stops once another grant would exceed the cap. Existing users can reconnect without receiving a new grant. A person with multiple legitimate Google accounts can still use multiple signups. A bot can waste allocation slots even when actual spend is capped. Start small.
 
