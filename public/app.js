@@ -175,6 +175,10 @@ document.addEventListener('click', async (e) => {
   })
 })
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'sort') {
+    app.sort = e.target.value
+    return results()
+  }
   if (!e.target.matches('#setup [name=field]')) return
   const f = $('#setup').elements
   const preset = app.state.presets[f.field.value]

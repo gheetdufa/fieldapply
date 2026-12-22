@@ -330,3 +330,8 @@
   place-items: center;
   margin-top: 16px;
 }
+
+.sort {
+  flex: none;
+  width: 148px;
+}

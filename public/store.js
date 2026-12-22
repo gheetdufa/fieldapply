@@ -7,6 +7,7 @@ export const app = {
   filter: 'all',
   limit: 40,
   term: '',
+  sort: 'match',
   job: null,
   working: false,
 }
