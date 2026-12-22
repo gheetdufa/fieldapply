@@ -26,7 +26,7 @@ export async function start({
   const server = createServer(async (req, res) => {
     const send = (code, body, type = 'application/json') => {
       res.writeHead(code, {
-        'Content-Type': type + '; charset=utf-8',
+        'Content-Type': /^(text|application)/.test(type) ? type + '; charset=utf-8' : type,
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
@@ -42,11 +42,8 @@ export async function start({
     try {
       if (req.method === 'GET' && Object.hasOwn(resources, url.pathname)) {
         const [path, type] = resources[url.pathname]
-        return send(
-          200,
-          readFileSync(new URL('./public/' + path, import.meta.url), 'utf8').replace('__TOKEN__', token),
-          type,
-        )
+        const file = readFileSync(new URL('./public/' + path, import.meta.url))
+        return send(200, path === 'index.html' ? file.toString().replace('__TOKEN__', token) : file, type)
       }
       if (req.headers['x-fieldapply'] !== token) return send(403, { error: 'Reload this window.' })
       if (req.method === 'GET' && url.pathname === '/revision')
