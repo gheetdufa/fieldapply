@@ -16,7 +16,7 @@ export function inbox() {
     const title = heading(
       'Jobs',
       btn('add', 'Add a job link', 'plus') +
-        btn('refresh', searched ? 'Check for new jobs' : 'Find jobs', 'refresh', searched ? '' : 'primary'),
+        (searched || state.jobs.length ? btn('refresh', 'Check for new jobs', 'refresh') : ''),
     )
     page.innerHTML =
       title +
@@ -33,18 +33,40 @@ const footer = () =>
 // Saved a profile but never searched.
 function begin() {
   const { missing } = app.state
-  return `<section class="hero compact"><div><h2>${missing.length ? 'Finish your profile' : 'Your search is ready'}</h2><p>${missing.length ? 'To enable auto-apply, add ' + esc(missing.join(', ')) + '.' : 'Find jobs to see your matches. Nothing is sent until you turn on auto-apply.'}</p><div class="actions">${btn('profile', missing.length ? 'Set up profile' : 'Edit profile', 'user')}${btn('demo', 'Try a practice run', 'play')}</div></div><img class="stamp" src="/stamp.svg" alt=""></section>`
+  const [step] = setupSteps(app.state).filter((s) => !s.done)
+  return `<section class="hero"><div><h2>${missing.length ? 'Your profile is saved' : 'Your search is ready'}</h2><p>${
+    missing.length
+      ? 'Find jobs now to see what matches. Before you can apply, ' +
+        esc(step.label[0].toLowerCase() + step.label.slice(1)) +
+        '.'
+      : 'Find jobs to see your matches. Nothing is sent until you turn on auto-apply.'
+  }</p><div class="actions">${btn('refresh', 'Find jobs', 'search', 'primary')}${missing.length ? btn('section', step.label, '', '', step.section) : ''}${btn('demo', 'Try a practice run', '', 'link')}</div></div><img src="/stamp.svg" alt=""></section>`
 }
 function practice() {
+  const { jobs, history } = app.state
+  const done = jobs.filter((j) => inGroup(j, 'complete')).length
+  const [title, text, label] = !history.length
+    ? [
+        'Watch FieldApply fill in four forms',
+        'It uses a sample résumé on made-up employers. One should go through. The others stop to ask you something, like a real form would.',
+        'Run simulation',
+      ]
+    : inGroupAny(jobs, 'ready')
+      ? ['Your answers are in', 'Run it again to see the jobs you approved go out.', 'Run simulation']
+      : [
+          `${done} of ${jobs.length} sent`,
+          'The rest are waiting on you. Open one, answer it, approve it, then run again.',
+          'Run simulation',
+        ]
   return (
-    heading('Practice', btn('exit', 'Return to my search', 'right')) +
-    `<section class="hero compact"><div><h2>Try the application process</h2><p>Four fictional jobs, a sample résumé and real form controls. See which questions stop the queue. Everything stays on this device.</p>
-      <div class="actions">${btn('run', 'Run simulation', 'play', 'primary')}${btn('reset', 'Reset')}</div></div><img class="stamp" src="/stamp.svg" alt=""></section>` +
-    (app.state.jobs.some((j) => inGroup(j, 'attention')) ? suggestion() : '') +
+    heading('Practice') +
+    `<section class="hero"><div><h2>${title}</h2><p>${text}</p><div class="actions">${btn('run', label, 'play', history.length && !inGroupAny(jobs, 'ready') ? '' : 'primary')}${history.length ? btn('reset', 'Start over', '', 'link') : ''}</div></div><img src="/stamp.svg" alt=""></section>` +
+    (inGroupAny(jobs, 'attention') ? suggestion() : '') +
     toolbar() +
     footer()
   )
 }
+const inGroupAny = (jobs, key) => jobs.some((j) => inGroup(j, key))
 function welcome() {
   const { state } = app
   return (

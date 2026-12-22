@@ -23,47 +23,6 @@ footer {
   text-transform: uppercase;
   color: var(--dim);
 }
-.hero {
-  background: #efeee6;
-  position: relative;
-  border: 1px solid #deded4;
-  border-radius: 10px;
-  padding: 38px;
-  display: grid;
-  gap: 34px;
-  overflow: hidden;
-}
-.hero h2 {
-  font-size: 42px;
-  letter-spacing: -1.6px;
-}
-.hero p {
-  font-size: 16px;
-  max-width: 560px;
-  line-height: 1.5;
-  margin-top: 12px;
-  color: #494d46;
-}
-.intro,
-.hero.compact > div {
-  max-width: 65%;
-  z-index: 1;
-}
-.stamp {
-  position: absolute;
-  height: 187px;
-  right: 3.5%;
-  top: 4%;
-  transform: rotate(-4deg);
-  pointer-events: none;
-}
-.hero.compact .stamp {
-  top: 50%;
-  transform: translateY(-50%) rotate(-4deg);
-}
-.hero.compact .actions {
-  margin-top: 24px;
-}
 footer {
   padding: 24px 0;
   color: var(--dim);
@@ -172,11 +131,6 @@ details p,
   color: #193682;
 }
 @media (max-width: 1000px) {
-  .stamp {
-    height: 172px;
-    right: 2%;
-    top: 3%;
-  }
   .form-section {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
     column-gap: 20px;
@@ -187,32 +141,6 @@ details p,
   .hero h2 {
     font-size: 29px;
     letter-spacing: -0.9px;
-  }
-  .hero {
-    padding: 22px;
-    gap: 20px;
-  }
-  .stamp,
-  .hero.compact .stamp {
-    width: 112px;
-    height: auto;
-    top: 6px;
-    right: -3px;
-    transform: rotate(-5deg);
-  }
-  .hero p {
-    font-size: 14px;
-    margin-top: 10px;
-  }
-  .hero h2 {
-    max-width: 70%;
-    min-height: 60px;
-    display: flex;
-    align-items: center;
-  }
-  .intro,
-  .hero.compact > div {
-    max-width: 100%;
   }
   .form-section {
     display: block;
@@ -245,12 +173,6 @@ details p,
   }
 }
 @media (max-width: 370px) {
-  .hero {
-    padding: 17px;
-  }
-  .stamp {
-    width: 90px;
-  }
   .form-footer .actions {
     gap: 6px;
   }

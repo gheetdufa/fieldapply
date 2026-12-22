@@ -182,3 +182,38 @@
     flex: none;
   }
 }
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin-bottom: 22px;
+  padding: 30px 34px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.hero > div {
+  flex: 1;
+}
+.hero h2 {
+  font-size: 31px;
+}
+.hero p {
+  max-width: 54ch;
+  margin-top: 8px;
+}
+.hero .actions {
+  margin-top: 20px;
+}
+.hero img {
+  width: 250px;
+  margin: -12px 0;
+}
+@media (max-width: 800px) {
+  .hero {
+    padding: 22px;
+  }
+  .hero img {
+    display: none;
+  }
+}

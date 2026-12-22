@@ -51,9 +51,13 @@ export function status() {
   const live = state.profiles.find((p) => p.id === state.armed)
   const progress = app.working || state.busy ? state.progress : ''
   $('#status').innerHTML =
+    (demo()
+      ? `<div class="practising"><span><b>Practice mode.</b> These jobs are made up. No employer is contacted.</span>${btn('exit', 'Exit practice')}</div>`
+      : '') +
     (live
       ? `<div class="live"><span><b>Auto-apply is on</b> for ${esc(live.label)}. Applications are being sent.</span>${btn('pause', 'Pause now', 'pause')}</div>`
-      : '') + (progress ? `<div class="working"><i class="spinner"></i>${esc(progress)}</div>` : '')
+      : '') +
+    (progress ? `<div class="working"><i class="spinner"></i>${esc(progress)}</div>` : '')
   // The page is hidden behind an open panel, so repeat progress inside it.
   const inside = $('.foot small')
   if (inside) {

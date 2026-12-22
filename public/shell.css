@@ -226,6 +226,7 @@ main {
   margin-bottom: 18px;
 }
 .live,
+.practising,
 .working {
   display: flex;
   align-items: center;
@@ -234,6 +235,18 @@ main {
   font-size: 14px;
   border-radius: 10px;
   box-shadow: var(--shadow);
+}
+.practising {
+  justify-content: space-between;
+  padding-right: 10px;
+  color: #1c1500;
+  background: var(--sun);
+}
+.practising button {
+  min-height: 34px;
+  color: #fff;
+  background: #1c1500;
+  border-color: #1c1500;
 }
 .live {
   justify-content: space-between;

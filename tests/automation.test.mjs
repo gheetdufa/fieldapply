@@ -235,7 +235,7 @@ test('UI saves a profile, switches to practice, answers an actual prompt and fit
     assert.equal(app.engine.view().resume, 'test.pdf')
     await click('Try a practice run')
     await click('Run simulation')
-    await p.waitForSelector('.submitted')
+    await p.waitForSelector('.pill.submitted')
     await p.getByText('Outpatient Therapist', { exact: true }).click()
     await p.waitForSelector('#answers')
     assert.equal(await p.locator('#answers input[type=radio]').count(), 2)
