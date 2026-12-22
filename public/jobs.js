@@ -11,13 +11,18 @@ export function inbox() {
     searched = !!app.state.refreshed,
     armed = app.state.armed === app.id
   let html = heading(
-    'Applications',
+    'Jobs',
     demo()
       ? btn('exit', 'Return to my search', 'right')
-      : btn('add', 'Add job', 'plus') +
+      : btn('add', 'Add a job link', 'plus') +
           (app.state.fresh
             ? ''
-            : btn('refresh', searched ? 'Refresh jobs' : 'Find jobs', 'refresh', setup ? 'primary' : '')) +
+            : btn(
+                'refresh',
+                searched ? 'Check for new jobs' : 'Find jobs',
+                'refresh',
+                setup ? 'primary' : '',
+              )) +
           (armed
             ? btn('run', 'Run now', 'play', 'primary')
             : setup

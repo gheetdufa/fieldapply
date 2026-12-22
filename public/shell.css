@@ -161,3 +161,15 @@ main {
     padding-top: 22px;
   }
 }
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 22px;
+}
+.heading p {
+  max-width: 62ch;
+}

@@ -67,5 +67,5 @@ export function masthead() {
     <button type="button" class="profile" aria-label="Choose profile" data-act="profiles">${icon('user')}<span>${esc(app.state.label)}</span>${icon('down')}</button></div>
   </div>`
 }
-export const heading = (title, actions = '') =>
-  `<header class="heading"><div><div class="eyebrow">${esc(demo() ? 'Practice · No real applications' : app.state.presets[app.state.profile.field].name)} · ${app.state.armed === app.id ? 'Auto-apply on' : 'Auto-apply off'}</div><h1>${esc(title)}</h1></div><div class="actions">${actions}</div></header>`
+export const heading = (title, actions = '', lead = '') =>
+  `<header class="heading"><div><h1>${esc(title)}</h1>${lead ? '<p>' + esc(lead) + '</p>' : ''}</div><div class="actions">${actions}</div></header>`
