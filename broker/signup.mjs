@@ -189,8 +189,9 @@ export function signupHandler(db, config, send = fetch) {
           res,
           200,
           result.returning ? 'Welcome back' : 'Your allowance is ready',
-          `<p>Copy this private code into <strong>Credits → Connect device</strong> in FieldApply. It expires in ten minutes and works once. Connecting replaces your previous device. Keep this code out of agent chats.</p>
-       <code>${result.code}</code><p>Starting FieldApply for the first time? From the downloaded project folder run</p><code>FIELDAPPLY_BROKER_URL=${origin} ./fieldapply serve</code><p>Then open <a href="http://127.0.0.1:4248/" target="_blank" rel="noreferrer">FieldApply on this computer</a>.</p>`,
+          `<ol class="todo"><li><h2>Copy this code</h2><p>It works once and lasts ten minutes. Keep it out of agent chats.</p><code>${result.code}</code></li>
+       <li><h2>Paste it into FieldApply</h2><p>Open <a href="http://127.0.0.1:4248/" target="_blank" rel="noreferrer">FieldApply on this computer</a>, choose <strong>Credits</strong> and paste the code. This replaces any computer you connected before.</p></li></ol>
+       <details><summary>FieldApply isn’t open, or Credits says no sponsor is connected</summary><p>Run this in the FieldApply folder, then paste the code.</p><code>FIELDAPPLY_BROKER_URL=${origin} ./fieldapply start</code></details>`,
         )
       }
       return fail(res, 404)
