@@ -1,5 +1,5 @@
 import { place } from './employers.js'
-import { btn, check, esc, tileFor } from './html.js'
+import { btn, check, esc, readable, tileFor } from './html.js'
 import { icon } from './icons.js'
 import { dialog } from './shell.js'
 import { complete, groups, meaning, pill } from './status.js'
@@ -9,7 +9,7 @@ import { ago } from './time.js'
 // Boards send one long string with bullets between blocks. Short lines without an
 // ending are almost always headings.
 function prose(text) {
-  return String(text || 'This posting has no description here. Open the original to read it.')
+  return readable(text || 'This posting has no description here. Open the original to read it.')
     .split(' • ')
     .map((line) => line.trim())
     .filter(Boolean)
@@ -81,7 +81,7 @@ export async function detail(jobId) {
         .map((c) => `<li>${icon('search')}${esc(c)}</li>`)
         .join('')}</ul>${(m.evidence || [])
         .slice(0, 2)
-        .map((c) => `<blockquote>${esc(c)}</blockquote>`)
+        .map((c) => `<blockquote>${esc(readable(c).replace(/^[•\s]+/, ''))}</blockquote>`)
         .join('')}</section>`
     if (j.review && !m.blocked) {
       html +=

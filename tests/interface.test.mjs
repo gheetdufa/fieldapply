@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { board } from '../lib/boards.mjs'
 import { missing, newProfile, presets } from '../lib/domain.mjs'
 import { employer, place, readBoard, tile } from '../public/employers.js'
+import { esc, readable } from '../public/html.js'
 import { nextStep, setupSteps } from '../public/next.js'
 import { address, parse } from '../public/route.js'
 import { groups, inGroup, meaning, merge, statuses } from '../public/status.js'
@@ -133,6 +134,13 @@ test('Interface history joins a result to its own attempt and keeps an interrupt
     ],
   )
 })
+test('Interface shows double-encoded board text as words and still escapes it', () => {
+  assert.equal(readable('New Jersey &amp; Maryland&#8217;s'), 'New Jersey & Maryland\u2019s')
+  assert.equal(readable('R&D &copy; 5 < 6'), 'R&D &copy; 5 < 6')
+  assert.equal(esc(readable('&lt;img onerror=x&gt;')), '&lt;img onerror=x&gt;')
+  assert.equal(readable(null), '')
+})
+
 test('Interface colors keep at least 4.5 to 1 contrast in light and dark', () => {
   const css = readFileSync(new URL('../public/theme.css', import.meta.url), 'utf8')
   const read = (text) =>

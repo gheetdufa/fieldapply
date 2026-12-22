@@ -6,6 +6,13 @@ export const esc = (x) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   )
+// Some boards encode their text twice. Undo the leftover for display only, because
+// a job's stored wording is part of the version an approval belongs to.
+const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+export const readable = (x) =>
+  String(x ?? '').replace(/&(?:#(\d{1,6})|(amp|lt|gt|quot|apos|nbsp));/g, (_, code, name) =>
+    name ? named[name] : String.fromCodePoint(Number(code)),
+  )
 export const btn = (act, label, k = '', cls = '', item = '') =>
   '<button type="button" class="' +
   cls +
