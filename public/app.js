@@ -5,7 +5,7 @@ import { help } from './help.js'
 import { activity } from './history.js'
 import { $ } from './html.js'
 import { inbox, results, visibleJobs } from './jobs.js'
-import { license, profile, setLicense } from './profile.js'
+import { jump, license, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
 import { parse, remember } from './route.js'
 import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
@@ -131,7 +131,9 @@ document.addEventListener('click', async (e) => {
     case 'section':
       app.tab = 'profile'
       draw()
-      return $('#section-' + key)?.scrollIntoView({ block: 'start' })
+      return jump(key)
+    case 'jump':
+      return jump(key)
     case 'enable':
       return enable()
     case 'license':

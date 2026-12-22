@@ -51,37 +51,12 @@ footer {
 .item small {
   margin-top: 5px;
 }
-.form-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  column-gap: 44px;
-  align-content: start;
-  padding: 30px 0;
-  border-top: 1px solid var(--line);
-}
-.form-section h2 {
-  grid-area: 1/1;
-  font-size: 27px;
-}
-.form-section > p {
-  grid-area: 2/1;
-  margin-top: 10px;
-  font-size: 14px;
-}
-.form-section > .grid,
-.form-section > .stack {
-  grid-row: 1/4;
-  grid-column: 2;
-}
 fieldset,
 .license {
   min-width: 0;
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 6px;
-}
-.license .link {
-  justify-self: start;
 }
 .form-footer {
   position: sticky;
@@ -116,24 +91,12 @@ details p,
   background: #e4eafa;
   color: #193682;
 }
-@media (max-width: 1000px) {
-  .form-section {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
-    column-gap: 20px;
-  }
-}
+
 @media (max-width: 700px) {
   h2,
   .hero h2 {
     font-size: 29px;
     letter-spacing: -0.9px;
-  }
-  .form-section {
-    display: block;
-    padding: 24px 0;
-  }
-  .form-section > p {
-    margin-bottom: 20px;
   }
   .form-footer {
     position: static;

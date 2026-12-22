@@ -68,3 +68,88 @@
 .problem:empty {
   display: none;
 }
+/* Sections */
+.settings {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+.toc {
+  position: sticky;
+  top: 92px;
+  display: grid;
+  gap: 2px;
+  height: auto;
+}
+.toc button {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 38px;
+  padding: 6px 10px;
+  color: var(--dim);
+  background: transparent;
+  border-color: transparent;
+  border-radius: var(--radius-small);
+}
+.toc button:hover {
+  color: var(--ink);
+  background: var(--sunken);
+}
+.toc svg {
+  width: 16px;
+  color: var(--ok);
+}
+.todo {
+  width: 12px;
+  height: 12px;
+  margin: 0 2px 0 0;
+  background: var(--sun);
+  border: 2px solid var(--sun-hover);
+  border-radius: 50%;
+}
+.part {
+  display: grid;
+  gap: 18px;
+  padding: 24px 26px 26px;
+  scroll-margin-top: 84px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.part + .part {
+  margin-top: 16px;
+}
+.part header p {
+  max-width: 64ch;
+  font-size: 14px;
+}
+.short {
+  max-width: 200px;
+}
+.license {
+  padding: 18px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.license .link {
+  justify-self: start;
+  margin-left: -8px;
+}
+@media (max-width: 960px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .toc {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .part {
+    margin-inline: -16px;
+    padding: 20px 16px;
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
