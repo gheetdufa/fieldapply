@@ -28,7 +28,8 @@ function html(res, status, title, body, widget = false) {
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Referrer-Policy': 'no-referrer',
+    // A native form POST sends Origin: null under no-referrer, failing the exact-origin check.
+    'Referrer-Policy': widget ? 'same-origin' : 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy':
       "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; script-src " +
