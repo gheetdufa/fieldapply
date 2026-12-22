@@ -9,6 +9,10 @@ export const app = {
   term: '',
   sort: 'match',
   job: null,
+  // Job ids the open panel steps through, in the order they were listed.
+  queue: [],
+  // The group being worked through one by one, or empty when browsing.
+  reviewing: '',
   working: false,
 }
 export const demo = () => app.id === 'demo'

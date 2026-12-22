@@ -5,6 +5,7 @@ const paths = {
   inbox: 'M3 14l3-9h12l3 9v5H3z M3 14h5l2 3h4l2-3h5',
   user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7v5l4 2',
+  left: 'm15 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
   down: 'm6 9 6 6 6-6',
   play: 'M6 4v16l13-8z',

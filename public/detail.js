@@ -130,5 +130,15 @@ export async function detail(jobId) {
   // Show the posting straight away while deciding. Tuck it away once there are questions to answer.
   const reading = groups.review(item) && !j.review
   html += `<details class="description" ${reading ? 'open' : ''}><summary>Job description</summary><div class="posting">${prose(j.description)}</div></details>`
-  dialog('Job details', html, { sheet: true, foot })
+  const at = app.queue.indexOf(j.id)
+  const step = (by, name, k) =>
+    `<button type="button" data-act="step" data-id="${by}" aria-label="${name}" title="${name}" ${app.queue[at + by] ? '' : 'disabled'}>${icon(k)}</button>`
+  const several = at >= 0 && app.queue.length > 1
+  dialog(several ? `Job ${at + 1} of ${app.queue.length}` : 'Job details', html, {
+    sheet: true,
+    foot,
+    tools:
+      (several ? step(-1, 'Previous job', 'left') + step(1, 'Next job', 'right') : '') +
+      `<button type="button" class="save ${item.saved ? 'selected' : ''}" data-act="keep" aria-pressed="${!!item.saved}" aria-label="${item.saved ? 'Remove from saved' : 'Save for later'}" title="${item.saved ? 'Remove from saved' : 'Save for later'}">${icon('save')}</button>`,
+  })
 }

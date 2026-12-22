@@ -235,3 +235,10 @@ dialog.sheet > .pad {
     order: -1;
   }
 }
+
+.bar .save {
+  margin: 0;
+}
+.bar .save.selected {
+  color: var(--link);
+}

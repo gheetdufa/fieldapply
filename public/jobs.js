@@ -175,7 +175,7 @@ function empty() {
   return `<div class="empty"><h3>${title}</h3><p>${text}</p>${act && !demo() ? btn(act, label, '', '', 'search') : ''}</div>`
 }
 const rank = (j) => sections.findIndex(([key]) => inGroup(j, key))
-export function results() {
+export function visibleJobs() {
   const visible = app.state.jobs.filter(
     (j) =>
       inGroup(j, app.filter) &&
@@ -187,6 +187,10 @@ export function results() {
   if (app.sort === 'newest') visible.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0))
   if (app.sort === 'company') visible.sort((a, b) => a.company.localeCompare(b.company))
   if (app.filter === 'all') visible.sort((a, b) => rank(a) - rank(b))
+  return visible
+}
+export function results() {
+  const visible = visibleJobs()
   const shown = visible.slice(0, app.limit)
   const list = (jobs) => '<div class="list">' + jobs.map(row).join('') + '</div>'
   $('#results').innerHTML =

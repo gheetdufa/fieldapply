@@ -3,7 +3,7 @@ import { credits, makeBrief } from './credits.js'
 import { detail } from './detail.js'
 import { history } from './history.js'
 import { $ } from './html.js'
-import { inbox, results } from './jobs.js'
+import { inbox, results, visibleJobs } from './jobs.js'
 import { license, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
 import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
@@ -161,7 +161,14 @@ document.addEventListener('click', async (e) => {
         return first && detail(first.id)
       }
       case 'detail':
+        app.queue = visibleJobs().map((j) => j.id)
         return detail(key)
+      case 'step':
+        return detail(app.queue[app.queue.indexOf(app.job.id) + Number(key)])
+      case 'keep': {
+        const { id: jobId, token, saved } = app.job
+        return mutate('bookmark', { jobId, token, saved: !saved }, () => detail(jobId))
+      }
       case 'inspect':
         return mutate('inspect', jobData(), () => detail(app.job.id))
       case 'undo':
