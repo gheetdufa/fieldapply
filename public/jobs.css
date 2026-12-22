@@ -335,3 +335,49 @@
   flex: none;
   width: 148px;
 }
+
+.steps {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.steps ol {
+  margin-top: 8px;
+}
+.steps li {
+  position: relative;
+  min-height: 34px;
+  padding: 5px 0 5px 28px;
+}
+.steps li::before {
+  position: absolute;
+  content: '';
+  left: 1px;
+  top: 9px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+.steps .done {
+  color: var(--dim);
+}
+.steps .done::before {
+  display: none;
+}
+.steps .done svg {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  color: var(--ok);
+}
+.steps button {
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+.steps button:hover {
+  background: none;
+  text-decoration: underline;
+}

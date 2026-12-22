@@ -1,7 +1,7 @@
 import { $, btn, esc, options } from './html.js'
 import { place, tile } from './employers.js'
 import { icon } from './icons.js'
-import { nextStep } from './next.js'
+import { nextStep, setupSteps } from './next.js'
 import { heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
 import { app, demo } from './store.js'
@@ -67,6 +67,14 @@ function welcome() {
     footer()
   )
 }
+const checklist = (steps) =>
+  `<div class="steps"><b>Before you can turn this on</b><ol>${steps
+    .map(({ label, done, section }) =>
+      done
+        ? `<li class="done">${icon('check')}<span>${label}<span class="sr"> (done)</span></span></li>`
+        : `<li><button type="button" class="link" data-act="section" data-id="${section}">${label}</button></li>`,
+    )
+    .join('')}</ol></div>`
 function suggestion() {
   const step = nextStep(app.state)
   return `<section class="next ${step.kind}" aria-label="Next step"><div><h2>${esc(step.title)}</h2><p>${esc(step.body)}</p></div>${
@@ -77,11 +85,12 @@ function automation() {
   const { state } = app
   const on = state.armed === state.id
   const { daily } = state.profile
+  const steps = setupSteps(state)
   return `<section class="card auto ${on ? 'on' : ''}"><div class="row"><h3>Auto-apply</h3><span class="switch">${on ? 'On' : 'Off'}</span></div>
     <p>${on ? 'Sending approved jobs and clear matches, up to your daily limit.' : 'Nothing is sent while this is off.'}</p>
     <div class="seeds" aria-hidden="true">${Array.from({ length: daily }, (_, i) => `<i class="${i < state.attempts ? 'used' : ''}"></i>`).join('')}</div>
     <small>${state.attempts} of ${daily} applications used today</small>
-    ${on ? `<div class="actions">${btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', '')}</section>`
+    ${steps.some((step) => !step.done) ? checklist(steps) : on ? `<div class="actions">${btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', '')}</section>`
 }
 function toolbar() {
   const names = {
