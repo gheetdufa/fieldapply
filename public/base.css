@@ -1,0 +1,141 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  color: var(--ink);
+  background: var(--bg);
+  font: 15px/1.5 var(--text);
+  accent-color: var(--brand);
+  scrollbar-gutter: stable;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+body {
+  overflow-wrap: anywhere;
+}
+h1,
+h2 {
+  font: 700 38px/1.05 var(--display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 25px;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+}
+h3 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+}
+p {
+  color: var(--dim);
+  margin-top: 0.35em;
+}
+small,
+.small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+a,
+.link {
+  color: var(--link);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  vertical-align: middle;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--sun);
+  color: #111a33;
+}
+code {
+  display: block;
+  font: 13px/1.55 var(--mono);
+  padding: 10px 12px;
+  background: #111a33;
+  color: #eef1fb;
+  border-radius: var(--radius-small);
+}
+kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding: 2px 6px;
+  font: 600 12px/1.4 var(--mono);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+details {
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--link);
+  font-weight: 600;
+}
+details[open] > summary {
+  margin-bottom: 12px;
+}
+details p {
+  margin-bottom: 10px;
+}
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.row,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.row {
+  justify-content: space-between;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,60 +1,3 @@
-* {
-  box-sizing: border-box;
-}
-html {
-  color: var(--ink);
-  background: var(--bg);
-  font: 15px/1.45 var(--text);
-  accent-color: var(--brand);
-  -webkit-font-smoothing: antialiased;
-}
-body,
-h1,
-h2,
-h3,
-p,
-fieldset {
-  margin: 0;
-}
-body {
-  overflow-wrap: anywhere;
-}
-h1,
-h2 {
-  font: normal 52px/1.06 var(--display);
-  letter-spacing: -2px;
-}
-h2 {
-  font-size: 32px;
-  letter-spacing: -1px;
-}
-h3 {
-  font-size: 17px;
-  letter-spacing: -0.35px;
-}
-p {
-  color: var(--dim);
-  margin: 0.32em 0 0;
-  line-height: 1.55;
-}
-small,
-.small {
-  display: block;
-  color: var(--dim);
-  font-size: 13px;
-  line-height: 1.5;
-}
-a,
-.link {
-  color: var(--brand);
-  text-underline-offset: 0.2em;
-}
-svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  vertical-align: middle;
-}
 button,
 input,
 select,
@@ -102,10 +45,6 @@ button.link {
 }
 button.link:hover {
   background: #e9ecf6;
-}
-:focus-visible {
-  outline: 3px solid #7897ed;
-  outline-offset: 3px;
 }
 .danger {
   color: var(--bad);
@@ -436,11 +375,6 @@ footer .link {
   padding: 48px 10px;
   text-align: center;
 }
-.stack {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-}
 .form-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -561,33 +495,9 @@ dialog > .row button {
 .pad {
   padding: 24px;
 }
-details {
-  border-block: 1px solid var(--line);
-  padding: 14px 0;
-}
-summary {
-  cursor: pointer;
-  color: var(--brand);
-  font-weight: 500;
-}
-details[open] summary {
-  margin-bottom: 14px;
-}
 details p,
 .brief {
   white-space: pre-line;
-}
-details p {
-  margin-bottom: 12px;
-}
-code {
-  display: block;
-  font: 14px/1.5 var(--mono);
-  padding: 9px 12px;
-  background: var(--ink);
-  color: white;
-  margin-top: 10px;
-  border-radius: 4px;
 }
 .well,
 .notice,
@@ -698,9 +608,6 @@ code {
   }
   nav button {
     font-size: 14px;
-  }
-  h1 {
-    font-size: 42px;
   }
   h2,
   .hero h2 {
@@ -836,4 +743,7 @@ code {
   .form-footer .actions {
     gap: 6px;
   }
+}
+.brief {
+  white-space: pre-line;
 }
