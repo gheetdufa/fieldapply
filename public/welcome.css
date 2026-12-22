@@ -217,3 +217,15 @@
     display: none;
   }
 }
+/* The postmark is dark ink, so its paper stays light. */
+@media (prefers-color-scheme: dark) {
+  .demo.stamped,
+  .hero img {
+    background: #dfe5f4;
+  }
+  .hero img {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 14px;
+  }
+}

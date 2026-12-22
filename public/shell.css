@@ -294,3 +294,6 @@ main {
   margin-right: -8px;
   font-size: 13px;
 }
+:is(.live, .practising) button {
+  flex: none;
+}
