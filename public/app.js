@@ -1,33 +1,12 @@
+import { complete, pill, inGroup } from './status.js'
 import { $, esc, btn, options, check } from './html.js'
 import { icon } from './icons.js'
 import { promptText } from './prompt.js'
 import { app, demo, action, credit, load, request } from './store.js'
 const page = $('#page'),
   modal = $('#dialog')
-const statuses = {
-  saved: 'Saved',
-  new: 'Matched',
-  blocked: 'On hold',
-  qualify: 'Check fit',
-  questions: 'Answer needed',
-  ready: 'Ready',
-  submitted: 'Submitted',
-  uncertain: 'Verify receipt',
-  manual: 'Finish manually',
-  submitting: 'Sending',
-  external: 'Applied by you',
-  skipped: 'Skipped',
-}
-const attention = ['questions', 'qualify', 'uncertain', 'manual'],
-  complete = ['submitted', 'external']
 let toastTimer
 const stamp = (s) => new Date(s).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-const pill = (status) =>
-  '<span class="pill ' +
-  status +
-  '">' +
-  (demo() && status === 'submitted' ? 'Simulated' : statuses[status]) +
-  '</span>'
 function alertUser(msg, error = false) {
   if (error && modal.open) {
     const box = $('#modalError')
@@ -168,13 +147,6 @@ function inbox() {
     html +
     `<footer><span>${icon('lock')} Profiles saved on this device</span>${btn('agent', 'Connect an agent', 'terminal', 'link')}</footer>`
   if ($('#results')) results()
-}
-function inGroup(j, k) {
-  if (k === 'all') return j.status !== 'skipped'
-  if (k === 'saved') return j.saved
-  if (k === 'attention') return attention.includes(j.status)
-  if (k === 'complete') return complete.includes(j.status)
-  return j.status === k
 }
 function results() {
   const visible = app.state.jobs.filter(
