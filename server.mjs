@@ -8,6 +8,7 @@ import { execFile } from 'node:child_process'
 import { createEngine } from './lib/engine.mjs'
 import { closeBrowser } from './lib/browser.mjs'
 import { presets, states } from './lib/domain.mjs'
+import { resources } from './lib/assets.mjs'
 
 export async function start({
   dir = fileURLToPath(new URL('./data/', import.meta.url)),
@@ -22,14 +23,6 @@ export async function start({
       (existsSync(sponsorConfig) && JSON.parse(readFileSync(sponsorConfig, 'utf8')).origin))
   const credits = creditClient(dir, engine, sponsor)
   const token = randomBytes(24).toString('hex')
-  const resources = {
-    '/': ['index.html', 'text/html'],
-    '/mark.svg': ['mark.svg', 'image/svg+xml'],
-    '/stamp.svg': ['stamp.svg', 'image/svg+xml'],
-    '/prompt.js': ['prompt.js', 'text/javascript'],
-    '/app.js': ['app.js', 'text/javascript'],
-    '/style.css': ['style.css', 'text/css'],
-  }
   const server = createServer(async (req, res) => {
     const send = (code, body, type = 'application/json') => {
       res.writeHead(code, {

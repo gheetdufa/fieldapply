@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { files as publicFiles } from '../lib/assets.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const [origin, ...extra] = process.argv.slice(2)
@@ -25,6 +26,7 @@ const files = [
   ...[
     'agent',
     'answers',
+    'assets',
     'boards',
     'browser',
     'catalog',
@@ -35,9 +37,7 @@ const files = [
     'engine',
     'sample',
   ].map((name) => 'lib/' + name + '.mjs'),
-  ...['app.js', 'index.html', 'mark.svg', 'stamp.svg', 'style.css', 'prompt.js'].map(
-    (name) => 'public/' + name,
-  ),
+  ...publicFiles.map((name) => 'public/' + name),
 ]
 const readme = `# FieldApply
 
