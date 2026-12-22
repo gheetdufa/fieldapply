@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { attention, inGroup, meaning, statuses } from '../public/status.js'
 import { ago, dayLabel, stamp } from '../public/time.js'
 
 const now = new Date(2026, 5, 17, 15, 0)
@@ -19,4 +20,11 @@ test('Interface dates stay unambiguous after a week and tolerate missing values'
     assert.equal(ago(empty, now), '')
     assert.equal(stamp(empty), '')
   }
+})
+
+test('Interface explains every status a job can reach', () => {
+  for (const key of Object.keys(statuses)) if (key !== 'saved') assert.ok(meaning[key], key)
+  assert.ok(attention.every((key) => key in statuses))
+  assert.equal(inGroup({ status: 'skipped' }, 'all'), false)
+  assert.equal(inGroup({ status: 'external' }, 'complete'), true)
 })

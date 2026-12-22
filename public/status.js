@@ -2,17 +2,32 @@ import { demo } from './store.js'
 
 export const statuses = {
   saved: 'Saved',
-  new: 'Matched',
+  new: 'New match',
   blocked: 'On hold',
   qualify: 'Check fit',
-  questions: 'Answer needed',
-  ready: 'Ready',
+  questions: 'Needs answers',
+  ready: 'Ready to send',
   submitted: 'Submitted',
-  uncertain: 'Verify receipt',
-  manual: 'Finish manually',
+  uncertain: 'Confirm receipt',
+  manual: 'Apply on their site',
   submitting: 'Sending',
   external: 'Applied by you',
   skipped: 'Skipped',
+}
+// What each status means and who acts next, in the words shown beside a job and in Help.
+export const meaning = {
+  new: 'Matches your search. Read the posting, then check its form to see what it asks.',
+  qualify: 'Something in the posting needs your judgment before it can be sent.',
+  questions: 'The form asks something FieldApply will not answer for you.',
+  ready: 'You approved this. It goes out when auto-apply is on.',
+  submitting: 'The application is being sent now.',
+  submitted: 'The employer’s site showed a confirmation. Check your email for theirs.',
+  uncertain:
+    'The send button was clicked but no clear confirmation appeared. Check your email or the employer’s site. FieldApply will not retry.',
+  manual: 'This form needs you. Open the posting, apply there, then mark it applied.',
+  external: 'You marked this one as applied.',
+  blocked: 'Your profile or search settings rule this out for now.',
+  skipped: 'You passed on this one. Restore it any time.',
 }
 export const attention = ['questions', 'qualify', 'uncertain', 'manual'],
   complete = ['submitted', 'external']
