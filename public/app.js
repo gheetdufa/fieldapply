@@ -10,6 +10,7 @@ import { promptText } from './prompt.js'
 import { parse, remember } from './route.js'
 import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
 import { inGroup } from './status.js'
+import { showTokens } from './tokens.js'
 import { action, app, demo, load, request } from './store.js'
 
 async function reload(render = true) {
@@ -226,7 +227,10 @@ document.addEventListener('change', (e) => {
   if (!e.target.matches('#setup [name=field]')) return
   const f = $('#setup').elements
   const preset = app.state.presets[f.field.value]
-  for (const k of ['titles', 'exclude', 'boards']) f[k].value = preset[k]
+  for (const k of ['titles', 'exclude', 'boards']) {
+    f[k].value = preset[k]
+    if (f[k].closest('[data-tokens]')) showTokens(f[k])
+  }
   f.licenseRequired.checked = f.field.value === 'clinical'
   f.allowExact.checked = false
   setLicense()

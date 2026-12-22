@@ -6,6 +6,7 @@ import { footer, heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
 import { app, demo } from './store.js'
 import { ago } from './time.js'
+import { split } from './tokens.js'
 
 export function inbox() {
   const { state } = app
@@ -131,11 +132,6 @@ function automation() {
     <small>${state.attempts} of ${daily} applications used today</small>
     ${steps.some((step) => !step.done) ? checklist(steps) : on ? `<div class="actions">${btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', '')}</section>`
 }
-const split = (text) =>
-  String(text || '')
-    .split(/[,;\n]/)
-    .map((x) => x.trim())
-    .filter(Boolean)
 function searchCard() {
   const { profile, stats, refreshed } = app.state
   const titles = split(profile.titles)

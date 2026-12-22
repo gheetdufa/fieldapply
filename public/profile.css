@@ -1,0 +1,70 @@
+/* Chips */
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.field > .name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+}
+.tokens:hover {
+  border-color: var(--dim);
+}
+.tokens:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--link) 28%, transparent);
+  border-color: var(--link);
+}
+.chosen {
+  display: contents;
+}
+.chosen li {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  background: var(--sunken);
+  border-radius: 6px;
+}
+.chosen li > span {
+  padding: 4px 2px 4px 10px;
+}
+.chosen button {
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  color: var(--dim);
+  background: transparent;
+  border: 0;
+}
+.chosen button:hover {
+  color: var(--bad);
+}
+.chosen button svg {
+  width: 14px;
+}
+.tokens input,
+.tokens input:is(:hover, :focus) {
+  flex: 1 1 150px;
+  width: auto;
+  min-height: 30px;
+  padding: 2px 6px;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+.problem {
+  font-size: 13px;
+  color: var(--bad);
+}
+.problem:empty {
+  display: none;
+}

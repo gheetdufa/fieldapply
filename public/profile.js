@@ -1,6 +1,7 @@
 import { $, btn, check, esc, options } from './html.js'
 import { heading, page } from './shell.js'
 import { app } from './store.js'
+import { showTokens, tokenField } from './tokens.js'
 
 export function license(c = {}) {
   return (
@@ -52,15 +53,21 @@ export function profile() {
       'Field',
       Object.fromEntries(Object.entries(app.state.presets).map(([k, v]) => [k, v.name])),
     ) +
-    area('titles', 'Job titles or phrases, separated by commas', 3) +
-    input('locations', 'Locations, optional', 'text', 'Cities or states, separated by commas') +
+    `<div class="span">${tokenField({ name: 'titles', title: 'Job titles', value: p.titles, hint: 'Press Enter after each one. A posting matches when its title contains any of these.', placeholder: 'Add a title' })}</div>` +
+    tokenField({
+      name: 'locations',
+      title: 'Locations',
+      value: p.locations,
+      optional: true,
+      placeholder: 'Add a city or state',
+    }) +
     select('workMode', 'Workplace', {
       Any: 'Any arrangement',
       Remote: 'Remote',
       Hybrid: 'Hybrid',
       'On-site': 'On-site',
     }) +
-    area('exclude', 'Exclude titles containing', 2) +
+    `<div class="span">${tokenField({ name: 'exclude', title: 'Skip titles containing', value: p.exclude, optional: true, placeholder: 'Add a word, like manager' })}</div>` +
     '</div></div>' +
     '<div class="panel form-section"><h2>Your application</h2><p>Use only your own information. The PDF is submitted as provided.</p><div class="grid">' +
     input('first', 'First name') +
@@ -95,6 +102,7 @@ export function profile() {
     p.daily +
     '"></label></div></div>' +
     '<div class="row form-footer"><small>Saving pauses automation. Edits clear open approvals.</small><div class="actions"><button type="submit">Save profile</button><button class="primary" type="submit" value="search">Save & find jobs</button></div></div></form>'
+  document.querySelectorAll('#setup [data-tokens] textarea').forEach(showTokens)
   setLicense()
 }
 export function setLicense() {
