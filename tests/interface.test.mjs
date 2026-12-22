@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { board } from '../lib/boards.mjs'
 import { missing, newProfile, presets } from '../lib/domain.mjs'
@@ -131,4 +132,44 @@ test('Interface history joins a result to its own attempt and keeps an interrupt
       ['c', 'submitting', true],
     ],
   )
+})
+test('Interface colors keep at least 4.5 to 1 contrast in light and dark', () => {
+  const css = readFileSync(new URL('../public/theme.css', import.meta.url), 'utf8')
+  const read = (text) =>
+    Object.fromEntries([...text.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]))
+  const [light, dark] = css.split('@media (prefers-color-scheme: dark)').map(read)
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a, b) => {
+    const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y)
+    return (high + 0.05) / (low + 0.05)
+  }
+  const pairs = [
+    'ink bg',
+    'ink surface',
+    'ink sunken',
+    'dim bg',
+    'dim surface',
+    'dim sunken',
+    'link surface',
+    'link bg',
+  ]
+    .concat([
+      'link brand-soft',
+      'on-brand brand',
+      'sun-ink sun-soft',
+      'ok ok-soft',
+      'bad surface',
+      'bad bad-soft',
+    ])
+    .map((pair) => pair.split(' '))
+  for (const [name, theme] of Object.entries({ light, dark: { ...light, ...dark } }))
+    for (const [text, back] of pairs) {
+      const ratio = contrast(theme[text], theme[back])
+      assert.ok(ratio >= 4.5, `${name}: ${text} on ${back} is ${ratio.toFixed(2)}`)
+    }
 })
