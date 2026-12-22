@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { employer, place, tile } from '../public/employers.js'
 import { attention, inGroup, meaning, statuses } from '../public/status.js'
 import { ago, dayLabel, stamp } from '../public/time.js'
 
@@ -27,4 +28,14 @@ test('Interface explains every status a job can reach', () => {
   assert.ok(attention.every((key) => key in statuses))
   assert.equal(inGroup({ status: 'skipped' }, 'all'), false)
   assert.equal(inGroup({ status: 'external' }, 'complete'), true)
+})
+
+test('Interface names employers and never repeats the workplace', () => {
+  assert.equal(place({ location: 'Remote - United States', mode: 'Remote' }), 'Remote - United States')
+  assert.equal(place({ location: 'Austin, TX', mode: 'Hybrid' }), 'Austin, TX · Hybrid')
+  assert.equal(place({ location: '', mode: '' }), '')
+  assert.deepEqual(employer('greenhouse:doordashusa'), { name: 'DoorDash', platform: 'Greenhouse' })
+  assert.deepEqual(employer('lever:acme-tools'), { name: 'Acme Tools', platform: 'Lever' })
+  assert.deepEqual(tile('Figma'), tile('Figma'))
+  assert.equal(tile('').letter, '?')
 })

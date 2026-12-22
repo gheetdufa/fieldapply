@@ -1,4 +1,5 @@
 import { $, btn, esc, options } from './html.js'
+import { place } from './employers.js'
 import { icon } from './icons.js'
 import { heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
@@ -96,7 +97,7 @@ export function results() {
       .map(
         (j) => `<div class="listing">
     <button class="save ${j.saved ? 'selected' : ''}" aria-pressed="${j.saved}" aria-label="${j.saved ? 'Unsave' : 'Save'} ${esc(j.title)}" data-act="bookmark" data-id="${esc(j.id)}">${icon('save')}</button>
-    <button class="item" data-act="detail" data-id="${esc(j.id)}"><span class="body"><b>${esc(j.title)}</b><small>${esc([j.company, j.location, j.mode].filter(Boolean).join(' · '))}</small></span><span class="source">${esc(j.kind)}</span>${pill(j.status)}${icon('right')}</button></div>`,
+    <button class="item" data-act="detail" data-id="${esc(j.id)}"><span class="body"><b>${esc(j.title)}</b><small>${esc([j.company, place(j)].filter(Boolean).join(' · '))}</small></span><span class="source">${esc(j.kind)}</span>${pill(j.status)}${icon('right')}</button></div>`,
       )
       .join('') ||
       '<div class="empty"><h3>No matching jobs</h3><p>Try a different filter or adjust your search.</p></div>') +

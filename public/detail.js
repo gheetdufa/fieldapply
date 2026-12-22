@@ -1,3 +1,4 @@
+import { place } from './employers.js'
 import { btn, check, esc } from './html.js'
 import { dialog } from './shell.js'
 import { complete } from './status.js'
@@ -65,7 +66,7 @@ export async function detail(jobId) {
     '</div><h2>' +
     esc(j.title) +
     '</h2><p>' +
-    esc([j.location, m.mode].filter(Boolean).join(' · ')) +
+    esc(place({ location: j.location, mode: m.mode })) +
     '</p></div>'
   if (!demo())
     html +=
