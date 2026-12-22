@@ -1,3 +1,4 @@
+import { history } from './history.js'
 import { page, modal, alertUser, dialog, status, heading } from './shell.js'
 import { stamp } from './time.js'
 import { complete, pill, inGroup } from './status.js'
@@ -200,33 +201,6 @@ async function makeBrief() {
   }
 }
 
-function history() {
-  page.innerHTML =
-    heading('History') +
-    '<div class="panel">' +
-    (app.state.history
-      .map(
-        (e) =>
-          '<div class="item"><div class="body"><b>' +
-          esc(e.title) +
-          '</b><small>' +
-          esc(e.company) +
-          ' · ' +
-          stamp(e.time) +
-          '</small>' +
-          (e.note ? '<p class="small">' + esc(e.note) + '</p>' : '') +
-          (e.fields
-            ? '<details><summary>Answers at submission</summary>' +
-              e.fields.map((f) => '<p>' + esc(f.label) + ' — ' + esc(f.value) + '</p>').join('') +
-              '</details>'
-            : '') +
-          '</div>' +
-          (e.attempt ? '<span class="pill">Attempt</span>' : pill(e.status)) +
-          '</div>',
-      )
-      .join('') || '<div class="empty">Checks and application receipts will appear here.</div>') +
-    '</div>'
-}
 function license(c = {}) {
   return (
     '<div class="license stack"><div class="grid"><label>Exact license type<input name="type" value="' +
