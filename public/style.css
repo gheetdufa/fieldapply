@@ -23,20 +23,6 @@ footer {
   text-transform: uppercase;
   color: var(--dim);
 }
-footer {
-  padding: 24px 0;
-  color: var(--dim);
-  font-size: 13px;
-}
-footer span {
-  gap: 6px;
-}
-footer svg {
-  width: 15px;
-}
-footer .link {
-  font-size: 13px;
-}
 .listing,
 .item {
   display: flex;
@@ -167,9 +153,6 @@ details p,
   .item .pill {
     justify-self: start;
     min-width: 0;
-  }
-  footer {
-    gap: 3px;
   }
 }
 @media (max-width: 370px) {

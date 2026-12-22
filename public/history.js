@@ -1,5 +1,5 @@
 import { esc } from './html.js'
-import { heading, page } from './shell.js'
+import { footer, heading, page } from './shell.js'
 import { pill } from './status.js'
 import { app } from './store.js'
 import { stamp } from './time.js'
@@ -29,5 +29,6 @@ export function activity() {
           '</div>',
       )
       .join('') || '<div class="empty">Checks and application receipts will appear here.</div>') +
-    '</div>'
+    '</div>' +
+    footer()
 }

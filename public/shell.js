@@ -91,3 +91,5 @@ export function masthead() {
 }
 export const heading = (title, actions = '', lead = '') =>
   `<header class="heading"><div><h1>${esc(title)}</h1>${lead ? '<p>' + esc(lead) + '</p>' : ''}</div><div class="actions">${actions}</div></header>`
+export const footer = () =>
+  `<footer class="page-foot"><span>${icon('lock')}Your details stay on this computer until an application is filled in.</span>${btn('help', 'How FieldApply works', '', 'link')}</footer>`

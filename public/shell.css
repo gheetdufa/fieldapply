@@ -270,3 +270,27 @@ main {
     top: 112px;
   }
 }
+.page-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin-top: 44px;
+  padding-top: 16px;
+  font-size: 13px;
+  color: var(--dim);
+  border-top: 1px solid var(--line);
+}
+.page-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.page-foot svg {
+  width: 15px;
+}
+.page-foot button {
+  margin-right: -8px;
+  font-size: 13px;
+}

@@ -2,7 +2,7 @@ import { $, btn, esc, options, tileFor } from './html.js'
 import { place } from './employers.js'
 import { icon } from './icons.js'
 import { nextStep, plural, setupSteps } from './next.js'
-import { heading, page } from './shell.js'
+import { footer, heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
 import { app, demo } from './store.js'
 import { ago } from './time.js'
@@ -27,8 +27,6 @@ export function inbox() {
   }
   if ($('#results')) results()
 }
-const footer = () =>
-  `<footer><span>${icon('lock')} Your profile stays on this computer</span>${btn('agent', 'Connect an agent', 'terminal', 'link')}</footer>`
 
 // Saved a profile but never searched.
 function begin() {
