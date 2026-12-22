@@ -163,3 +163,48 @@ dialog.sheet > .pad {
   margin: 6px 0 0;
   color: var(--ink);
 }
+.sent {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.sent > b {
+  display: block;
+  padding: 11px 16px;
+}
+.sent dl {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.sent :is(dt, dd) {
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+}
+.sent dt {
+  color: var(--dim);
+}
+.fit {
+  font-size: 14px;
+}
+.fit ul {
+  margin-top: 8px;
+}
+.fit li {
+  position: relative;
+  padding: 3px 0 3px 26px;
+}
+.fit li svg {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 16px;
+  height: 16px;
+  color: var(--dim);
+}
+.fit blockquote {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  color: var(--dim);
+  background: var(--sunken);
+  border-radius: var(--radius-small);
+}

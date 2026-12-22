@@ -79,28 +79,21 @@ export async function detail(jobId) {
         '</div>' +
         (j.manualOnly ? '' : btn('edit-profile', 'Edit profile', 'user'))
     if (m.checks.length || m.evidence?.length)
-      html +=
-        '<div class="well"><b>Check your fit</b>' +
-        m.checks.map((c) => '<p>' + esc(c) + '</p>').join('') +
-        (m.evidence || [])
-          .slice(0, 2)
-          .map((c) => '<p class="small">' + esc(c) + '</p>')
-          .join('') +
-        '</div>'
+      html += `<section class="fit"><h3>Check before applying</h3><ul>${m.checks
+        .map((c) => `<li>${icon('search')}${esc(c)}</li>`)
+        .join('')}</ul>${(m.evidence || [])
+        .slice(0, 2)
+        .map((c) => `<blockquote>${esc(c)}</blockquote>`)
+        .join('')}</section>`
     if (j.review && !m.blocked) {
       html +=
         '<form class="stack" id="answers"><h3>' +
         (j.review.ask.length ? 'Questions for you' : 'Review this application') +
         '</h3><small>Use your exact details. Leave optional questions blank to omit them. Answers are only used for this job.</small>' +
         j.review.ask.map((f, i, all) => ask(f, i, all, saved)).join('') +
-        '<div class="well"><b>Form details</b>' +
-        j.review.fill
-          .map(
-            (f) =>
-              '<p class="small">' + esc(f.label) + ' · ' + esc(f.value ?? app.state.resume ?? '') + '</p>',
-          )
-          .join('') +
-        '</div>' +
+        `<div class="sent"><b>Filled in from your profile</b><dl>${j.review.fill
+          .map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value ?? app.state.resume ?? '')}</dd>`)
+          .join('')}</dl></div>` +
         check(
           'confirm',
           'I checked this posting, meet the requirements and authorize these answers for this role.',
