@@ -411,3 +411,38 @@ test('Interface review walks through each waiting job, undoes a skip and ends wi
     await app.close()
   }
 })
+test('Interface profile editor adds chips, reads board links, guards unsaved work and restores presets', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage({ viewport: { width: 1200, height: 900 } })
+  p.setDefaultTimeout(4500)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const click = (name) => p.getByRole('button', { name, exact: true }).click()
+  try {
+    await p.goto(app.url)
+    await click('Set up profile')
+    await p.locator('#setup [name=field]').selectOption('design')
+    await p.getByLabel('Add to job titles').fill('Animator')
+    await p.keyboard.press('Enter')
+    await click('Remove Illustrator')
+    await p.getByLabel('Add to employers').fill('https://example.com/jobs')
+    await p.keyboard.press('Enter')
+    await p.getByText('isn’t from a supported job board').waitFor()
+    await p.getByLabel('Add to employers').fill('https://boards.greenhouse.io/acme/jobs/9')
+    await p.keyboard.press('Enter')
+    await click('Jobs')
+    await p.getByRole('heading', { name: 'Save your changes?' }).waitFor()
+    await click('Keep editing')
+    await click('Save profile')
+    await p.waitForSelector('.hero')
+    const { profile } = app.engine.view()
+    assert.match(profile.titles, /Animator/)
+    assert.doesNotMatch(profile.titles, /Illustrator/)
+    assert.match(profile.boards, /greenhouse:acme$/)
+    assert.equal(profile.boards.split('\n').length, 6)
+    assert.deepEqual(errors, [])
+  } finally {
+    await p.close()
+    await app.close()
+  }
+})

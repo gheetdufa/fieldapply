@@ -97,3 +97,11 @@ export function reviewed() {
     }${step.act === 'close' ? '' : btn('close', 'Back to jobs')}</div></div>`,
   )
 }
+export function leaveProfile() {
+  dialog('Save your changes?', '<p>You changed this profile. Leaving now loses what you typed.</p>', {
+    foot:
+      btn('discard', 'Leave without saving', '', 'link danger') +
+      btn('close', 'Keep editing') +
+      btn('save-first', 'Save profile', '', 'primary'),
+  })
+}

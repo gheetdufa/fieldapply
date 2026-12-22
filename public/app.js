@@ -1,11 +1,11 @@
-import { agentSetup, addJob, boards, enable, profiles, reviewed } from './dialogs.js'
+import { agentSetup, addJob, boards, enable, leaveProfile, profiles, reviewed } from './dialogs.js'
 import { credits, makeBrief } from './credits.js'
 import { detail } from './detail.js'
 import { help } from './help.js'
 import { activity } from './history.js'
 import { $ } from './html.js'
 import { inbox, results, visibleJobs } from './jobs.js'
-import { jump, license, noteChanges, picked, profile, setLicense } from './profile.js'
+import { jump, license, noteChanges, picked, profile, setLicense, settle, unsaved } from './profile.js'
 import { promptText } from './prompt.js'
 import { parse, remember } from './route.js'
 import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
@@ -85,10 +85,29 @@ async function advance(jobId) {
   reviewed()
 }
 const jobData = () => ({ jobId: app.job.id, token: app.job.token })
+let held = null
+window.addEventListener('beforeunload', (e) => {
+  if (app.tab === 'profile' && unsaved()) e.preventDefault()
+})
 document.addEventListener('click', async (e) => {
   const button = e.target.closest('[data-act]')
   if (!button) return
   const { act, id: key } = button.dataset
+  // These leave the form behind, so anything typed there would be lost.
+  const leaving = ['inbox', 'history', 'demo', 'switch', 'exit'].includes(act)
+  if (leaving && app.tab === 'profile' && unsaved()) {
+    held = button
+    return leaveProfile()
+  }
+  if (act === 'discard') {
+    modal.close()
+    settle()
+    return held?.isConnected ? held.click() : undefined
+  }
+  if (act === 'save-first') {
+    modal.close()
+    return $('#setup').requestSubmit()
+  }
   if (act === 'close') {
     modal.close()
     return
