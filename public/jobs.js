@@ -175,7 +175,7 @@ function toolbar() {
         `<button type="button" data-act="filter" data-id="${key}" aria-pressed="${key === app.filter}" class="${key === app.filter ? 'active' : ''}">${name} <span class="count">${n}</span></button>`,
     )
     .join('')}</div>
-    <div class="toolbar"><div class="search">${icon('search')}<input type="search" id="query" aria-label="Filter jobs" placeholder="Search by title, company or city" value="${esc(app.term)}"></div><label class="sort"><span class="sr">Sort jobs</span><select id="sort">${options({ match: 'Best match', newest: 'Newest', company: 'Company' }, app.sort)}</select></label></div><div id="results"></div>`
+    <div class="toolbar"><div class="search">${icon('search')}<input type="search" id="query" aria-label="Filter jobs" placeholder="Search by title, company or city" value="${esc(app.term)}"></div><label class="sort"><span class="sr">Sort jobs</span><select id="sort">${options({ match: 'Best match', newest: 'Newest', company: 'Company' }, app.sort)}</select></label></div><p class="sr" id="tally" role="status"></p><div id="results"></div>`
 }
 // The order work happens in, so the top of the list is always the most useful part.
 const sections = [
@@ -227,6 +227,7 @@ export function visibleJobs() {
 export function results() {
   const visible = visibleJobs()
   const shown = visible.slice(0, app.limit)
+  $('#tally').textContent = plural(visible.length, 'job') + ' shown'
   const list = (jobs) => '<div class="list">' + jobs.map(row).join('') + '</div>'
   $('#results').innerHTML =
     (!shown.length
