@@ -352,3 +352,10 @@ dialog.sheet > .pad {
 .inline button {
   min-height: 42px;
 }
+.pad section.stack {
+  gap: 8px;
+}
+.pad section.stack p {
+  margin: 0;
+  font-size: 14px;
+}

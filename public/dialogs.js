@@ -8,12 +8,12 @@ import { app, demo } from './store.js'
 
 export function agentSetup() {
   dialog(
-    'Connect your agent',
-    `<div><h2>Paste into Codex or Claude Code</h2><p>Use this in an existing session. The agent can work through the CLI without changing your settings.</p></div>
-    <textarea rows="7" id="promptText" aria-label="Agent setup prompt" readonly>${esc(promptText)}</textarea><div class="actions">${btn('copy', 'Copy setup prompt', 'copy', 'primary')}<span id="copied" role="status"></span></div>
-    <div class="well"><h3>Or launch with built-in tools</h3><p>Run one of these commands from the FieldApply folder. The connection lasts for that session.</p>
-    <code>./fieldapply agent codex</code><code>./fieldapply agent claude</code></div>
-    <small>Requires access to the repository and your own agent account. The tools can inspect and shortlist jobs. Approval and automatic sending stay in FieldApply.</small>`,
+    'Work with an AI agent',
+    `<p>Codex or Claude Code can search, compare and shortlist jobs for you. Approving, turning on auto-apply and sending stay with you in this window.</p>
+    <section class="stack"><h3>Start with everything connected</h3><p>Run one of these in the FieldApply folder. The connection lasts for that session.</p>${command('./fieldapply agent claude')}${command('./fieldapply agent codex')}</section>
+    <section class="stack"><h3>Or paste this into a session you already have open</h3>
+    <textarea rows="5" id="promptText" aria-label="Agent setup prompt" readonly>${esc(promptText)}</textarea><div class="actions">${btn('copy', 'Copy setup prompt', 'copy', 'primary')}<span id="copied" role="status"></span></div></section>
+    <small>You need your own Codex or Claude Code account. Job text and profile names are shared with the agent. Your résumé, contact details and answers are not.</small>`,
   )
 }
 export function addJob() {
