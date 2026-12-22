@@ -87,9 +87,13 @@ export function profile() {
     part(
       'resume',
       'Employers receive this file as it is. FieldApply doesn’t rewrite it.',
-      `<label>PDF up to 5 MB<input type="file" name="pdf" accept="application/pdf"></label>${
-        app.state.resume ? check('removeResume', 'Remove current file · ' + app.state.resume) : ''
-      }`,
+      `<label class="drop"><input type="file" name="pdf" accept="application/pdf">${icon('file')}<span><b id="pdfName">${
+        app.state.resume ? esc(app.state.resume) : 'Drop your résumé here'
+      }</b><span class="hint" id="pdfHint">${
+        app.state.resume
+          ? 'In use now. Drop a new PDF here or click to replace it.'
+          : 'Or click to choose a file. PDF, up to 5 MB.'
+      }</span></span></label>${app.state.resume ? check('removeResume', 'Remove this file when I save') : ''}`,
     ) +
     part(
       'licenses',
@@ -122,4 +126,19 @@ export function jump(key) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   part.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
   part.querySelector('input:not([type=hidden]), select')?.focus({ preventScroll: true })
+}
+export function picked(input) {
+  const [file] = input.files
+  const mb = file ? file.size / 1024 / 1024 : 0
+  const bad =
+    file &&
+    (file.type !== 'application/pdf'
+      ? 'That isn’t a PDF. Save it as a PDF and try again.'
+      : mb > 5
+        ? 'That file is over 5 MB. Export a smaller PDF.'
+        : '')
+  if (bad) input.value = ''
+  $('#pdfName').textContent = file && !bad ? file.name : app.state.resume || 'Drop your résumé here'
+  $('#pdfHint').textContent = bad || (file ? 'Ready. It’s added when you save.' : 'Choose a PDF, up to 5 MB.')
+  $('#pdfHint').classList.toggle('danger', !!bad)
 }

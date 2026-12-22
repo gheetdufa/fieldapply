@@ -5,7 +5,7 @@ import { help } from './help.js'
 import { activity } from './history.js'
 import { $ } from './html.js'
 import { inbox, results, visibleJobs } from './jobs.js'
-import { jump, license, profile, setLicense } from './profile.js'
+import { jump, license, picked, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
 import { parse, remember } from './route.js'
 import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
@@ -226,6 +226,7 @@ document.addEventListener('change', (e) => {
     app.sort = e.target.value
     return results()
   }
+  if (e.target.matches('#setup [name=pdf]')) return picked(e.target)
   if (!e.target.matches('#setup [name=field]')) return
   const f = $('#setup').elements
   const preset = app.state.presets[f.field.value]
