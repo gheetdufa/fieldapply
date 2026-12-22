@@ -1,27 +1,11 @@
 * {
   box-sizing: border-box;
 }
-:root {
-  --paper: #faf9f4;
-  --ink: #1c211e;
-  --dim: #575e5c;
-  --blue: #2044c8;
-  --line: #d4d5cc;
-  --soft: #f0f0e9;
-  --red: #ac3a22;
-  --serif: Georgia, 'Times New Roman', serif;
-  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-}
 html {
   color: var(--ink);
-  background: var(--paper);
-  font:
-    15px/1.45 -apple-system,
-    BlinkMacSystemFont,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
-  accent-color: var(--blue);
+  background: var(--bg);
+  font: 15px/1.45 var(--text);
+  accent-color: var(--brand);
   -webkit-font-smoothing: antialiased;
 }
 body,
@@ -37,7 +21,7 @@ body {
 }
 h1,
 h2 {
-  font: normal 52px/1.06 var(--serif);
+  font: normal 52px/1.06 var(--display);
   letter-spacing: -2px;
 }
 h2 {
@@ -62,7 +46,7 @@ small,
 }
 a,
 .link {
-  color: var(--blue);
+  color: var(--brand);
   text-underline-offset: 0.2em;
 }
 svg {
@@ -105,8 +89,8 @@ button:hover {
 }
 button.primary {
   color: white;
-  border-color: var(--blue);
-  background: var(--blue);
+  border-color: var(--brand);
+  background: var(--brand);
 }
 button.primary:hover {
   background: #17349d;
@@ -124,7 +108,7 @@ button.link:hover {
   outline-offset: 3px;
 }
 .danger {
-  color: var(--red);
+  color: var(--bad);
 }
 #side {
   border-bottom: 1px solid var(--line);
@@ -156,7 +140,7 @@ footer span {
   border: 0;
 }
 button.brand {
-  font: bold 29px/1 var(--serif);
+  font: bold 29px/1 var(--display);
   letter-spacing: -1.45px;
   padding: 0;
   color: var(--ink);
@@ -180,7 +164,7 @@ nav button {
 nav button.active,
 nav button:hover {
   background: transparent;
-  color: var(--blue);
+  color: var(--brand);
 }
 nav button.active:after {
   position: absolute;
@@ -189,7 +173,7 @@ nav button.active:after {
   left: 0;
   right: 0;
   bottom: -1px;
-  background: var(--blue);
+  background: var(--brand);
 }
 .utility {
   margin-left: auto;
@@ -236,7 +220,7 @@ main {
 }
 .eyebrow {
   margin-bottom: 9px;
-  color: var(--blue);
+  color: var(--brand);
 }
 .hero {
   background: #efeee6;
@@ -311,8 +295,8 @@ main {
   border-bottom: 1px solid var(--line);
 }
 .guide article span {
-  font: italic 22px var(--serif);
-  color: var(--blue);
+  font: italic 22px var(--display);
+  color: var(--brand);
 }
 .guide p {
   margin-top: 2px;
@@ -409,7 +393,7 @@ footer .link {
   border: 0;
 }
 .save.selected {
-  color: var(--blue);
+  color: var(--brand);
 }
 .save.selected svg {
   fill: currentColor;
@@ -543,7 +527,7 @@ fieldset,
   position: sticky;
   bottom: 0;
   padding: 18px 0;
-  background: var(--paper);
+  background: var(--bg);
   border-top: 1px solid var(--ink);
 }
 dialog {
@@ -554,7 +538,7 @@ dialog {
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--bg);
   overscroll-behavior: contain;
 }
 dialog::backdrop {
@@ -569,7 +553,7 @@ dialog > .row {
   z-index: 2;
   padding: 12px 24px;
   border-bottom: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--bg);
 }
 dialog > .row button {
   color: var(--ink);
@@ -583,7 +567,7 @@ details {
 }
 summary {
   cursor: pointer;
-  color: var(--blue);
+  color: var(--brand);
   font-weight: 500;
 }
 details[open] summary {
@@ -611,7 +595,7 @@ code {
 .error {
   border-radius: 6px;
   padding: 15px 18px;
-  background: var(--soft);
+  background: var(--sunken);
   font-size: 14px;
 }
 .notice {

@@ -1,0 +1,47 @@
+/* Cobalt sky, canola field. Yellow is reserved for one meaning: this needs you. */
+@font-face {
+  font-family: 'Familjen Grotesk';
+  src: url('/fonts/familjen.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  src: url('/fonts/schibsted.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
+:root {
+  --bg: #f1f4fa;
+  --surface: #ffffff;
+  --sunken: #e9edf6;
+  --ink: #111a33;
+  --dim: #556079;
+  --line: #dae0ec;
+  --line-strong: #b9c3d8;
+
+  --brand: #2344d6;
+  --brand-hover: #1a35ad;
+  --brand-soft: #e6ecff;
+  --link: #2040c9;
+  --on-brand: #ffffff;
+
+  --sun: #ffc91f;
+  --sun-hover: #f5b900;
+  --sun-soft: #fff4cf;
+  --sun-ink: #664700;
+
+  --ok: #11694a;
+  --ok-soft: #d9f3e5;
+  --bad: #ad2a1c;
+  --bad-soft: #fde8e4;
+
+  --shadow: 0 1px 2px #111a330d, 0 8px 24px -12px #111a3329;
+  --shadow-high: 0 24px 60px -16px #111a3359;
+  --radius: 12px;
+  --radius-small: 8px;
+
+  --display: 'Familjen Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --text: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
