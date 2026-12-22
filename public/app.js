@@ -312,7 +312,11 @@ document.addEventListener('submit', async (e) => {
       return
     }
     if (form.id === 'addJob') {
-      const { jobId } = await action('import', Object.fromEntries(values))
+      const { jobId } = await action('import', Object.fromEntries(values)).catch((error) => {
+        // Unsupported sites need a title. Show where to type it.
+        if (!values.get('title')) form.querySelector('details').open = true
+        throw error
+      })
       app.term = ''
       app.filter = 'all'
       await reload()
