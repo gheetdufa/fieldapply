@@ -38,12 +38,12 @@ node broker/admin.mjs reissue user_001
 Use the trusted sponsor's exact HTTPS origin, with no path or credentials. From the FieldApply checkout, stop any previous server and start the app with the address supplied by the owner.
 
 ```sh
-FIELDAPPLY_BROKER_URL=https://sponsor.example ./fieldapply serve
+FIELDAPPLY_BROKER_URL=https://sponsor.example ./fieldapply start
 ```
 
-Open **Credits**, check the hostname and enter the one-time code. Open a supported job, expand **Sponsored job checklist** and click **Generate checklist**. Each click sends the public posting ID and a request ID with the signed access headers to the sponsor. The sponsor sees your account and which jobs you request. The sponsor re-fetches the posting and sends a bounded excerpt of public text to OpenAI. It may miss information in longer postings. The checklist is advisory. It cannot update form answers or run the queue. **Request more credit** sends an approval request to the owner.
+Open **Credits**, check the hostname and enter the one-time code. Open a supported job, expand **AI checklist** and choose **Make a checklist**. Each click sends the public posting ID and a request ID with the signed access headers to the sponsor. The sponsor sees your account and which jobs you request. The sponsor re-fetches the posting and sends a bounded excerpt of public text to OpenAI. It may miss information in longer postings. The checklist is advisory. It cannot update form answers or run the queue. **Ask for more credit** sends an approval request to the owner.
 
-The local token and private signing key are stored unencrypted in a user-only file in `data/`, scoped by service origin and local profile. Other processes running as you could read it. **Disconnect** removes that copy. Have the owner revoke compromised access. Never enter an OpenAI key into the app.
+The local token and private signing key are stored unencrypted in a user-only file in `data/`, scoped by service origin and local profile. Other processes running as you could read it. **Disconnect this computer** removes that copy. Have the owner revoke compromised access. Never enter an OpenAI key into the app.
 
 ## Cost controls and limitations
 

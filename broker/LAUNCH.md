@@ -10,6 +10,8 @@ When moving hosts, add the new domain in Railway on the existing service port. C
 
 Desktop credentials are scoped to the sponsor URL. When switching an existing device to the new URL, sign in with the same Google account and reconnect it to keep the balance. Reconnecting replaces the previous device credential.
 
+The home page at `/` explains the app and includes the same sign-in form as `/signup`. Both load only the Turnstile script from another origin.
+
 ## 1. Prepare an isolated host
 
 1. In [Railway](https://railway.com/new), create a service from the private FieldApply repository. Use the root Dockerfile and one replica. Skip an initial deployment if the UI offers that option. An initial start without persistent storage will intentionally stop. Attach one [persistent volume](https://docs.railway.com/volumes) at `/data` and enable backups. Keep a single production database for all users. Never reset it to resolve a signup issue.
@@ -48,7 +50,7 @@ To package the desktop app, run this command on a trusted computer from the curr
 node bin/package-client.mjs https://YOUR-HOST
 ```
 
-Share only `dist/FieldApply.zip`. Unzip on a second device, start `./fieldapply serve` and open **Credits → Sign up or sign in with Google**. Check that a repeat login preserves credit and that no checklist can charge while billing is off. Never distribute a folder containing `data/`.
+Share only `dist/FieldApply.zip`. Unzip on a second device, run `./fieldapply start` and choose **Credits**, then open the sign-in link. Check that a repeat login preserves credit and that no checklist can charge while billing is off. Never distribute a folder containing `data/`.
 
 ## 4. Enable paid use deliberately
 
