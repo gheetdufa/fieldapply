@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { CreditError } from './ledger.mjs'
+import { document } from './pages.mjs'
 
 export function signupSettings(env) {
   if (env.FIELDAPPLY_PUBLIC_SIGNUP !== 'yes') return null
@@ -22,7 +23,6 @@ export function signupSettings(env) {
   return { origin, client, secret, site, turnstile }
 }
 const random = () => randomBytes(32).toString('base64url')
-const css = `body{background:#faf9f4;color:#1c211e;margin:0;font:16px/1.55 system-ui,sans-serif}main{margin:8vh auto;max-width:520px;padding:0 6%}header{border-bottom:1px solid #b3b5ac;padding-bottom:1rem;font:bold 28px Georgia;color:#2044c8;letter-spacing:-1px}h1{font:normal 40px/1.08 Georgia;letter-spacing:-1.4px}a{color:#2044c8}button{background:#2044c8;color:white;border:0;border-radius:5px;padding:14px 22px;font:600 16px system-ui;margin:16px 0;cursor:pointer}code{display:block;background:#ebece6;padding:18px;overflow-wrap:anywhere;font-size:16px;user-select:all}small{display:block;color:#535b55}`
 function html(res, status, title, body, widget = false) {
   const cf = widget ? 'https://challenges.cloudflare.com' : "'none'"
   res.writeHead(status, {
@@ -32,16 +32,14 @@ function html(res, status, title, body, widget = false) {
     'Referrer-Policy': widget ? 'same-origin' : 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy':
-      "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; script-src " +
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; script-src " +
       cf +
       '; frame-src ' +
       cf +
       "; connect-src 'self' " +
       (widget ? cf : ''),
   })
-  res.end(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FieldApply · ${title}</title><style>${css}</style>${widget ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}<main><header>Field<i>Apply</i></header><h1>${title}</h1>${body}</main></html>`,
-  )
+  res.end(document(title, body, { widget }))
 }
 export function signupHandler(db, config, send = fetch) {
   const pending = new Map()
