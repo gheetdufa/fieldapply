@@ -1,0 +1,188 @@
+/* Buttons */
+button,
+.button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+button,
+.button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 15px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    color 0.14s,
+    transform 0.08s;
+}
+button:hover,
+.button:hover {
+  border-color: var(--dim);
+}
+button:active,
+.button:active {
+  transform: translateY(1px);
+}
+button svg:first-child:not(:last-child) {
+  margin-left: -2px;
+}
+button.primary,
+.button.primary {
+  color: var(--on-brand);
+  border-color: var(--brand);
+  background: var(--brand);
+}
+button.primary:hover,
+.button.primary:hover {
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+button.sun {
+  color: #1c1500;
+  border-color: var(--sun);
+  background: var(--sun);
+}
+button.sun:hover {
+  border-color: var(--sun-hover);
+  background: var(--sun-hover);
+}
+button.link {
+  color: var(--link);
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 8px;
+}
+button.link:hover {
+  background: var(--brand-soft);
+}
+button.danger {
+  color: var(--bad);
+}
+button.danger:hover {
+  background: var(--bad-soft);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+/* Fields */
+label,
+legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+label:not(.check) {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.optional {
+  color: var(--dim);
+  font-weight: 400;
+}
+.hint {
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+input:not([type='checkbox'], [type='radio']),
+select,
+textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  transition: border-color 0.14s;
+}
+input::placeholder,
+textarea::placeholder {
+  color: color-mix(in srgb, var(--dim) 82%, transparent);
+}
+:is(input:not([type='checkbox'], [type='radio']), select, textarea):hover {
+  border-color: var(--dim);
+}
+:is(input:not([type='checkbox'], [type='radio']), select, textarea):focus {
+  outline: 3px solid color-mix(in srgb, var(--link) 28%, transparent);
+  outline-offset: 0;
+  border-color: var(--link);
+}
+select {
+  appearance: none;
+  padding-right: 34px;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--dim) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--dim) 50%);
+  background-position:
+    right 17px center,
+    right 12px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+textarea {
+  resize: vertical;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+}
+input:is([type='checkbox'], [type='radio']) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0;
+}
+fieldset {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.span {
+  grid-column: 1/-1;
+}
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  /* 16px stops iOS from zooming the page when a field gains focus. */
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
