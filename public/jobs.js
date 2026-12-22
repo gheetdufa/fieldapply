@@ -4,41 +4,55 @@ import { icon } from './icons.js'
 import { heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
 import { app, demo } from './store.js'
-import { ago, stamp } from './time.js'
+import { ago } from './time.js'
 
 export function inbox() {
-  const setup = app.state.missing.length > 0,
-    searched = !!app.state.refreshed,
-    armed = app.state.armed === app.id
-  let html = heading(
-    'Jobs',
-    demo()
-      ? btn('exit', 'Return to my search', 'right')
-      : btn('add', 'Add a job link', 'plus') +
-          (app.state.fresh
-            ? ''
-            : btn(
-                'refresh',
-                searched ? 'Check for new jobs' : 'Find jobs',
-                'refresh',
-                setup ? 'primary' : '',
-              )) +
-          (armed
-            ? btn('run', 'Run now', 'play', 'primary')
-            : setup
-              ? ''
-              : btn('enable', 'Enable auto-apply', 'play', 'primary')),
+  const { state } = app
+  const searched = !!state.refreshed
+  if (demo()) page.innerHTML = practice()
+  else if (state.fresh) page.innerHTML = welcome()
+  else {
+    const title = heading(
+      'Jobs',
+      btn('add', 'Add a job link', 'plus') +
+        btn('refresh', searched ? 'Check for new jobs' : 'Find jobs', 'refresh', searched ? '' : 'primary'),
+    )
+    page.innerHTML =
+      title +
+      (searched || state.jobs.length
+        ? `<div class="desk"><div class="feed">${toolbar()}</div><aside class="rail" aria-label="Auto-apply and search">${automation()}</aside></div>`
+        : begin()) +
+      footer()
+  }
+  if ($('#results')) results()
+}
+const footer = () =>
+  `<footer><span>${icon('lock')} Your profile stays on this computer</span>${btn('agent', 'Connect an agent', 'terminal', 'link')}</footer>`
+
+// Saved a profile but never searched.
+function begin() {
+  const { missing } = app.state
+  return `<section class="hero compact"><div><h2>${missing.length ? 'Finish your profile' : 'Your search is ready'}</h2><p>${missing.length ? 'To enable auto-apply, add ' + esc(missing.join(', ')) + '.' : 'Find jobs to see your matches. Nothing is sent until you turn on auto-apply.'}</p><div class="actions">${btn('profile', missing.length ? 'Set up profile' : 'Edit profile', 'user')}${btn('demo', 'Try a practice run', 'play')}</div></div><img class="stamp" src="/stamp.svg" alt=""></section>`
+}
+function practice() {
+  return (
+    heading('Practice', btn('exit', 'Return to my search', 'right')) +
+    `<section class="hero compact"><div><h2>Try the application process</h2><p>Four fictional jobs, a sample résumé and real form controls. See which questions stop the queue. Everything stays on this device.</p>
+      <div class="actions">${btn('run', 'Run simulation', 'play', 'primary')}${btn('reset', 'Reset')}</div></div><img class="stamp" src="/stamp.svg" alt=""></section>` +
+    toolbar() +
+    footer()
   )
-  if (demo()) {
-    html += `<section class="hero compact"><div><h2>Try the application process</h2><p>Four fictional jobs, a sample résumé and real form controls. See which questions stop the queue. Everything stays on this device.</p>
-      <div class="actions">${btn('run', 'Run simulation', 'play', 'primary')}${btn('reset', 'Reset')}</div></div><img class="stamp" src="/stamp.svg" alt=""></section>`
-  } else if (app.state.fresh) {
-    html += `<section class="hero">
+}
+function welcome() {
+  const { state } = app
+  return (
+    heading('Jobs', btn('add', 'Add a job link', 'plus')) +
+    `<section class="hero">
       <div class="intro"><h2>Find your next role.</h2><p>Browse employer boards before you add a résumé. Choose a field or enter a job title to include related employers.</p></div>
       <img class="stamp" src="/stamp.svg" alt="">
       <form id="startSearch"><label>Field<select name="field">${options(
         Object.fromEntries(
-          Object.entries(app.state.presets)
+          Object.entries(state.presets)
             .filter(([k]) => k !== 'custom')
             .map(([k, v]) => [k, v.name]),
         ),
@@ -48,45 +62,43 @@ export function inbox() {
     <section class="guide"><h2>Get started</h2>
     <article><span>01</span><div><h3>Make it yours</h3><p>Add your résumé, choose employers and set a daily application limit.</p></div>${btn('profile', 'Set up profile', 'user')}</article>
     <article><span>02</span><div><h3>See what gets sent</h3><p>Walk through a fictional application and see where the queue pauses for you.</p></div>${btn('demo', 'Try a practice run', 'play')}</article>
-    <article><span>03</span><div><h3>Work with your agent</h3><p>Search and shortlist from Codex or Claude Code. You control sending here.</p></div>${btn('agent', 'Get setup prompt', 'terminal')}</article></section>`
-  } else if (!searched && !app.state.jobs.length) {
-    html += `<section class="hero compact"><div><h2>${setup ? 'Finish your profile' : 'Your search is ready'}</h2><p>${setup ? 'To enable auto-apply, add ' + esc(app.state.missing.join(', ')) + '.' : 'Find jobs to review your matches. Applications stay paused until you enable them.'}</p><div class="actions">${btn('profile', setup ? 'Set up profile' : 'Edit profile', 'user')}${btn('demo', 'Try a practice run', 'play')}</div></div><img class="stamp" src="/stamp.svg" alt=""></section>`
-  } else {
-    html += `<div class="row summary"><div><b>${app.state.attempts} of ${app.state.profile.daily} attempts today</b><p class="small">${searched ? 'Checked ' + stamp(app.state.refreshed) : 'Saved links only'} · ${esc(app.state.profile.workMode === 'Any' ? 'All workplaces' : app.state.profile.workMode)}</p></div><div class="actions">${btn('demo', 'Practice run', 'play', 'link')}${searched ? btn('boards', 'Board coverage', 'down') : ''}</div></div>`
-    if (setup)
-      html += `<div class="row notice"><div>To enable auto-apply, add ${esc(app.state.missing.join(', '))}.</div>${btn('profile', 'Set up profile', 'user')}</div>`
-    if (app.state.stats.some((s) => s.error))
-      html +=
-        '<div class="notice row">Some boards did not respond.' + btn('boards', 'View details') + '</div>'
+    <article><span>03</span><div><h3>Work with your agent</h3><p>Search and shortlist from Codex or Claude Code. You control sending here.</p></div>${btn('agent', 'Get setup prompt', 'terminal')}</article></section>` +
+    footer()
+  )
+}
+function automation() {
+  const { state } = app
+  const on = state.armed === state.id
+  const { daily } = state.profile
+  return `<section class="card auto ${on ? 'on' : ''}"><div class="row"><h3>Auto-apply</h3><span class="switch">${on ? 'On' : 'Off'}</span></div>
+    <p>${on ? 'Sending approved jobs and clear matches, up to your daily limit.' : 'Nothing is sent while this is off.'}</p>
+    <div class="seeds" aria-hidden="true">${Array.from({ length: daily }, (_, i) => `<i class="${i < state.attempts ? 'used' : ''}"></i>`).join('')}</div>
+    <small>${state.attempts} of ${daily} applications used today</small>
+    ${on ? `<div class="actions">${btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', state.missing.length ? '' : 'primary')}</section>`
+}
+function toolbar() {
+  const names = {
+    all: 'All',
+    attention: 'Needs you',
+    review: 'To review',
+    ready: 'Ready',
+    complete: demo() ? 'Simulated' : 'Sent',
+    saved: 'Saved',
+    blocked: 'On hold',
+    skipped: 'Skipped',
   }
-  if (app.state.jobs.length || searched || demo()) {
-    const groups = {
-      all: 'All roles',
-      saved: 'Saved',
-      attention: 'Needs you',
-      review: 'To review',
-      ready: 'Ready',
-      complete: demo() ? 'Simulated' : 'Applied',
-      blocked: 'On hold',
-      skipped: 'Skipped',
-    }
-    html += `<div class="toolbar"><div class="tabs">${Object.entries(groups)
-      .map(([k, v]) =>
-        btn(
-          'filter',
-          v + ' ' + app.state.jobs.filter((j) => inGroup(j, k)).length,
-          '',
-          k === app.filter ? 'active' : '',
-          k,
-        ),
-      )
-      .join('')}</div>
+  return `<div class="toolbar"><div class="tabs">${Object.entries(names)
+    .map(([k, v]) =>
+      btn(
+        'filter',
+        v + ' ' + app.state.jobs.filter((j) => inGroup(j, k)).length,
+        '',
+        k === app.filter ? 'active' : '',
+        k,
+      ),
+    )
+    .join('')}</div>
     <input type="search" id="query" aria-label="Filter jobs" placeholder="Filter by title, company or city" value="${esc(app.term)}"></div><div id="results"></div>`
-  }
-  page.innerHTML =
-    html +
-    `<footer><span>${icon('lock')} Profiles saved on this device</span>${btn('agent', 'Connect an agent', 'terminal', 'link')}</footer>`
-  if ($('#results')) results()
 }
 export function results() {
   const visible = app.state.jobs.filter(

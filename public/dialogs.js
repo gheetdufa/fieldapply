@@ -45,7 +45,7 @@ export function profiles() {
 }
 export function enable() {
   dialog(
-    'Enable automatic applications',
+    'Turn on auto-apply',
     '<div class="notice"><b>Real applications will be sent</b><p>FieldApply will search now and hourly while the server runs. It processes the queue every five minutes, even when this tab is closed.</p></div>' +
       '<div class="well"><h3>' +
       esc(app.state.profile.first + ' ' + app.state.profile.last) +
