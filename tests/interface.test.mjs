@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { missing, newProfile } from '../lib/domain.mjs'
-import { employer, place, tile } from '../public/employers.js'
+import { board } from '../lib/boards.mjs'
+import { missing, newProfile, presets } from '../lib/domain.mjs'
+import { employer, place, readBoard, tile } from '../public/employers.js'
 import { nextStep, setupSteps } from '../public/next.js'
 import { address, parse } from '../public/route.js'
 import { groups, inGroup, meaning, statuses } from '../public/status.js'
@@ -90,4 +91,27 @@ test('Interface addresses round trip and fall back to the job list', () => {
       assert.deepEqual(parse(address({ id, tab, first: 'first' })), { tab, id: id === 'first' ? '' : id })
   assert.deepEqual(parse(''), { tab: 'inbox', id: '' })
   assert.deepEqual(parse('#/nonsense?x=1'), { tab: 'inbox', id: '' })
+})
+test('Interface turns pasted board links into addresses the server accepts', () => {
+  for (const [typed, saved] of [
+    ['https://boards.greenhouse.io/figma/jobs/123?gh_src=x', 'greenhouse:figma'],
+    ['jobs.lever.co/palantir', 'lever:palantir'],
+    ['https://jobs.ashbyhq.com/ramp', 'ashby:ramp'],
+    ['https://channable.recruitee.com/', 'recruitee:channable'],
+    ['Greenhouse:stripe', 'greenhouse:stripe'],
+  ]) {
+    assert.equal(readBoard(typed), saved)
+    assert.doesNotThrow(() => board(readBoard(typed)))
+  }
+  for (const bad of [
+    '',
+    'figma',
+    'https://example.com/jobs',
+    'boards.greenhouse.io',
+    'https://greenhouse.io.evil.test/x',
+    'constructor:x',
+  ])
+    assert.throws(() => readBoard(bad), /supported job board/)
+  for (const preset of Object.values(presets))
+    for (const line of preset.boards.split('\n').filter(Boolean)) assert.equal(readBoard(line), line)
 })

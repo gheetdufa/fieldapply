@@ -96,8 +96,8 @@ export function profile() {
       p.allowExact,
     ) +
     '</div></div>' +
-    '<div class="panel form-section"><h2>Employer boards</h2><p>One employer per line. Use a Greenhouse, Lever, Ashby, Recruitee or SmartRecruiters board URL or platform:employer. SmartRecruiters and sign-in portals are manual. Use Add job for individual links.</p><div class="grid">' +
-    area('boards', 'Boards to check', 7) +
+    '<div class="panel form-section"><h2>Employer boards</h2><p>FieldApply reads boards on Greenhouse, Lever, Ashby, Recruitee and SmartRecruiters. You finish SmartRecruiters applications on their site. For any other site, add the job’s own link from the Jobs page.</p><div class="grid">' +
+    `<div class="span">${tokenField({ name: 'boards', title: 'Employers', kind: 'boards', value: p.boards, hint: 'Paste the link to a company’s job board. Up to 30.', placeholder: 'boards.greenhouse.io/company' })}</div>` +
     '<label>Daily submission limit<input name="daily" type="number" min="1" max="20" required value="' +
     p.daily +
     '"></label></div></div>' +

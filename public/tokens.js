@@ -1,3 +1,4 @@
+import { employer, readBoard } from './employers.js'
 import { esc } from './html.js'
 import { icon } from './icons.js'
 
@@ -13,9 +14,23 @@ export const split = (text) => [
 ]
 const readers = {
   text: (value) => split(value),
+  boards: (value) =>
+    value
+      .split(/[\s,;]+/)
+      .filter(Boolean)
+      .map(readBoard),
+}
+// A saved profile can still hold full board links.
+const shortened = (value) => {
+  try {
+    return readBoard(value)
+  } catch {
+    return value
+  }
 }
 const labels = {
   text: (value) => (value === '*' ? 'Any title' : value),
+  boards: (value) => employer(shortened(value)).name,
 }
 const parts = (field) => {
   const box = field.closest('[data-tokens]')

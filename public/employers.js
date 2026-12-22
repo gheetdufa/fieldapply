@@ -45,3 +45,33 @@ export function tile(company) {
   for (const c of text) n = (n * 31 + c.codePointAt(0)) % 997
   return { letter: (text.match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase(), tone: n % 6 }
 }
+const hosts = {
+  'job-boards.greenhouse.io': 'greenhouse',
+  'boards.greenhouse.io': 'greenhouse',
+  'jobs.lever.co': 'lever',
+  'jobs.ashbyhq.com': 'ashby',
+  'jobs.smartrecruiters.com': 'smartrecruiters',
+  'careers.smartrecruiters.com': 'smartrecruiters',
+}
+// Accepts what people copy from the address bar, or the short platform:employer form.
+// The server checks the result again when the profile is saved.
+export function readBoard(text) {
+  const value = String(text).trim()
+  const short = value.match(/^([a-z]+):([\w-]{1,180})$/i)
+  if (short && Object.hasOwn(platforms, short[1].toLowerCase()))
+    return short[1].toLowerCase() + ':' + short[2]
+  let url
+  try {
+    url = new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value)
+  } catch {
+    url = null
+  }
+  const tenant = url?.hostname.match(/^([a-z0-9-]{1,63})\.recruitee\.com$/)
+  if (tenant) return 'recruitee:' + tenant[1]
+  const kind = Object.hasOwn(hosts, url?.hostname ?? '') && hosts[url.hostname]
+  const slug = url?.pathname.split('/')[1]
+  if (kind && /^[\w-]{1,180}$/.test(slug)) return kind + ':' + slug
+  throw Error(
+    'That link isn’t from a supported job board. Look for greenhouse.io, lever.co, ashbyhq.com, recruitee.com or smartrecruiters.com in the address.',
+  )
+}
