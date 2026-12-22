@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { request } from 'node:http'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -30,8 +31,8 @@ function setup(t, signupLimit = 5) {
   })
   return { db, dir, advance: (ms) => (time += ms) }
 }
-async function startBroker(t, db, identityProvider) {
-  const server = service(db, { signup: signupSettings(env), identityProvider })
+async function startBroker(t, db, identityProvider, settings = env) {
+  const server = service(db, { signup: signupSettings(settings), identityProvider })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   t.after(() => server.close())
   return 'http://127.0.0.1:' + server.address().port
@@ -75,6 +76,41 @@ test('signup cannot reset spending, bypass revocation, recycle codes or exceed d
   assert.throws(() => redeem(later.code))
   advance(86400001)
   assert.throws(() => db.signup({ ...member, sub: '103' }), /budget/)
+})
+test('Railway signup links move to the configured origin without forwarding submissions or codes', async (t) => {
+  const { db } = setup(t)
+  const alias = 'old-service.up.railway.app'
+  const local = await startBroker(t, db)
+  const visit = (url, host, path, method = 'GET') =>
+    new Promise((resolve, reject) => {
+      const headers = { host, 'x-forwarded-host': 'untrusted.example' }
+      if (method === 'POST') {
+        headers.origin = 'https://' + alias
+        headers['content-type'] = 'application/x-www-form-urlencoded'
+      }
+      request(url + path, { method, headers }, (response) => {
+        response.resume()
+        resolve(response)
+      })
+        .on('error', reject)
+        .end()
+    })
+  for (const path of ['/', '/signup']) {
+    const redirect = await visit(local, alias, path)
+    assert.equal(redirect.statusCode, 302)
+    assert.equal(redirect.headers.location, origin + '/signup')
+    assert.equal(redirect.headers['referrer-policy'], 'no-referrer')
+    assert.equal(redirect.headers['cache-control'], 'no-store')
+    assert.equal((await visit(local, 'sponsor.example', path)).statusCode, 200)
+  }
+  assert.equal((await visit(local, alias, '/signup', 'POST')).statusCode, 403)
+  assert.equal((await visit(local, alias, '/auth/google?code=demo&state=demo')).statusCode, 403)
+  assert.equal((await visit(local, alias, '/healthz')).statusCode, 200)
+  const original = await startBroker(t, db, undefined, {
+    ...env,
+    FIELDAPPLY_PUBLIC_ORIGIN: 'https://' + alias,
+  })
+  assert.equal((await visit(original, alias, '/signup')).statusCode, 200)
 })
 test('both signup forms send the exact browser Origin and reach the Google redirect', async (t) => {
   const { db } = setup(t)

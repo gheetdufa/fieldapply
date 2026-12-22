@@ -74,6 +74,17 @@ export function signupHandler(db, config, send = fetch) {
     if (++count > 300) return fail(res, 429, 'Please try again in a minute.')
     try {
       if (req.method === 'GET' && (req.url === '/' || req.url === '/signup')) {
+        // Old Railway bookmarks must load the form on the origin that can submit it.
+        // The redirect destination comes only from trusted configuration.
+        const host = req.headers.host?.toLowerCase().replace(/:443$/, '')
+        if (host?.endsWith('.up.railway.app') && host !== new URL(origin).hostname) {
+          res.writeHead(302, {
+            Location: origin + '/signup',
+            'Cache-Control': 'no-store',
+            'Referrer-Policy': 'no-referrer',
+          })
+          return res.end()
+        }
         return html(
           res,
           200,
