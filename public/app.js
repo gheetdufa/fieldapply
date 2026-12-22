@@ -170,6 +170,7 @@ document.addEventListener('click', async (e) => {
       draw()
       return
     case 'section':
+      modal.close()
       app.tab = 'profile'
       draw()
       return jump(key)

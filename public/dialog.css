@@ -306,3 +306,19 @@ dialog.sheet > .pad {
     margin-bottom: 10px;
   }
 }
+.plain {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--dim);
+  list-style: disc;
+}
+.todo-list {
+  display: grid;
+  gap: 8px;
+}
+.todo-list button {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}

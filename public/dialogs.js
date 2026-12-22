@@ -3,7 +3,7 @@ import { btn, esc } from './html.js'
 import { icon } from './icons.js'
 import { promptText } from './prompt.js'
 import { dialog } from './shell.js'
-import { nextStep } from './next.js'
+import { nextStep, plural, setupSteps } from './next.js'
 import { app, demo } from './store.js'
 
 export function agentSetup() {
@@ -45,24 +45,37 @@ export function profiles() {
   )
 }
 export function enable() {
+  const { state } = app
+  const { profile } = state
+  const steps = setupSteps(state).filter((step) => !step.done)
+  if (steps.length)
+    return dialog(
+      'Almost ready',
+      `<p>Auto-apply needs these before it can send anything for you.</p><div class="todo-list">${steps
+        .map((step) => btn('section', step.label, 'right', '', step.section))
+        .join('')}</div>`,
+    )
+  const facts = [
+    ['Applying as', `${profile.first} ${profile.last}`],
+    ['Résumé', state.resume],
+    ['Looking for', profile.titles === '*' ? 'Any title' : profile.titles],
+    [
+      'Where',
+      `${profile.locations || 'Any location'}, ${profile.workMode === 'Any' ? 'any workplace' : profile.workMode.toLowerCase()}`,
+    ],
+    ['Daily limit', plural(profile.daily, 'application')],
+  ]
   dialog(
     'Turn on auto-apply',
-    '<div class="notice"><b>Real applications will be sent</b><p>FieldApply will search now and hourly while the server runs. It processes the queue every five minutes, even when this tab is closed.</p></div>' +
-      '<div class="well"><h3>' +
-      esc(app.state.profile.first + ' ' + app.state.profile.last) +
-      '</h3><p>' +
-      esc(app.state.resume) +
-      ' · Up to ' +
-      app.state.profile.daily +
-      ' attempts per day</p><p>' +
-      esc(app.state.profile.titles) +
-      '</p><p>' +
-      esc(app.state.profile.locations || 'All locations') +
-      ' · ' +
-      esc(app.state.profile.workMode) +
-      '</p></div>' +
-      '<p>Approved roles and matches that pass your filters may go out without any further review. Forms may receive your PDF before the final click. Use only employers where automated applications are permitted.</p>' +
-      '<form id="enable" class="stack"><label>Type APPLY to authorize this session<input required autocomplete="off" pattern="APPLY" name="confirm"></label><button class="primary">Enable & run</button></form>',
+    `<div class="meaning handoff">${icon('info')}<div><p><b>This sends real applications.</b></p><p>Jobs you approved go out first. Matches that pass every check and ask nothing new can also go out without another look from you.</p></div></div>
+    <div class="sent"><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+    <ul class="plain"><li>It searches now, then every hour, and works through the queue every five minutes. Closing this tab doesn’t stop it.</li><li>Some forms receive your PDF before the final click. A click already made can’t be undone.</li><li>Only use it with employers that allow automated applications.</li></ul>
+    <form id="enable" class="stack"><label>Type APPLY to confirm<input required autocomplete="off" autocapitalize="characters" pattern="APPLY" name="confirm" placeholder="APPLY"></label></form>`,
+    {
+      foot:
+        btn('close', 'Not now') +
+        '<button class="primary" type="submit" form="enable">Turn on and send</button>',
+    },
   )
 }
 export function boards() {
