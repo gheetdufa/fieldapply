@@ -1,0 +1,163 @@
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 20;
+  padding: 10px 16px;
+  color: var(--on-brand);
+  background: var(--brand);
+  border-radius: 0 0 var(--radius-small) var(--radius-small);
+}
+.skip:focus {
+  top: 0;
+}
+#side {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.mast,
+main {
+  width: min(1180px, 100% - 48px);
+  margin-inline: auto;
+}
+.mast {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  height: 64px;
+}
+.mast button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--dim);
+}
+.mast button:hover {
+  color: var(--ink);
+  background: var(--sunken);
+}
+.mast button.brand {
+  gap: 10px;
+  padding: 4px 6px;
+  margin-left: -6px;
+  font: 700 23px/1 var(--display);
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.mast button.brand:hover {
+  background: transparent;
+}
+.brand img {
+  width: 32px;
+  height: 32px;
+}
+nav {
+  display: flex;
+  gap: 4px;
+  height: 100%;
+}
+nav button {
+  position: relative;
+  height: 100%;
+  border-radius: 0;
+  padding-inline: 12px;
+}
+.mast nav button:hover {
+  background: transparent;
+}
+nav button.active,
+nav button.active:hover {
+  color: var(--ink);
+}
+nav button.active::after {
+  position: absolute;
+  content: '';
+  height: 3px;
+  inset: auto 12px -1px;
+  background: var(--brand);
+  border-radius: 3px 3px 0 0;
+}
+nav .count {
+  min-width: 20px;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1c1500;
+  background: var(--sun);
+  border-radius: 99px;
+}
+.utility {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.utility button {
+  padding-inline: 10px;
+}
+.mast .utility .profile {
+  max-width: 210px;
+  margin-left: 8px;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.profile span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+main {
+  padding: 34px 0 40px;
+}
+@media (max-width: 960px) {
+  .mast {
+    gap: 14px;
+  }
+  .utility button:not(.profile) {
+    width: 40px;
+    padding: 0;
+  }
+  .utility button:not(.profile) span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .mast,
+  main {
+    width: calc(100% - 32px);
+  }
+  .mast {
+    flex-wrap: wrap;
+    gap: 0;
+    height: auto;
+    padding-top: 8px;
+  }
+  .mast button.brand {
+    font-size: 21px;
+    gap: 8px;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .mast .utility .profile {
+    width: 40px;
+    margin-left: 2px;
+    padding: 0;
+  }
+  .profile span,
+  .profile svg:last-child {
+    display: none;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 44px;
+    margin-inline: -12px;
+  }
+  main {
+    padding-top: 22px;
+  }
+}

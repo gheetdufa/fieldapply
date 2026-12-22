@@ -46,5 +46,26 @@ export function status() {
       ? '<div class="note">' + esc(app.state.progress || 'Working…') + '</div>'
       : '')
 }
+// Icon buttons keep their name in a span so small screens can show the icon alone.
+const tool = (act, label, k) =>
+  `<button type="button" data-act="${act}" aria-label="${label}" title="${label}">${icon(k)}<span>${label}</span></button>`
+const tabs = [
+  ['inbox', 'Jobs'],
+  ['profile', 'Profile & search'],
+  ['history', 'History'],
+]
+export function masthead() {
+  $('#side').innerHTML = `<div class="mast">
+    <button type="button" class="brand" data-act="inbox" aria-label="FieldApply home"><img src="/mark.svg" alt=""><span>FieldApply</span></button>
+    <nav aria-label="Main">${tabs
+      .map(
+        ([k, label]) =>
+          `<button type="button" data-act="${k}" ${app.tab === k ? 'class="active" aria-current="page"' : ''}>${esc(label)}</button>`,
+      )
+      .join('')}</nav>
+    <div class="utility">${tool('agent', 'Agent setup', 'terminal')}${demo() ? '' : tool('credits', 'Credits', 'ticket')}
+    <button type="button" class="profile" aria-label="Choose profile" data-act="profiles">${icon('user')}<span>${esc(app.state.label)}</span>${icon('down')}</button></div>
+  </div>`
+}
 export const heading = (title, actions = '') =>
   `<header class="heading"><div><div class="eyebrow">${esc(demo() ? 'Practice · No real applications' : app.state.presets[app.state.profile.field].name)} · ${app.state.armed === app.id ? 'Auto-apply on' : 'Auto-apply off'}</div><h1>${esc(title)}</h1></div><div class="actions">${actions}</div></header>`

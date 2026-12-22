@@ -1,82 +1,9 @@
-#side {
-  border-bottom: 1px solid var(--line);
-}
-.mast,
-main {
-  width: min(1120px, 91%);
-  margin: auto;
-}
-.mast,
-.utility,
-nav,
-.actions,
-.row,
 .heading,
 footer,
 footer span {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.mast {
-  height: 80px;
-  gap: 44px;
-}
-.mast button {
-  color: var(--dim);
-  font-weight: 500;
-  border: 0;
-}
-button.brand {
-  font: bold 29px/1 var(--display);
-  letter-spacing: -1.45px;
-  padding: 0;
-  color: var(--ink);
-}
-.brand img {
-  width: 37px;
-}
-button.brand:hover {
-  background: none;
-}
-nav {
-  gap: 26px;
-  height: 100%;
-}
-nav button {
-  height: 100%;
-  padding: 0 1px;
-  border-radius: 0;
-  position: relative;
-}
-nav button.active,
-nav button:hover {
-  background: transparent;
-  color: var(--brand);
-}
-nav button.active:after {
-  position: absolute;
-  content: '';
-  height: 3px;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  background: var(--brand);
-}
-.utility {
-  margin-left: auto;
-}
-.utility button.profile {
-  border: 1px solid var(--line);
-  color: var(--ink);
-  padding: 8px 11px;
-  margin-left: 6px;
-}
-.profile span {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  max-width: 130px;
 }
 .actions,
 .row,
@@ -88,9 +15,6 @@ footer {
 .row,
 footer {
   justify-content: space-between;
-}
-main {
-  padding: 45px 0 30px;
 }
 .heading {
   align-items: end;
@@ -442,17 +366,6 @@ details p,
   z-index: 6;
 }
 @media (max-width: 1000px) {
-  .mast {
-    flex-wrap: wrap;
-    gap: 8px;
-    height: auto;
-    padding-top: 16px;
-  }
-  nav {
-    order: 3;
-    width: 100%;
-    height: 50px;
-  }
   .stamp {
     height: 172px;
     right: 2%;
@@ -470,44 +383,6 @@ details p,
   }
 }
 @media (max-width: 700px) {
-  main {
-    padding: 26px 0;
-  }
-  .mast,
-  main {
-    width: 92%;
-  }
-  button.brand {
-    font-size: 24px;
-    gap: 4px;
-  }
-  .brand img {
-    width: 28px;
-  }
-  .utility {
-    gap: 1px;
-  }
-  .utility .link {
-    font-size: 13px;
-    padding: 4px;
-  }
-  .utility .link svg,
-  .profile span,
-  .profile svg:last-child {
-    display: none;
-  }
-  .utility button.profile {
-    margin-left: 3px;
-    padding: 7px;
-    min-height: 33px;
-  }
-  nav {
-    gap: 22px;
-    height: 44px;
-  }
-  nav button {
-    font-size: 14px;
-  }
   h2,
   .hero h2 {
     font-size: 29px;
@@ -612,18 +487,6 @@ details p,
   }
 }
 @media (max-width: 370px) {
-  .utility .link {
-    font-size: 12px;
-  }
-  button.brand {
-    font-size: 21px;
-  }
-  .brand img {
-    width: 24px;
-  }
-  nav {
-    gap: 13px;
-  }
   .hero {
     padding: 17px;
   }

@@ -2,12 +2,11 @@ import { agentSetup, addJob, boards, enable, profiles } from './dialogs.js'
 import { credits, makeBrief } from './credits.js'
 import { detail } from './detail.js'
 import { history } from './history.js'
-import { $, btn, esc } from './html.js'
-import { icon } from './icons.js'
+import { $ } from './html.js'
 import { inbox, results } from './jobs.js'
 import { license, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
-import { alertUser, modal, status } from './shell.js'
+import { alertUser, masthead, modal, status } from './shell.js'
 import { action, app, demo, load, request } from './store.js'
 
 async function reload(render = true) {
@@ -15,18 +14,7 @@ async function reload(render = true) {
   if (render) draw()
 }
 function draw() {
-  $('#side').innerHTML = `<div class="mast">
-    <button class="brand" data-act="inbox"><img src="/mark.svg" alt=""><span>Field<i>Apply</i></span></button>
-    <nav aria-label="Workspace">${[
-      ['inbox', 'Applications'],
-      ['profile', 'Profile & search'],
-      ['history', 'History'],
-    ]
-      .map(([k, label]) => btn(k, label, '', app.tab === k ? 'active' : ''))
-      .join('')}</nav>
-    <div class="utility">${btn('agent', 'Agent setup', 'terminal', 'link')}${demo() ? btn('exit', 'Exit practice', 'right') : btn('credits', 'Credits', '', 'link')}
-    <button class="profile" aria-label="Choose profile" data-act="profiles">${icon('user')}<span>${esc(app.state.label)}</span>${icon('down')}</button></div>
-  </div>`
+  masthead()
   status()
   if (app.tab === 'profile' && !demo()) profile()
   else if (app.tab === 'history') history()
