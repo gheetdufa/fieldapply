@@ -12,6 +12,7 @@
   font-display: swap;
 }
 :root {
+  color-scheme: light dark;
   --bg: #f1f4fa;
   --surface: #ffffff;
   --sunken: #e9edf6;
@@ -44,4 +45,30 @@
   --display: 'Familjen Grotesk', 'Helvetica Neue', Arial, sans-serif;
   --text: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1122;
+    --surface: #151c32;
+    --sunken: #222b46;
+    --ink: #edf0fa;
+    --dim: #a3aec9;
+    --line: #28324f;
+    --line-strong: #46527a;
+
+    --brand: #3d5cf0;
+    --brand-hover: #5270ff;
+    --brand-soft: #232f63;
+    --link: #9db1ff;
+
+    --sun-soft: #40340c;
+    --sun-ink: #ffdc70;
+    --ok: #6fd6a6;
+    --ok-soft: #143a2c;
+    --bad: #ff9d8f;
+    --bad-soft: #48201b;
+
+    --shadow: none;
+    --shadow-high: 0 24px 60px -10px #000000b3;
+  }
 }

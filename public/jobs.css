@@ -420,3 +420,9 @@
 .empty button {
   margin-top: 16px;
 }
+@media (prefers-color-scheme: dark) {
+  .tile {
+    color: hsl(var(--h) 80% 84%);
+    background: hsl(var(--h) 34% 26%);
+  }
+}
