@@ -161,14 +161,50 @@ function openBrowser(url) {
     .on('error', () => {})
     .unref()
 }
+const words = {
+  new: 'new matches',
+  qualify: 'to check for fit',
+  questions: 'waiting for answers',
+  ready: 'ready to send',
+  submitting: 'sending',
+  submitted: 'submitted',
+  uncertain: 'to confirm',
+  manual: 'to apply for on their site',
+  external: 'applied by you',
+  blocked: 'on hold',
+  skipped: 'skipped',
+}
 export function format(result) {
+  if (Array.isArray(result)) return result.map((p) => p.label + '  ·  ' + p.id).join('\n')
   if (result.items) {
-    const rows = result.items.map((j) =>
-      [j.title, j.company, j.location, j.status, j.id, j.url].filter(Boolean).join('  ·  '),
-    )
+    const rows = result.items.map((j) => {
+      const about = [
+        j.company,
+        j.location,
+        words[j.status] ? j.status : '',
+        j.time?.slice(0, 16).replace('T', ' '),
+      ]
+      return [j.title, '  ' + about.filter(Boolean).join(' · '), '  ' + (j.url || j.id)].join('\n')
+    })
+    if (!rows.length) return 'Nothing to show yet.'
     rows.push('Showing ' + rows.length + ' of ' + result.total)
-    if (result.coverage?.some((s) => s.error)) rows.push('Some boards failed. Use --json for details.')
-    return rows.join('\n')
+    if (result.coverage?.some((s) => s.error))
+      rows.push('Some employers did not respond. Use --json for details.')
+    return rows.join('\n\n')
+  }
+  if (result.counts) {
+    const counts = Object.entries(result.counts).map(
+      ([k, n]) => `  ${String(n).padStart(4)}  ${words[k] || k}`,
+    )
+    return [
+      ...('live' in result
+        ? [
+            `Auto-apply is ${result.live ? 'ON' : 'off'}. ${result.attempts} of ${result.daily} applications used today.`,
+          ]
+        : []),
+      ...(counts.length ? counts : ['  No jobs yet. Try ./fieldapply refresh']),
+      ...(result.missing?.length ? ['Before you can apply, add ' + result.missing.join(', ') + '.'] : []),
+    ].join('\n')
   }
   return JSON.stringify(result, null, 2)
 }

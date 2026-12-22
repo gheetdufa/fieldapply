@@ -79,3 +79,13 @@ test('Interface doctor names the exact fix for each missing piece', () => {
   assert.match(bare, /\.\/fieldapply start/)
   assert.doesNotMatch(checkup({ ...ready, chromium: false }, true), /npm install/)
 })
+test('Interface terminal output is readable and keeps the ids that commands need', async () => {
+  const status = { live: false, attempts: 1, daily: 3, missing: ['a PDF résumé'], counts: { questions: 2 } }
+  assert.match(format(status), /Auto-apply is off\. 1 of 3/)
+  assert.match(format(status), /2 {2}waiting for answers/)
+  assert.match(format(status), /add a PDF résumé/)
+  const items = [{ id: 'greenhouse:a:1', title: 'Nurse', company: 'A', location: 'Remote', status: 'new' }]
+  assert.match(format({ total: 9, items }), /greenhouse:a:1[\s\S]*Showing 1 of 9/)
+  assert.equal(format({ total: 0, items: [] }), 'Nothing to show yet.')
+  assert.equal(format([{ id: 'x', label: 'Mine' }]), 'Mine  ·  x')
+})
