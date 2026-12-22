@@ -148,10 +148,6 @@ footer .link {
 .item small {
   margin-top: 5px;
 }
-.empty {
-  padding: 48px 10px;
-  text-align: center;
-}
 .form-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

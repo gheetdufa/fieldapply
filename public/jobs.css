@@ -406,3 +406,14 @@
   margin: -4px -8px -4px 0;
   padding-block: 4px;
 }
+
+.empty {
+  padding: 44px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+.empty button {
+  margin-top: 16px;
+}

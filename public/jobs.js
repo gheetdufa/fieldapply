@@ -150,6 +150,30 @@ const sections = [
   ['complete', 'Sent', ''],
   ['blocked', 'On hold', 'Ruled out by your profile or search'],
 ]
+const nothing = {
+  all: [
+    'No matches yet',
+    'Add more job titles, or remove a location to widen the search.',
+    'section',
+    'Edit your search',
+  ],
+  attention: ['Nothing needs you', 'Questions and handoffs from your applications show up here.'],
+  review: [
+    'Nothing left to review',
+    'New matches land here each time employers are checked.',
+    'refresh',
+    'Check for new jobs',
+  ],
+  ready: ['Nothing approved yet', 'Open a job, check its form and approve it to line it up here.'],
+  complete: ['Nothing sent yet', 'Submitted applications are kept here with their receipts.'],
+  saved: ['Nothing saved yet', 'Use the bookmark on any job to keep it here.'],
+}
+function empty() {
+  if (app.term.trim())
+    return `<div class="empty"><h3>No jobs match “${esc(app.term.trim())}”</h3><p>Search looks at titles, companies, cities and workplace.</p>${btn('clear', 'Clear search')}</div>`
+  const [title, text, act, label] = nothing[app.filter] || ['Nothing here', '']
+  return `<div class="empty"><h3>${title}</h3><p>${text}</p>${act && !demo() ? btn(act, label, '', '', 'search') : ''}</div>`
+}
 const rank = (j) => sections.findIndex(([key]) => inGroup(j, key))
 export function results() {
   const visible = app.state.jobs.filter(
@@ -167,7 +191,7 @@ export function results() {
   const list = (jobs) => '<div class="list">' + jobs.map(row).join('') + '</div>'
   $('#results').innerHTML =
     (!shown.length
-      ? '<div class="empty"><h3>No matching jobs</h3><p>Try a different filter or adjust your search.</p></div>'
+      ? empty()
       : app.filter === 'all'
         ? sections
             .map(([key, name, hint]) => [name, hint, shown.filter((j) => inGroup(j, key))])

@@ -122,6 +122,10 @@ document.addEventListener('click', async (e) => {
       app.filter = key
       app.limit = 40
       return inbox()
+    case 'clear':
+      app.term = ''
+      inbox()
+      return $('#query').focus()
     case 'more':
       app.limit += 40
       return inbox()
