@@ -2,6 +2,14 @@
 
 Keep the GitHub repo and hosting project private. Distribute the desktop ZIP. Only the account and credit service should be hosted. It never needs an applicant's local files. Deployment and API usage can cost money.
 
+## FieldApply production
+
+Use [fieldapply.com/signup](https://fieldapply.com/signup) for sign-in and `https://fieldapply.com` as the desktop sponsor URL. The Google web callback is `https://fieldapply.com/auth/google`. Turnstile must accept `fieldapply.com` and the server must verify that exact hostname and the `fieldapply_signup` action.
+
+When moving hosts, add the new domain in Railway on the existing service port. Copy both the apex CNAME and ownership TXT record from Railway to the DNS provider. Verify HTTPS on `/healthz` before switching `FIELDAPPLY_PUBLIC_ORIGIN`. Add the new Google callback and Turnstile hostname before the switch. Afterward, verify the sign-in page reaches Google and remove the old provider entries. Keep the Railway hostname attached for existing links and clients. Only visits to `/` and `/signup` on the previous Railway hostname redirect to the configured signup page. Never forward OAuth codes or form submissions across origins.
+
+Desktop credentials are scoped to the sponsor URL. When switching an existing device to the new URL, sign in with the same Google account and reconnect it to keep the balance. Reconnecting replaces the previous device credential.
+
 ## 1. Prepare an isolated host
 
 1. In [Railway](https://railway.com/new), create a service from the private FieldApply repository. Use the root Dockerfile and one replica. Skip an initial deployment if the UI offers that option. An initial start without persistent storage will intentionally stop. Attach one [persistent volume](https://docs.railway.com/volumes) at `/data` and enable backups. Keep a single production database for all users. Never reset it to resolve a signup issue.
