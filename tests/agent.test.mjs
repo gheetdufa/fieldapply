@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { start } from '../server.mjs'
-import { agentLaunch, call, endpoint } from '../bin/fieldapply.mjs'
+import { agentLaunch, call, checkup, endpoint, format } from '../bin/fieldapply.mjs'
 import { tools, validate } from '../lib/agent.mjs'
 
 test('CLI and MCP share the queue but cannot enable or approve applications', async (t) => {
@@ -62,4 +62,20 @@ test('CLI and MCP share the queue but cannot enable or approve applications', as
     assert.equal(replies[3].error.code, -32602)
     assert.equal(bin, name)
   }
+})
+test('Interface doctor names the exact fix for each missing piece', () => {
+  const ready = {
+    node: 'v24.1.0',
+    playwright: true,
+    chromium: true,
+    claude: true,
+    codex: false,
+    server: 'http://x',
+  }
+  assert.doesNotMatch(checkup(ready, true), /install|–/)
+  const bare = checkup({ ...ready, playwright: false, chromium: false, claude: false }, false)
+  assert.match(bare, /npm install --no-save playwright/)
+  assert.match(bare, /playwright install chromium/)
+  assert.match(bare, /\.\/fieldapply start/)
+  assert.doesNotMatch(checkup({ ...ready, chromium: false }, true), /npm install/)
 })

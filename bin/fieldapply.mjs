@@ -126,6 +126,29 @@ export function agentLaunch(name, port) {
   if (name === 'claude') return [name, ['--mcp-config', JSON.stringify(entry)]]
   throw Error('Choose codex, claude or config.')
 }
+export function checkup(result, running) {
+  const forms = result.playwright && result.chromium
+  const agents = ['claude', 'codex'].filter((name) => result[name])
+  const lines = [
+    [true, 'Node ' + result.node.replace('v', ''), ''],
+    [true, 'Search, saved jobs and history', ''],
+    [
+      forms,
+      'Form checks, practice runs and auto-apply',
+      (result.playwright ? '' : 'npm install --no-save playwright\n      ') +
+        './node_modules/.bin/playwright install chromium',
+    ],
+    [
+      agents.length > 0,
+      agents.length ? 'Agent available: ' + agents.join(', ') : 'AI agent (optional)',
+      'Install Claude Code or Codex to use one',
+    ],
+    [running, running ? 'App running at ' + result.server : 'App is not running', './fieldapply start'],
+  ]
+  return lines
+    .map(([ok, name, fix]) => (ok ? '  ✓ ' : '  – ') + name + (ok || !fix ? '' : '\n      ' + fix))
+    .join('\n')
+}
 function openBrowser(url) {
   const [bin, args] =
     process.platform === 'darwin'
@@ -138,7 +161,7 @@ function openBrowser(url) {
     .on('error', () => {})
     .unref()
 }
-function format(result) {
+export function format(result) {
   if (result.items) {
     const rows = result.items.map((j) =>
       [j.title, j.company, j.location, j.status, j.id, j.url].filter(Boolean).join('  ·  '),
@@ -198,7 +221,15 @@ async function main() {
       claude: installed('claude'),
       server: url,
     }
-    console.log(JSON.stringify(result, null, json ? 0 : 2))
+    if (json) {
+      console.log(JSON.stringify(result))
+      return
+    }
+    const running = await call(port, 'status', {}).then(
+      () => true,
+      () => false,
+    )
+    console.log(checkup(result, running))
     return
   }
   if (command === 'serve' || command === 'start') {
