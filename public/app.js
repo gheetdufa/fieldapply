@@ -10,7 +10,7 @@ import { promptText } from './prompt.js'
 import { parse, remember } from './route.js'
 import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
 import { inGroup } from './status.js'
-import { showTokens } from './tokens.js'
+import { addToken, showTokens } from './tokens.js'
 import { action, app, demo, load, request } from './store.js'
 
 async function reload(render = true) {
@@ -310,6 +310,11 @@ document.addEventListener('submit', async (e) => {
       return
     }
     if (form.id === 'setup') {
+      const stuck = [...form.querySelectorAll('[data-tokens] input')].find((input) => !addToken(input))
+      if (stuck) {
+        stuck.focus()
+        throw Error('Finish or clear the highlighted box, then save again.')
+      }
       const p = { ...app.state.profile }
       for (const k of Object.keys(p)) if (f[k] && typeof p[k] === 'string') p[k] = f[k].value
       p.daily = f.daily.value
