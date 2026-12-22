@@ -8,6 +8,7 @@ import { service } from '../broker/server.mjs'
 import { signupSettings } from '../broker/signup.mjs'
 import { ledger, dollar } from '../broker/ledger.mjs'
 import { newDevice } from '../lib/device.mjs'
+import { browser, closeBrowser } from '../lib/browser.mjs'
 
 const origin = 'https://sponsor.example'
 const env = {
@@ -28,6 +29,12 @@ function setup(t, signupLimit = 5) {
     rmSync(dir, { recursive: true, force: true })
   })
   return { db, dir, advance: (ms) => (time += ms) }
+}
+async function startBroker(t, db, identityProvider) {
+  const server = service(db, { signup: signupSettings(env), identityProvider })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  return 'http://127.0.0.1:' + server.address().port
 }
 test('public access must be explicitly configured with a protected origin and real widget keys', () => {
   assert.equal(signupSettings({}), null)
@@ -69,6 +76,75 @@ test('signup cannot reset spending, bypass revocation, recycle codes or exceed d
   advance(86400001)
   assert.throws(() => db.signup({ ...member, sub: '103' }), /budget/)
 })
+test('both signup forms send the exact browser Origin and reach the Google redirect', async (t) => {
+  const { db } = setup(t)
+  const checks = []
+  const local = await startBroker(t, db, async (url, { body }) => {
+    checks.push([url, body.get('response')])
+    return Response.json({ success: true, hostname: 'sponsor.example', action: 'fieldapply_signup' })
+  })
+  const page = await (await browser()).newPage({ serviceWorkers: 'block' })
+  t.after(closeBrowser)
+  let postedOrigin, redirect
+  await page.route('**/*', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.href === 'https://challenges.cloudflare.com/turnstile/v0/api.js')
+      return route.fulfill({
+        contentType: 'application/javascript',
+        body: `document.querySelector('form').insertAdjacentHTML('beforeend',
+          '<input type="hidden" name="cf-turnstile-response" value="test-token">')`,
+      })
+    if (url.origin !== origin) return route.abort()
+    // Forward the browser's actual headers to the local broker. Never follow Google redirects.
+    const response = await route.fetch({ url: local + url.pathname, maxRedirects: 0 })
+    if (request.method() === 'POST') {
+      postedOrigin = await request.headerValue('origin')
+      redirect = response
+      return route.fulfill({ status: 200, body: 'Redirect intercepted' })
+    }
+    return route.fulfill({ response })
+  })
+  for (const path of ['/', '/signup']) {
+    const form = await page.goto(origin + path)
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    assert.equal(postedOrigin, origin, path)
+    assert.equal(form.headers()['referrer-policy'], 'same-origin')
+    assert.equal(redirect.status(), 303)
+    assert.equal(new URL(redirect.headers().location).origin, 'https://accounts.google.com')
+    assert.equal(redirect.headers()['referrer-policy'], 'no-referrer')
+    assert.deepEqual(checks.splice(0), [
+      ['https://challenges.cloudflare.com/turnstile/v0/siteverify', 'test-token'],
+    ])
+  }
+  assert.equal(db.list().allocated, 0)
+})
+test('invalid signup origins and content types are rejected before Turnstile verification', async (t) => {
+  const { db } = setup(t)
+  let checks = 0
+  const local = await startBroker(t, db, async () => {
+    checks++
+    return Response.json({ success: false })
+  })
+  for (const headers of [
+    {},
+    { origin: 'null' },
+    { origin: 'http://sponsor.example' },
+    { origin: origin + ':8443' },
+    { origin: origin + '.example.net' },
+    { origin, 'content-type': 'text/plain' },
+  ]) {
+    const res = await fetch(local + '/signup', {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers },
+      body: 'cf-turnstile-response=test-token',
+    })
+    assert.equal(res.status, 403)
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer')
+  }
+  assert.equal(checks, 0)
+})
 test('OAuth uses verified Turnstile origin and action, session cookie, PKCE, one-time state and server-side Google identity', async (t) => {
   const { db, dir } = setup(t)
   let verified = false,
@@ -94,10 +170,7 @@ test('OAuth uses verified Turnstile origin and action, session cookie, PKCE, one
     assert.equal(opts.headers.Authorization, 'Bearer fake-google-token')
     return Response.json({ ...member, email_verified: verified })
   }
-  const server = service(db, { signup: signupSettings(env), identityProvider: provider })
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  t.after(() => server.close())
-  const url = 'http://127.0.0.1:' + server.address().port
+  const url = await startBroker(t, db, provider)
   const page = await (await fetch(url + '/signup')).text()
   assert.match(page, /Continue with Google/)
   assert.doesNotMatch(page, /fake-google-secret|fake-turnstile-secret/)
@@ -128,6 +201,7 @@ test('OAuth uses verified Turnstile origin and action, session cookie, PKCE, one
     const res = await finish()
     const html = await res.text()
     assert.equal(res.status, good ? 200 : 400)
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer')
     assert.doesNotMatch(html, /fake-google|fake-turnstile|someone@example|cloudflare.com/)
     if (good) {
       const activation = html.match(/invite_[a-f0-9]{64}/)[0]
