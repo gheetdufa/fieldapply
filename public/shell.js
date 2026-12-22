@@ -4,6 +4,12 @@ import { app, demo } from './store.js'
 
 export const page = $('#page'),
   modal = $('#dialog')
+// Clicking the dimmed page behind a dialog closes it. Dragging a text selection out does not.
+let pressed = null
+modal.addEventListener('pointerdown', (e) => (pressed = e.target))
+modal.addEventListener('click', (e) => {
+  if (e.target === modal && pressed === modal) modal.close()
+})
 let toastTimer
 export function alertUser(msg, error = false) {
   if (error && modal.open) {
@@ -19,15 +25,10 @@ export function alertUser(msg, error = false) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => (box.hidden = true), error ? 8000 : 3600)
 }
-export function dialog(title, html) {
-  modal.innerHTML =
-    '<div class="row"><h3>' +
-    esc(title) +
-    '</h3><button type="button" class="link" data-act="close" aria-label="Close">' +
-    icon('x') +
-    '</button></div><div class="pad stack"><div id="modalError" class="error" hidden></div>' +
-    html +
-    '</div>'
+export function dialog(title, html, { sheet = false, tools = '' } = {}) {
+  modal.className = sheet ? 'sheet' : ''
+  modal.innerHTML = `<header class="bar"><h2 id="dialogTitle">${esc(title)}</h2>${tools}<button type="button" data-act="close" aria-label="Close" title="Close">${icon('x')}</button></header>
+    <div class="pad stack"><div id="modalError" class="error" role="alert" hidden></div>${html}</div>`
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
 }

@@ -312,6 +312,9 @@
   }
 }
 
+#results {
+  margin-top: 20px;
+}
 .group + .group {
   margin-top: 26px;
 }

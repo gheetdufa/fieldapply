@@ -187,37 +187,6 @@ fieldset,
   background: var(--bg);
   border-top: 1px solid var(--ink);
 }
-dialog {
-  width: min(600px, 94%);
-  max-height: 89dvh;
-  max-width: 100%;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--ink);
-  background: var(--bg);
-  overscroll-behavior: contain;
-}
-dialog::backdrop {
-  background: #17223366;
-}
-body:has(dialog[open]) {
-  overflow: hidden;
-}
-dialog > .row {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
-}
-dialog > .row button {
-  color: var(--ink);
-}
-.pad {
-  padding: 24px;
-}
 details p,
 .brief {
   white-space: pre-line;
@@ -355,12 +324,6 @@ details p,
   .item .pill {
     justify-self: start;
     min-width: 0;
-  }
-  dialog > .row {
-    padding: 7px 16px;
-  }
-  .pad {
-    padding: 18px;
   }
   footer {
     gap: 3px;
