@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { missing, newProfile } from '../lib/domain.mjs'
 import { employer, place, tile } from '../public/employers.js'
 import { nextStep, setupSteps } from '../public/next.js'
+import { address, parse } from '../public/route.js'
 import { groups, inGroup, meaning, statuses } from '../public/status.js'
 import { ago, dayLabel, stamp } from '../public/time.js'
 
@@ -82,4 +83,11 @@ test('Interface setup steps recognize everything the server can report missing',
     assert.equal(open, 3, field)
   }
   assert.ok(setupSteps({ missing: [], profile: newProfile('clinical') }).every((s) => s.done))
+})
+test('Interface addresses round trip and fall back to the job list', () => {
+  for (const tab of ['inbox', 'profile', 'history'])
+    for (const id of ['first', 'demo', 'a b&c'])
+      assert.deepEqual(parse(address({ id, tab, first: 'first' })), { tab, id: id === 'first' ? '' : id })
+  assert.deepEqual(parse(''), { tab: 'inbox', id: '' })
+  assert.deepEqual(parse('#/nonsense?x=1'), { tab: 'inbox', id: '' })
 })

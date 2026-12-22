@@ -1,11 +1,12 @@
 import { agentSetup, addJob, boards, enable, profiles, reviewed } from './dialogs.js'
 import { credits, makeBrief } from './credits.js'
 import { detail } from './detail.js'
-import { history } from './history.js'
+import { activity } from './history.js'
 import { $ } from './html.js'
 import { inbox, results, visibleJobs } from './jobs.js'
 import { license, profile, setLicense } from './profile.js'
 import { promptText } from './prompt.js'
+import { parse, remember } from './route.js'
 import { alertUser, masthead, modal, status, takeUndo } from './shell.js'
 import { inGroup } from './status.js'
 import { action, app, demo, load, request } from './store.js'
@@ -15,10 +16,11 @@ async function reload(render = true) {
   if (render) draw()
 }
 function draw() {
+  remember()
   masthead()
   status()
   if (app.tab === 'profile' && !demo()) profile()
-  else if (app.tab === 'history') history()
+  else if (app.tab === 'history') activity()
   else inbox()
 }
 document.addEventListener('input', (e) => {
@@ -327,7 +329,19 @@ document.addEventListener('submit', async (e) => {
     }
   }, e.submitter)
 })
-await reload()
+window.addEventListener('popstate', async () => {
+  const { id, tab } = parse(location.hash)
+  modal.close()
+  app.tab = tab
+  if ((id || app.state.profiles[0].id) !== app.id) {
+    app.id = id
+    app.filter = 'all'
+    app.term = ''
+  }
+  await reload().catch(() => switchTo(''))
+})
+Object.assign(app, parse(location.hash))
+await reload().catch(() => switchTo(''))
 setInterval(async () => {
   if (
     !app.working &&

@@ -4,7 +4,7 @@ import { pill } from './status.js'
 import { app } from './store.js'
 import { stamp } from './time.js'
 
-export function history() {
+export function activity() {
   page.innerHTML =
     heading('History') +
     '<div class="panel">' +
