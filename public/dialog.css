@@ -261,3 +261,48 @@ dialog.sheet > .pad {
 .done .actions {
   margin-top: 20px;
 }
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--dim);
+}
+.flow li {
+  padding-top: 10px;
+  border-top: 3px solid var(--sun);
+}
+.flow b {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+}
+.pad details + details {
+  border-top: 0;
+}
+.pad h3 {
+  margin-top: 8px;
+}
+.terms {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px 16px;
+  font-size: 14px;
+}
+.terms dd {
+  color: var(--dim);
+}
+@media (max-width: 500px) {
+  .flow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .terms:not(.keys) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .terms:not(.keys) dd {
+    margin-bottom: 10px;
+  }
+}

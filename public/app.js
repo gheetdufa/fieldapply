@@ -1,6 +1,7 @@
 import { agentSetup, addJob, boards, enable, profiles, reviewed } from './dialogs.js'
 import { credits, makeBrief } from './credits.js'
 import { detail } from './detail.js'
+import { help } from './help.js'
 import { activity } from './history.js'
 import { $ } from './html.js'
 import { inbox, results, visibleJobs } from './jobs.js'
@@ -104,6 +105,8 @@ document.addEventListener('click', async (e) => {
     return
   }
   switch (act) {
+    case 'help':
+      return help()
     case 'agent':
       return agentSetup()
     case 'copy':

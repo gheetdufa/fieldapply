@@ -85,7 +85,7 @@ export function masthead() {
           `<button type="button" data-act="${k}" ${app.tab === k ? 'class="active" aria-current="page"' : ''}>${esc(label)}${k === 'inbox' && waiting ? ` <span class="count">${waiting}<span class="sr"> waiting for you</span></span>` : ''}</button>`,
       )
       .join('')}</nav>
-    <div class="utility">${tool('agent', 'Agent setup', 'terminal')}${demo() ? '' : tool('credits', 'Credits', 'ticket')}
+    <div class="utility">${tool('help', 'Help', 'help')}${tool('agent', 'Agent setup', 'terminal')}${demo() ? '' : tool('credits', 'Credits', 'ticket')}
     <button type="button" class="profile" aria-label="Choose profile" data-act="profiles">${icon('user')}<span>${esc(app.state.label)}</span>${icon('down')}</button></div>
   </div>`
 }
