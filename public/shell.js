@@ -37,10 +37,10 @@ export function takeUndo() {
   toast.hidden = true
   return fn
 }
-export function dialog(title, html, { sheet = false, tools = '' } = {}) {
+export function dialog(title, html, { sheet = false, tools = '', foot = '' } = {}) {
   modal.className = sheet ? 'sheet' : ''
   modal.innerHTML = `<header class="bar"><h2 id="dialogTitle">${esc(title)}</h2>${tools}<button type="button" data-act="close" aria-label="Close" title="Close">${icon('x')}</button></header>
-    <div class="pad stack"><div id="modalError" class="error" role="alert" hidden></div>${html}</div>`
+    <div class="pad stack"><div id="modalError" class="error" role="alert" hidden></div>${html}</div>${foot && `<footer class="foot">${foot}</footer>`}`
   if (!toast.hidden) modal.append(toast)
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0

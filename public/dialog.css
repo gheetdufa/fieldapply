@@ -208,3 +208,30 @@ dialog.sheet > .pad {
   background: var(--sunken);
   border-radius: var(--radius-small);
 }
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.foot .primary {
+  margin-left: auto;
+}
+.foot small {
+  flex-basis: 100%;
+}
+@media (max-width: 700px) {
+  .foot {
+    padding: 12px 18px;
+  }
+  .foot .primary {
+    flex: 1 1 100%;
+    order: -1;
+  }
+}

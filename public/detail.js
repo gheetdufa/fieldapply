@@ -100,25 +100,35 @@ export async function detail(jobId) {
           false,
           true,
         ) +
-        '<button class="primary" type="submit">' +
-        (live ? 'Approve & apply automatically' : 'Approve for the queue') +
-        '</button></form>'
-    } else if (!m.blocked) {
-      html +=
-        '<div class="note">Check the form first. This step sends no résumé or answers.</div>' +
-        btn('inspect', j.status === 'manual' ? 'Check again' : 'Check application form', 'search', 'primary')
+        '</form>'
     }
   }
-  html +=
-    '<div class="actions">' +
+  // One main action per status, always in the same place.
+  const canAnswer = !locked && j.review && !m.blocked
+  const offsite = !demo() && ['manual', 'uncertain'].includes(j.status)
+  const main = canAnswer
+    ? `<button class="primary" type="submit" form="answers">${live ? 'Approve & send now' : 'Approve for the queue'}</button>`
+    : !locked && !m.blocked
+      ? btn('inspect', j.status === 'manual' ? 'Check the form again' : 'Check the form', '', 'primary')
+      : j.status === 'skipped'
+        ? btn('restore', 'Restore', '', 'primary')
+        : ''
+  const hint = canAnswer
+    ? live
+      ? 'Auto-apply is on, so this is sent as soon as you approve it.'
+      : 'Nothing is sent until you turn on auto-apply.'
+    : main && !locked
+      ? 'Reads the questions only. Nothing is typed, uploaded or sent.'
+      : ''
+  const foot =
+    (hint && `<small>${hint}</small>`) +
     (!locked ? btn('skip', 'Skip job') : '') +
-    (j.status === 'skipped' ? btn('restore', 'Restore') : '') +
-    (!complete.includes(j.status) && !demo() && j.status !== 'submitting'
-      ? btn('external', 'I applied elsewhere', '', 'link')
+    (!demo() && !complete.includes(j.status) && !['submitting', 'skipped'].includes(j.status)
+      ? btn('external', offsite ? 'Mark as applied' : 'I applied elsewhere', '', offsite ? '' : 'link')
       : '') +
-    '</div>'
+    main
   // Show the posting straight away while deciding. Tuck it away once there are questions to answer.
   const reading = groups.review(item) && !j.review
   html += `<details class="description" ${reading ? 'open' : ''}><summary>Job description</summary><div class="posting">${prose(j.description)}</div></details>`
-  dialog('Job details', html, { sheet: true })
+  dialog('Job details', html, { sheet: true, foot })
 }
