@@ -282,19 +282,16 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
         available(0)
         const t = now()
         check(!one('SELECT 1 FROM usage WHERE id=? AND nonce=?', a.id, nonce), 'Request already used.')
-        check(balance(a).remaining >= hold, 'Insufficient credit. Request more.')
+        check(balance(a).remaining >= hold, 'You don’t have enough credit left. Ask for more in Credits.')
         const spent = one('SELECT coalesce(sum(cost),0) n FROM usage WHERE ts>?', t - day).n
-        check(spent + hold <= dailyCap, 'Sponsor daily ceiling reached. Try later.')
+        check(spent + hold <= dailyCap, 'The sponsor’s daily ceiling is reached. Try again later.')
         const failures = one(
           "SELECT count(*) n, sum(id=?) mine FROM usage WHERE ts>? AND (state='unknown' OR (state='held' AND ts<?))",
           a.id,
           t - 3600000,
           t - 90000,
         )
-        check(
-          failures.n < 10 && failures.mine < 3,
-          'Repeated provider failures. Try later or contact the owner.',
-        )
+        check(failures.n < 10 && failures.mine < 3, 'Repeated provider failures. Try again in an hour.')
         const counts = one(
           "SELECT count(*) n, sum(id=?) mine, sum(id=? AND ts>?) minute, sum(ts>?) burst, sum(state='held' AND ts>?) busy, sum(id=? AND state='held' AND ts>?) active FROM usage WHERE ts>?",
           a.id,
@@ -313,11 +310,11 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
             counts.burst < 40 &&
             counts.busy < 8 &&
             !counts.active,
-          'Usage limit reached or brief in progress. Try later.',
+          'Another checklist is in progress, or a limit was reached. Try again later.',
         )
         check(
           !one("SELECT 1 FROM usage WHERE id=? AND job=? AND ts>? AND state!='unused'", a.id, job, t - 60000),
-          'Wait a minute before repeating this job.',
+          'Wait a minute before trying this job again.',
         )
         run("INSERT INTO usage VALUES (?,?,?,?,?,'held')", a.id, nonce, job, t, hold)
         return { id: a.id, nonce }

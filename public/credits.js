@@ -77,14 +77,49 @@ function more(c) {
 export function redeemForm() {
   return '<form id="redeem" class="inline"><label>Connection code<input type="password" name="invite" autocomplete="off" placeholder="invite_…" maxlength="71" pattern="invite_[0-9a-f]{64}" required></label><button class="primary">Connect</button></form>'
 }
+
+// Checklists cost money, so keep each one until the page is reloaded. A job's panel is
+// redrawn whenever it is saved, checked or reopened.
+const made = new Map()
+const slot = (profile, jobId) => profile + ' ' + jobId
+// The finished checklist for a job in this profile, or its progress, or nothing.
+export const savedChecklist = (jobId) => made.get(slot(app.id, jobId)) || ''
 export async function makeBrief() {
-  const pane = $('#brief')
-  pane.textContent = 'Checking the public listing…'
+  const profile = app.id,
+    jobId = app.job.id,
+    key = slot(profile, jobId)
+  // The panel may show another job, or none, by the time the answer arrives.
+  const show = (html) => {
+    const pane = $('#brief')
+    if (!pane || app.id !== profile || app.job?.id !== jobId) return
+    const inside = pane.contains(document.activeElement)
+    pane.innerHTML = html
+    // The pressed button is gone, so keep a keyboard user in the same section.
+    if (inside) pane.closest('details').querySelector('summary').focus()
+  }
+  if (made.has(key)) return show(made.get(key))
+  made.set(key, '<p role="status">Making a checklist. This can take up to a minute.</p>')
+  show(made.get(key))
   try {
-    const result = await credit('brief', { jobId: app.job.id })
-    if (!result.text) throw Error('Open Credits to connect again.')
-    pane.innerHTML = `<h3>Job checklist</h3><p class="brief">${esc(result.text)}</p><small>${dollars(result.charge, 6)} used · ${dollars(result.remaining)} left. Verify against the full posting.</small>`
-  } catch (e) {
-    pane.textContent = e.message
+    const c = await credit('brief', { jobId })
+    if (c.text) {
+      made.set(
+        key,
+        `<h3>Job checklist</h3><p class="brief">${esc(c.text)}</p><small>${dollars(c.charge, 6)} used. Check it against the full posting.</small>`,
+      )
+      return show(made.get(key))
+    }
+    made.delete(key)
+    const why = c.clock
+      ? 'Your computer’s clock looks wrong, so the sponsor refused this.'
+      : c.expired
+        ? 'Your connection to the sponsor ended.'
+        : 'Connect credits first.'
+    show(`<p>${why}</p><div class="actions">${btn('credits', 'Open Credits', '', 'primary')}</div>`)
+  } catch (error) {
+    made.delete(key)
+    show(
+      `<p>${esc(error.message)}</p><div class="actions">${btn('brief', 'Try again', '', 'primary')}${btn('credits', 'Open Credits')}</div>`,
+    )
   }
 }

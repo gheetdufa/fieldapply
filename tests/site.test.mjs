@@ -399,3 +399,47 @@ test('Credits open at once and always offer something that can help', async (t) 
   await page.waitForTimeout(100)
   assert.equal(await dialog.evaluate((d) => d.open), false)
 })
+test('A finished checklist is kept for its own job and profile, and a failed one can be retried', async (t) => {
+  const { page, sponsor, dialog } = await screen(t)
+  t.after(closeBrowser)
+  // Stands in for the job panel, which other code redraws whenever the job changes.
+  const panel = (id) =>
+    page.evaluate(async (id) => {
+      const { app } = await import('/store.js')
+      const { dialog } = await import('/shell.js')
+      const { savedChecklist } = await import('/credits.js')
+      app.job = { id }
+      dialog(
+        'Job details',
+        `<details open><summary>AI checklist</summary><div id="brief">${savedChecklist(id) || '<button data-act="brief">Make</button>'}</div></details>`,
+      )
+    }, id)
+  const pane = dialog.locator('#brief')
+  await panel('one')
+  sponsor.answer = async () => ({ error: 'The checklist couldn’t be made.' })
+  await pane.getByRole('button').click()
+  await pane.getByRole('button', { name: 'Open Credits' }).waitFor()
+  let release
+  sponsor.answer = () => new Promise((resolve) => (release = resolve))
+  await pane.getByRole('button', { name: 'Try again' }).click()
+  await pane.getByText('Making a checklist').waitFor()
+  // Moving on while it is being made shows nothing on the other job and loses nothing.
+  await panel('two')
+  assert.equal(await pane.innerText(), 'Make')
+  const answered = page.waitForResponse('**/credits')
+  release({ ...connected, charge: 1350, text: 'Required <b>ZEBRA-7</b>' })
+  await answered
+  await page.waitForTimeout(100)
+  assert.equal(await pane.innerText(), 'Make')
+  await panel('one')
+  assert.match(await pane.innerText(), /Required <b>ZEBRA-7<\/b>\s+\$0\.001350 used/)
+  assert.deepEqual(sponsor.calls, ['brief', 'brief'])
+  await page.evaluate(async () => ((await import('/store.js')).app.id = 'another'))
+  await panel('one')
+  assert.equal(await pane.innerText(), 'Make')
+  await panel('two')
+  sponsor.answer = async () => ({ ...connected, connected: false })
+  await pane.getByRole('button').click()
+  await pane.getByText('Connect credits first.').waitFor()
+  assert.deepEqual(await pane.getByRole('button').allInnerTexts(), ['Open Credits'])
+})
