@@ -2,8 +2,9 @@
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 import { spawn } from 'node:child_process'
+import { dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { tools, validate } from '../lib/agent.mjs'
+import { installSteps, tools, validate } from '../lib/agent.mjs'
 import { clean } from '../lib/domain.mjs'
 import { statuses, meaning } from '../public/status.js'
 
@@ -154,8 +155,9 @@ export function checkup(result, running) {
     [
       forms,
       'Form checks, practice runs and auto-apply',
-      (result.playwright ? '' : 'npm install --no-save playwright\n      ') +
-        './node_modules/.bin/playwright install chromium',
+      [...(process.cwd() === result.folder ? [] : [`cd "${result.folder}"`]), ...result.install].join(
+        '\n      ',
+      ),
     ],
     [
       agents.length > 0,
@@ -300,9 +302,12 @@ async function main() {
           return false
         }
       })
+    const forms = availability()
     const result = {
       node: process.version,
-      ...availability(),
+      ...forms,
+      install: Object.values(forms).every(Boolean) ? [] : installSteps(),
+      folder: dirname(dirname(fileURLToPath(import.meta.url))),
       codex: installed('codex'),
       claude: installed('claude'),
       server: url,

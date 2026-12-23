@@ -71,14 +71,20 @@ test('Interface doctor names the exact fix for each missing piece', () => {
     chromium: true,
     claude: true,
     codex: false,
+    install: [],
+    folder: process.cwd(),
     server: 'http://x',
   }
   assert.doesNotMatch(checkup(ready, true), /install|–/)
-  const bare = checkup({ ...ready, playwright: false, chromium: false, claude: false }, false)
-  assert.match(bare, /npm install --no-save playwright/)
-  assert.match(bare, /playwright install chromium/)
+  const install = ['npm install --no-save playwright', './node_modules/.bin/playwright install chromium']
+  const bare = checkup({ ...ready, playwright: false, chromium: false, claude: false, install }, false)
+  assert.match(
+    bare,
+    /auto-apply\n {6}npm install --no-save playwright\n {6}\.\/node_modules\S+ install chromium/,
+  )
   assert.match(bare, /\.\/fieldapply start/)
-  assert.doesNotMatch(checkup({ ...ready, chromium: false }, true), /npm install/)
+  const away = checkup({ ...ready, chromium: false, install: install.slice(1), folder: '/My Jobs' }, true)
+  assert.match(away, /auto-apply\n {6}cd "\/My Jobs"\n {6}\.\/node_modules/)
 })
 test('Interface terminal output is readable and keeps the ids that commands need', async () => {
   const status = { live: false, attempts: 1, daily: 3, missing: ['a PDF résumé'], counts: { questions: 2 } }

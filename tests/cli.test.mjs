@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:http'
@@ -160,4 +160,32 @@ test('CLI and agents see the state the app shows, with the reason a check stoppe
     profile: { ...asks.engine.view().profile, titles: 'Nurse' },
   })
   assert.equal((await invoke(asks.engine, 'show', { job: asks.job })).status, 'blocked')
+})
+
+test('CLI names the missing install and leaves jobs alone', async (t) => {
+  // A browser folder with nothing in it, set before any Playwright code loads.
+  const script = `
+    import { start } from './server.mjs'
+    const app = await start({ port: 0, dir: process.argv[1], offline: true })
+    console.log(new URL(app.url).port)`
+  const env = { ...process.env, PLAYWRIGHT_BROWSERS_PATH: folder(t) }
+  const child = spawn(process.execPath, ['--input-type=module', '-e', script, folder(t)], { env })
+  t.after(() => child.kill())
+  const port = await new Promise((resolve) => child.stdout.once('data', (s) => resolve(String(s).trim())))
+  for (const args of [['practice'], ['inspect', 'sample:license', '--demo']]) {
+    const r = await cli(port, args)
+    assert.equal(r.code, 1)
+    assert.match(
+      r.err,
+      /Chromium browser isn’t installed\. No job was changed\..*playwright install chromium/,
+    )
+  }
+  const jobs = JSON.parse((await cli(port, ['jobs', '--demo', '--json'])).out).items
+  assert.ok(jobs.length && jobs.every((j) => j.status === 'new'))
+  const doctor = JSON.parse((await cli(port, ['doctor', '--json'], { env })).out)
+  assert.equal(doctor.chromium, false)
+  // Each step runs a file that exists, or one the step before it installs.
+  const [first] = doctor.install
+  assert.ok(first.startsWith('npm install') || existsSync(join(doctor.folder, first.split(' ')[0])))
+  assert.match(doctor.install.at(-1), /playwright install chromium$/)
 })
