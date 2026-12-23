@@ -173,3 +173,35 @@ test('Rules: locations keep a typed city and state in one chip', async (t) => {
   await page.waitForSelector('.hero')
   assert.equal(app.engine.view().profile.locations, 'Springfield, MA; Austin, TX')
 })
+test('Rules: the box above the list finds jobs by any words on the row', async (t) => {
+  const { app, page } = await editor(t)
+  const { id } = app.engine.view()
+  const job = (i, title, company, location) => ({ id: 'x' + i, title, company, location, status: 'new' })
+  await page.route('**/state?*', async (route) => {
+    const response = await route.fetch()
+    const jobs = [
+      job(1, 'Registered Nurse', 'Acme', 'Boston, MA'),
+      job(2, 'Café Manager', 'O’Brien Foods', 'Montréal, QC'),
+      { ...job(3, 'Accountant', 'Foxglove', 'Austin, TX'), kind: 'smartrecruiters', mode: 'Hybrid' },
+    ]
+    await route.fulfill({ response, json: { ...(await response.json()), fresh: false, jobs } })
+  })
+  await page.goto('about:blank')
+  await page.goto(app.url + '/#/jobs?profile=' + id)
+  for (const [typed, count] of [
+    ['', 3],
+    ['nurse boston', 1],
+    ['boston,  nurse', 1],
+    ['Boston, MA', 1],
+    ['acme nurse', 1],
+    ['cafe', 1],
+    ['montreal', 1],
+    ["o'brien", 1],
+    ['hybrid', 1],
+    ['recruiter', 0],
+    ['nurse austin', 0],
+  ]) {
+    await page.locator('#query').fill(typed)
+    assert.equal(await page.locator('.listing').count(), count, typed)
+  }
+})

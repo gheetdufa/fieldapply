@@ -1,4 +1,5 @@
 import { $, btn, esc, facts, options, tileFor } from './html.js'
+import { fold } from './catalog.js' // Served from lib/catalog.mjs.
 import { place } from './employers.js'
 import { icon } from './icons.js'
 import { morph, paint } from './morph.js'
@@ -250,14 +251,13 @@ function empty() {
 }
 const rank = (j) => sections.findIndex(([key]) => inGroup(j, key))
 export function visibleJobs(group = app.filter) {
-  const visible = app.state.jobs.filter(
-    (j) =>
-      inGroup(j, group) &&
-      [j.title, j.company, j.location, j.mode, j.kind]
-        .join(' ')
-        .toLowerCase()
-        .includes(app.term.toLowerCase().trim()),
-  )
+  const words = fold(app.term).split(/[\s,]+/)
+  const visible = app.state.jobs.filter((j) => {
+    if (!inGroup(j, group)) return false
+    // Only what the row shows. Every word counts, in any order.
+    const shown = fold([j.title, j.company, j.location, j.mode].join(' '))
+    return words.every((word) => shown.includes(word))
+  })
   if (app.sort === 'newest') visible.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0))
   if (app.sort === 'company') visible.sort((a, b) => a.company.localeCompare(b.company))
   if (group === 'all') visible.sort((a, b) => rank(a) - rank(b))
