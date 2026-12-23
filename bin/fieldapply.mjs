@@ -43,6 +43,7 @@ export const endpoint = (port) => {
   return 'http://127.0.0.1:' + Number(port)
 }
 export async function call(port, command, args) {
+  if (command === 'pause') args = {}
   validate(command, args)
   const url = endpoint(port)
   let page
@@ -204,6 +205,8 @@ export function format(result) {
       rows.push('Some employers did not respond. Use --json for details.')
     return rows.join('\n\n')
   }
+  if (result.paused)
+    return 'Auto-apply is paused for every profile. An application that was already being sent may still finish.'
   if (result.counts) {
     const counts = Object.entries(result.counts).map(
       ([k, n]) => `  ${String(n).padStart(4)}  ${words[k] || k}`,
@@ -239,10 +242,12 @@ async function main() {
     ].map((k) => [k, { type: 'string' }]),
   )
   for (const key of ['help', 'json', 'demo', 'saved', 'remove', 'open']) options[key] = { type: 'boolean' }
+  // A flag that pause has no use for, or a typo in one, must not leave auto-apply running.
+  const loose = parseArgs({ allowPositionals: true, options, strict: false })
   const {
     values,
     positionals: [command, arg, ...extra],
-  } = parseArgs({ allowPositionals: true, options })
+  } = loose.positionals[0] === 'pause' ? loose : parseArgs({ allowPositionals: true, options })
   const { port = '4248', json, remove, demo, open, help: wantsHelp, ...args } = values
   if (wantsHelp || !command || command === 'help') {
     console.log(help)
@@ -306,6 +311,9 @@ async function main() {
       })
     return
   }
+  const print = (result) =>
+    console.log(json ? JSON.stringify(result) : format(result).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' '))
+  if (command === 'pause') return print(await call(port, command))
   if (command === 'mcp') return stdio(port)
   if (command === 'agent') {
     if (arg === 'prompt') {
@@ -344,8 +352,7 @@ async function main() {
   if (remove) args.saved = false
   if (arg !== undefined) args[command === 'add' ? 'url' : 'job'] = arg
   for (const k of ['limit', 'offset']) if (k in args) args[k] = Number(args[k])
-  const result = await call(port, command, args)
-  console.log(json ? JSON.stringify(result) : format(result).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' '))
+  print(await call(port, command, args))
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   main().catch((err) => {
