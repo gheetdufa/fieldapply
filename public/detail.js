@@ -29,8 +29,16 @@ function ask(f, i, prompts, saved = {}) {
           f.multiple ? '' : required
         } ${on ? 'checked' : ''}>${esc(o)}</label>`
       })
-      .join('')}</fieldset>`
-  const attrs = `name="${name}" ${required}`
+      .join('')}${
+      f.required || f.multiple
+        ? ''
+        : `<label class="check"><input type="radio" name="${name}" value="" ${before ? '' : 'checked'}>Leave blank</label>`
+    }</fieldset>`
+  // The employer's own limits, so a problem shows here instead of at their end.
+  const limits = Object.entries({ ...(f.type === 'number' && { step: 'any' }), ...f.limits })
+    .map(([key, value]) => `${key}="${exact(value)}"`)
+    .join(' ')
+  const attrs = `name="${name}" ${required} ${limits}`
   const type = ['email', 'tel', 'url', 'number', 'date'].includes(f.type) ? f.type : 'text'
   const field = f.options.length
     ? `<select ${attrs}><option value="">Choose an answer</option>${f.options
@@ -64,7 +72,8 @@ function restoreDraft(form) {
   for (const el of form.elements) {
     if (!el.name || el.name === 'confirm') continue
     const mine = draft.values.filter(([name]) => name === el.name).map(([, value]) => value)
-    if (['checkbox', 'radio'].includes(el.type)) el.checked = mine.includes(el.value)
+    if (['checkbox', 'radio'].includes(el.type))
+      el.checked = mine.includes(el.value) || (!mine.length && el.value === '')
     else el.value = mine[0] ?? ''
   }
 }
@@ -173,7 +182,9 @@ export async function detail(jobId) {
   // Approving leaves the same words behind as the status itself.
   const note = j.note && j.note !== m.blocked && j.note !== 'Approved for this posting.' ? j.note : ''
   html += `<div class="meaning ${tone}">${icon(tone === 'good' ? 'check' : 'info')}<div><p>${
-    item.acted ? `${item.status === 'external' ? 'Marked' : 'Sent'} ${stamp(item.acted)}. ` : ''
+    item.acted
+      ? `${item.status === 'external' ? 'Marked' : 'Sent'} ${stamp(item.acted).replace(/^(Today|Yesterday)/, (day) => day.toLowerCase())}. `
+      : ''
   }${explain(item)}</p>${note && !(demo() && j.status === 'submitted') ? '<p>' + esc(note) + '</p>' : ''}</div></div>`
   const checklist = savedChecklist(j.id)
   if (!demo() && !['manual', 'smartrecruiters'].includes(j.kind) && app.state.sponsored)

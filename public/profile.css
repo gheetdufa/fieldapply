@@ -169,6 +169,9 @@ label.drop {
   color: var(--link);
 }
 .drop > span,
+.hint.danger {
+  color: var(--bad);
+}
 .drop .hint {
   display: grid;
 }

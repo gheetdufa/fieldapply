@@ -5,9 +5,14 @@ export const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : m
 // The server decides what is missing. This only turns that answer into steps.
 export function setupSteps(state) {
   const lacks = (text) => state.missing.some((item) => item.includes(text))
+  // Name what is left once some of it is there: "Add your last name and phone".
+  const lacking = (text) => {
+    const [, left] = state.missing.find((item) => item.includes(text))?.match(/\((.+) missing\)/) || []
+    return left && 'Add your ' + left.replace(/, (?=[^,]+$)/, ' and ')
+  }
   const steps = [
     ['search', 'Choose job titles and employers', lacks('job titles') || lacks('employer board')],
-    ['about', 'Add your name, email and phone', lacks('name, email')],
+    ['about', lacking('name, email') || 'Add your name, email and phone', lacks('name, email')],
     ['resume', 'Add your résumé', lacks('résumé')],
   ]
   if (state.profile.licenseRequired) steps.push(['licenses', 'Add a current license', lacks('license')])
@@ -24,12 +29,22 @@ export function nextStep(state) {
   const steps = setupSteps(state).filter((step) => !step.done)
   const license = steps.find((step) => step.section === 'licenses')
   const held = count('blocked')
+  // A license that is saved but doesn't count says why.
+  const [, issue] = state.missing.find((item) => /licen[cs]e/.test(item))?.match(/\(your (.+)\)/) || []
+  const reason = issue ? `Your ${issue}.` : 'FieldApply checks each posting against it.'
+  const { stats = [] } = state
+  if (!count('all') && stats.length && stats.every((s) => s.error))
+    return {
+      kind: 'clear',
+      title: 'No employer could be reached',
+      body: 'None of the job boards responded. Check your internet connection, then check for new jobs again.',
+    }
   // Without a license every clinical match is on hold, so nothing else is worth doing first.
   if (license && held && !review && !waiting && !ready)
     return {
       kind: 'setup',
       title: plural(held, 'job') + (held === 1 ? ' is' : ' are') + ' waiting for your license',
-      body: 'Clinical jobs stay on hold until you add a current license. FieldApply checks each posting against it.',
+      body: 'Clinical jobs stay on hold until you add a current license. ' + reason,
       act: 'section',
       key: 'licenses',
       label: license.label,
@@ -40,9 +55,11 @@ export function nextStep(state) {
       title:
         steps.length === 1 ? 'One step left before you can apply' : 'Set up your profile to start applying',
       body:
-        'Look through your matches and save the ones you like. To apply, first ' +
+        (count('all') ? 'Look through your matches and save the ones you like. ' : '') +
+        'To apply, first ' +
         lower(steps[0].label) +
-        '.',
+        '.' +
+        (license === steps[0] && issue ? ' ' + reason : ''),
       act: 'section',
       key: steps[0].section,
       label: steps[0].label,
@@ -79,13 +96,7 @@ export function nextStep(state) {
       key: 'review',
       label: 'Start reviewing',
     }
-  const { stats = [], stale, attempts, profile } = state
-  if (stats.length && stats.every((s) => s.error))
-    return {
-      kind: 'clear',
-      title: 'No employer could be reached',
-      body: 'None of the job boards responded. Check your internet connection, then check for new jobs again.',
-    }
+  const { stale, attempts, profile } = state
   if (stale)
     return {
       kind: 'clear',

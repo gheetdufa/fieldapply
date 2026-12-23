@@ -79,6 +79,7 @@ export function profile() {
       'about',
       'These details fill in matching boxes on application forms. Enter them exactly as you want employers to see them.',
       `<div class="grid">${input('first', 'First name', 'autocomplete="given-name"')}${input('last', 'Last name', 'autocomplete="family-name"')}
+      ${input('full', 'Full name as you write it' + optional, 'autocomplete="name" maxlength="120"', 'Leave this empty to use first name, then last name. If you have one name, enter it here and as your first name.')}
       ${input('email', 'Email', 'type="email" autocomplete="email"')}${input('phone', 'Phone', 'type="tel" autocomplete="tel"')}
       ${input('city', 'City' + optional, 'autocomplete="address-level2"')}${input('residence', 'State' + optional, 'autocomplete="address-level1"')}
       ${input('country', 'Country' + optional, 'autocomplete="country-name"')}${input('linkedin', 'LinkedIn' + optional, 'type="url" placeholder="https://linkedin.com/in/you"')}
@@ -133,17 +134,29 @@ export function jump(key) {
     key === 'licenses' && !part.querySelector('.license')
       ? '[data-act=license]'
       : 'input:not([type=hidden]), select'
-  part.querySelector(first)?.focus({ preventScroll: true })
+  // Land on the detail that is still missing, if there is one.
+  const empty = [...part.querySelectorAll('[name=first], [name=last], [name=email], [name=phone]')].find(
+    (input) => !input.value.trim(),
+  )
+  ;(empty || part.querySelector(first))?.focus({ preventScroll: true })
 }
-export function picked(input) {
+export async function picked(input) {
   const [file] = input.files
+  // The name and type can say PDF while the contents don't.
+  const start = file
+    ? await file
+        .slice(0, 5)
+        .text()
+        .catch(() => '')
+    : ''
+  if (input.files[0] !== file) return
   const mb = file ? file.size / 1024 / 1024 : 0
   const bad =
     file &&
     (file.type !== 'application/pdf'
       ? 'That isn’t a PDF. Save it as a PDF and try again.'
-      : !file.size
-        ? 'That file is empty. Export the PDF again.'
+      : start !== '%PDF-'
+        ? 'That file is empty or damaged. Export the PDF again.'
         : mb > 5
           ? 'That file is over 5 MB. Export a smaller PDF.'
           : '')
@@ -153,7 +166,7 @@ export function picked(input) {
   if (file && !bad && removeResume) removeResume.checked = false
   $('#pdfName').textContent = file && !bad ? file.name : resume || 'Drop your résumé here'
   $('#pdfHint').textContent = bad
-    ? bad + (resume ? ` “${resume}” stays in use.` : '')
+    ? `“${file.name}” wasn’t added. ${bad}${resume ? ` “${resume}” stays in use.` : ''}`
     : file
       ? 'Ready. It’s added when you save.'
       : resume
@@ -177,7 +190,9 @@ function read() {
   const f = $('#setup').elements
   const kept = app.state.profile
   const profile = {}
-  for (const k of Object.keys(kept)) if (f[k] && typeof kept[k] === 'string') profile[k] = f[k].value
+  // The full name is only stored when it differs from the first and last name.
+  for (const [k, v] of Object.entries({ full: '', ...kept }))
+    if (f[k] && typeof v === 'string') profile[k] = f[k].value
   profile.daily = f.daily.value
   profile.licenseRequired = f.licenseRequired.checked
   profile.allowExact = f.allowExact.checked

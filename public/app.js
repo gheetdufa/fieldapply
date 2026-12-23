@@ -544,7 +544,7 @@ async function saveProfile(form, search) {
   const { missing, stale, jobs } = app.state
   alertUser(
     missing.length
-      ? 'Saved. Add ' + missing.join(', ') + ' to enable auto-apply.'
+      ? `Saved. Still needed before you can apply: ${missing.join(', ')}.`
       : stale && jobs.length
         ? 'Profile saved. Check for new jobs to search with your changes.'
         : 'Profile saved.',
