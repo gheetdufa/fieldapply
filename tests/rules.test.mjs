@@ -273,3 +273,19 @@ test('Rules: the missing contact detail is named, and one name is enough once co
   assert.deepEqual(filled(planned({ first: '小明', last: '王', full: '王小明' }, names)), ['王小明', '王'])
   assert.equal(planned({ last: '' }, names).ask.length, 2)
 })
+test('Rules: a question about US states is only answered with a US state', () => {
+  const ask = [field('What US state do you currently reside in? *'), field('State of residence')]
+  for (const [profile, values] of [
+    [{ residence: 'Massachusetts', country: 'United States' }, ['Massachusetts', 'Massachusetts']],
+    [{ residence: 'MA', country: 'USA' }, ['MA', 'MA']],
+    [{ residence: 'Texas' }, ['Texas', 'Texas']],
+    [{ residence: 'Galicia', country: 'España' }, ['Galicia']],
+    [{ residence: 'Galicia' }, ['Galicia']],
+    [{ residence: 'Georgia', country: 'Georgia' }, ['Georgia']],
+    [{ residence: 'CA', country: 'Canada' }, ['CA']],
+  ]) {
+    const { ask: asked } = planned(profile, ask)
+    assert.deepEqual(filled(planned(profile, ask)), values)
+    assert.equal(asked.length, 2 - values.length)
+  }
+})
