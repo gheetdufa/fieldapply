@@ -9,6 +9,7 @@ import { browser, closeBrowser } from '../lib/browser.mjs'
 import { contains, list, places, statesIn } from '../lib/catalog.mjs'
 import { assess, missing, newProfile, sanitizeProfile, starterProfile } from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
+import { readControls } from '../lib/controls.mjs'
 import { start } from '../server.mjs'
 
 after(closeBrowser)
@@ -313,4 +314,49 @@ test('Rules: optional questions that stay blank are named and don’t affect the
   const { signature } = approval(review, { 'q:Why this job?': 'It fits.' })
   assert.equal(signature, review.signature)
   assert.match(review.profile, /^[a-f0-9]{64}$/)
+})
+test('Rules: an answer the employer’s page would refuse is caught before approval', () => {
+  const years = field('Years of experience', { type: 'number', limits: { min: '0', max: '60', step: '1' } })
+  const pay = field('Hourly pay', { type: 'number', limits: { step: '0.01' } })
+  const why = field('Why this job?', { type: 'textarea', limits: { maxlength: '10' } })
+  const start = field('Start date', { type: 'date', limits: { min: '2026-01-01' } })
+  const review = planned({}, [years, pay, why, start])
+  const good = { [years.key]: '4', [pay.key]: '32.50', [why.key]: 'It fits.', [start.key]: '2026-02-01' }
+  const approve = (more) => approval(review, { ...good, ...more })
+  assert.deepEqual(approve({}).values, good)
+  for (const [key, value, reason] of [
+    [years.key, '-1', /less than 0/],
+    [years.key, '61', /more than 60/],
+    [years.key, 'four', /needs a number/],
+    [why.key, 'It fits me well.', /at most 10 characters. Yours has 16/],
+    [start.key, '2025-12-31', /before 2026-01-01/],
+    [start.key, 'soon', /needs a date/],
+  ])
+    assert.throws(() => approve({ [key]: value }), reason)
+  // Limits are not part of the signature, so approvals given before they were read still count.
+  const form = ({ limits, ...rest }) => rest
+  assert.equal(planned({}, [years, pay, why, start].map(form)).signature, review.signature)
+  // A profile detail that doesn't fit becomes a question instead of a failed attempt.
+  assert.equal(planned({}, [field('Phone', { limits: { maxlength: '10' } })]).ask.length, 1)
+})
+test('Rules: after a failed attempt the questions come back instead of the refused answers', () => {
+  const form = [field('Describe your experience')]
+  const job = { version: 'v', status: 'ready' }
+  job.approval = approval(planned({}, form, job), { [form[0].key]: 'Nine years' })
+  assert.deepEqual(filled(planned({}, form, job)), ['Nine years'])
+  const again = planned({}, form, { ...job, status: 'manual' })
+  assert.equal(again.ask.length, 1)
+  assert.equal(again.signature, job.approval.signature)
+})
+test('Rules: a form’s own limits are read with its questions', async (t) => {
+  const page = await (await browser()).newPage()
+  t.after(() => page.close())
+  await page.setContent(
+    '<form><label>Pay <input type="number" name="pay" step="0.01" min="0"></label><label>Why <textarea name="why" maxlength="80"></textarea></label><label>Name <input name="name" maxlength="-1" min="3"></label><button>Submit</button></form>',
+  )
+  const { fields } = await page.locator('form').evaluate(readControls, {})
+  assert.deepEqual(
+    fields.map((f) => f.limits),
+    [{ min: '0', step: '0.01' }, { maxlength: '80' }, undefined],
+  )
 })
