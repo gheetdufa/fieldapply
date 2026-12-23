@@ -14,6 +14,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { createServer } from 'node:http'
 import { createServer as createSocket } from 'node:net'
 import { execFile, execFileSync, spawn } from 'node:child_process'
@@ -494,7 +495,7 @@ test('CLI help covers every command and is right about flags', async () => {
     assert.ok(out.includes(status))
 })
 
-test('Downloaded README covers a blocked file, Terminal, practice and the sponsor', async (t) => {
+test('Download runs on its own and its README covers what can go wrong', async (t) => {
   // Packaging exports the last commit, so do it in a throwaway one.
   const dir = join(folder(t), 'src')
   const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' })
@@ -528,6 +529,10 @@ test('Downloaded README covers a blocked file, Terminal, practice and the sponso
   assert.match(plain, /stop FieldApply first[\s\S]*\$env:FIELDAPPLY_BROKER_URL="https/)
   assert.doesNotMatch(plain, /—/)
   assert.match(readme('https://sponsor.example'), /sponsored by https:\/\/sponsor\.example/)
+  execFileSync('unzip', ['-q', 'dist/FieldApply.zip', '-d', 'My Files'], { cwd: dir })
+  const home = join(dir, 'My Files/FieldApply')
+  assert.match((await cli(1, ['help'], { file: join(home, 'fieldapply') })).out, /Start here/)
+  await import(pathToFileURL(join(home, 'server.mjs')))
 })
 
 test('CLI answers simple commands in sentences', async () => {
