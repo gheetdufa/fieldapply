@@ -1,6 +1,6 @@
 import { savedChecklist } from './credits.js'
 import { place } from './employers.js'
-import { $, btn, check, esc, facts, readable, tileFor } from './html.js'
+import { $, btn, check, esc, exact, facts, readable, tileFor } from './html.js'
 import { icon } from './icons.js'
 import { morph } from './morph.js'
 import { plural, setupSteps } from './next.js'
@@ -25,7 +25,7 @@ function ask(f, i, prompts, saved = {}) {
     return `<fieldset class="choices"><legend>${label}${help ? '<br>' + help : ''}</legend>${f.options
       .map((o) => {
         const on = f.multiple ? before?.includes(o) : before === o
-        return `<label class="check"><input type="${f.multiple ? 'checkbox' : 'radio'}" name="${name}" value="${esc(o)}" ${
+        return `<label class="check"><input type="${f.multiple ? 'checkbox' : 'radio'}" name="${name}" value="${exact(o)}" ${
           f.multiple ? '' : required
         } ${on ? 'checked' : ''}>${esc(o)}</label>`
       })
@@ -34,7 +34,7 @@ function ask(f, i, prompts, saved = {}) {
   const type = ['email', 'tel', 'url', 'number', 'date'].includes(f.type) ? f.type : 'text'
   const field = f.options.length
     ? `<select ${attrs}><option value="">Choose an answer</option>${f.options
-        .map((o) => `<option ${o === before ? 'selected' : ''}>${esc(o)}</option>`)
+        .map((o) => `<option value="${exact(o)}" ${o === before ? 'selected' : ''}>${esc(o)}</option>`)
         .join('')}</select>`
     : f.type === 'textarea'
       ? `<textarea rows="4" ${attrs}>${esc(before)}</textarea>`
@@ -176,20 +176,20 @@ export async function detail(jobId) {
     item.acted ? `${item.status === 'external' ? 'Marked' : 'Sent'} ${stamp(item.acted)}. ` : ''
   }${explain(item)}</p>${note && !(demo() && j.status === 'submitted') ? '<p>' + esc(note) + '</p>' : ''}</div></div>`
   const checklist = savedChecklist(j.id)
-  if (!demo() && !j.manualOnly && app.state.sponsored)
+  if (!demo() && !['manual', 'smartrecruiters'].includes(j.kind) && app.state.sponsored)
     html +=
       `<details ${checklist ? 'open' : ''}><summary>AI checklist</summary>` +
       '<p>Lists what this posting asks for. The sponsor sends the public posting to OpenAI, never your résumé or answers. Check it against the posting yourself.</p><div id="brief">' +
       (checklist || btn('brief', 'Make a checklist for up to $0.01')) +
       '</div></details>'
   if (!locked) {
-    if (m.blocked) {
+    if (m.blocked && !j.manualOnly) {
       const [section, label] = /licen[cs]e/i.test(m.blocked)
         ? ['licenses', 'Check your licenses']
         : ['search', 'Edit your search']
       html +=
         `<div class="meaning"><p>${esc(m.blocked)}</p></div>` +
-        (j.manualOnly || /already applied/.test(m.blocked)
+        (/already applied/.test(m.blocked)
           ? ''
           : '<div class="actions">' + btn('section', label, 'user', '', section) + '</div>')
     }

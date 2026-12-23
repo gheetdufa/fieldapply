@@ -1,7 +1,12 @@
 import { tile } from './employers.js'
 import { icon } from './icons.js'
 export const $ = (s) => document.querySelector(s)
-export const esc = (x) =>
+// Invisible characters that flip the reading direction could make one employer's text
+// rearrange the words around it.
+const flips = /[\u202a-\u202e\u2066-\u2069]/g
+export const esc = (x) => exact(String(x ?? '').replace(flips, ''))
+// For values that have to come back exactly as they were, like the answer behind a button.
+export const exact = (x) =>
   String(x ?? '').replace(
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],

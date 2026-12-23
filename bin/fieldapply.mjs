@@ -307,7 +307,8 @@ function nothing(total, command, { query, status, saved }) {
   if (query || status || saved !== undefined) return 'No jobs match. Run ./fieldapply jobs to see them all.'
   return 'Nothing to show yet.'
 }
-const printable = (text) => text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ')
+const printable = (text) =>
+  text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ').replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
 const silent = (coverage) => !!coverage?.length && coverage.every((s) => s.error)
 // Without this an employer that is down looks like an employer with no jobs.
 function unanswered(coverage = []) {

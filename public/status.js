@@ -45,6 +45,8 @@ export function explain(j) {
           'This form checks that you’re a person, so FieldApply stops. With a real job you would finish it on the employer’s site. In practice there is nothing more to do here.',
       }[j.status] || meaning[j.status]
     )
+  if (j.status === 'manual' && j.manualOnly)
+    return 'You apply for this one on the employer’s site. Open the posting, apply there, then mark it applied.'
   if (j.status === 'new' && j.checked)
     return 'The form asks nothing new. Read the posting, then approve it to line it up.'
   if (j.status === 'ready' && live())

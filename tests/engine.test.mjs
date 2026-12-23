@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { request } from 'node:http'
 import { createEngine } from '../lib/engine.mjs'
-import { normalize } from '../lib/boards.mjs'
+import { checkDestination, normalize } from '../lib/boards.mjs'
+import { inGroup } from '../public/status.js'
 import { newProfile } from '../lib/domain.mjs'
 import { start } from '../server.mjs'
 
@@ -275,4 +276,17 @@ test('An odd address from another site cannot stop the server, and localhost lea
   } finally {
     await app.close()
   }
+})
+test('Ashby jobs are found and tracked, and left to the person to apply for', async () => {
+  const link = 'https://jobs.ashbyhq.com/acme/0b1f2c3d-0000-4000-8000-000000000001/application'
+  const item = normalize('ashby', 'acme', {
+    id: '0b1f2c3d-0000-4000-8000-000000000001',
+    title: 'Designer',
+    descriptionPlain: 'Design things.',
+    location: 'Remote',
+  })
+  assert.equal(item.url, link)
+  assert.equal(item.manualOnly, true)
+  assert.equal(checkDestination(item, link), false)
+  assert.equal(inGroup({ status: 'manual', manualOnly: true }, 'review'), true)
 })

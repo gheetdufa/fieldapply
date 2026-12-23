@@ -153,6 +153,7 @@ test('Interface shows double-encoded board text as words and still escapes it', 
   assert.equal(readable('R&D &nosuch; 5 < 6'), 'R&D &nosuch; 5 < 6')
   assert.equal(esc(readable('&lt;img onerror=x&gt;')), '&lt;img onerror=x&gt;')
   assert.equal(readable(null), '')
+  assert.equal(esc('No\u202e no'), 'No no')
 })
 
 test('Interface colors keep at least 4.5 to 1 contrast in light and dark', () => {

@@ -65,7 +65,7 @@ export function profile() {
     ) +
     part(
       'employers',
-      'FieldApply reads boards on Greenhouse, Lever, Ashby, Recruitee and SmartRecruiters. You finish SmartRecruiters applications on their site. For any other site, add the job’s own link from the Jobs page.',
+      'FieldApply reads boards on Greenhouse, Lever, Ashby, Recruitee and SmartRecruiters. You finish Ashby and SmartRecruiters applications on their site. For any other site, add the job’s own link from the Jobs page.',
       tokenField({
         name: 'boards',
         title: 'Employers',
