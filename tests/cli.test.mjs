@@ -205,3 +205,31 @@ test('CLI job statuses use the words of the app and refuse unknown ones', async 
   assert.match(format({ total: 4, items: [] }, 'jobs'), /There are 4 in all/)
   assert.match(format({ total: 0, items: [], coverage: [] }, 'search'), /No open jobs match/)
 })
+
+test('CLI says when employers did not answer', async (t) => {
+  const down = { source: 'greenhouse:acme', error: 'fetch failed' }
+  const up = { source: 'lever:birch', count: 1 }
+  const none = /^No employer answered: greenhouse:acme \(fetch failed\)\./
+  assert.match(format({ total: 0, items: [], coverage: [down] }, 'search'), none)
+  assert.match(format({ counts: { new: 3 }, coverage: [down] }, 'refresh'), none)
+  assert.match(format({ counts: { new: 3 }, coverage: [down] }, 'refresh'), /from before:\n +3 {2}New match/)
+  const some = /1 of 2 employers did not answer: greenhouse:acme/
+  assert.match(format({ total: 0, items: [], coverage: [down, up] }, 'search'), some)
+  assert.match(format({ counts: { new: 3 }, coverage: [down, up] }, 'refresh'), some)
+  assert.doesNotMatch(format({ counts: { new: 3 }, coverage: [up] }, 'refresh'), /answer/)
+  const many = format({ counts: {}, coverage: Array(8).fill(down).concat(up) }, 'refresh')
+  assert.match(many, /8 of 9 employers.*, 3 more\./)
+
+  // Scripts can tell too, with or without --json.
+  const server = createServer((req, res) =>
+    res.end(
+      req.method === 'GET'
+        ? '<meta name="fieldapply" content="abc123">'
+        : JSON.stringify({ total: 0, offset: 0, items: [], coverage: [down] }),
+    ),
+  )
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  for (const extra of [[], ['--json']])
+    assert.equal((await cli(server.address().port, ['search', '--query', 'Nurse', ...extra])).code, 1)
+})

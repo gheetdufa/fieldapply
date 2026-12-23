@@ -218,6 +218,17 @@ function nothing(total, command, { query, status, saved }) {
   if (query || status || saved !== undefined) return 'No jobs match. Run ./fieldapply jobs to see them all.'
   return 'Nothing to show yet.'
 }
+const silent = (coverage) => !!coverage?.length && coverage.every((s) => s.error)
+// Without this an employer that is down looks like an employer with no jobs.
+function unanswered(coverage = []) {
+  const failed = coverage.filter((s) => s.error)
+  if (!failed.length) return []
+  const names = failed.slice(0, 5).map((s) => `${s.source} (${clean(s.error)})`)
+  if (failed.length > 5) names.push(failed.length - 5 + ' more')
+  return silent(coverage)
+    ? [`No employer answered: ${names.join(', ')}. Check your internet connection, then try again.`]
+    : [`${failed.length} of ${coverage.length} employers did not answer: ${names.join(', ')}.`]
+}
 export function format(result, command, args = {}) {
   if (result.prompts) return posting(result, command)
   if (Array.isArray(result)) return result.map((p) => p.label + '  ·  ' + p.id).join('\n')
@@ -226,11 +237,10 @@ export function format(result, command, args = {}) {
       const about = [j.company, j.location, statuses[j.status], j.time?.slice(0, 16).replace('T', ' ')]
       return [j.title, '  ' + about.filter(Boolean).join(' · '), '  ' + (j.url || j.id)].join('\n')
     })
-    if (!rows.length) return nothing(result.total, command, args)
-    rows.push('Showing ' + rows.length + ' of ' + result.total)
-    if (result.coverage?.some((s) => s.error))
-      rows.push('Some employers did not respond. Use --json for details.')
-    return rows.join('\n\n')
+    if (silent(result.coverage)) return unanswered(result.coverage)[0]
+    if (!rows.length) rows.push(nothing(result.total, command, args))
+    else rows.push('Showing ' + rows.length + ' of ' + result.total)
+    return [...rows, ...unanswered(result.coverage)].join('\n\n')
   }
   if (result.paused)
     return 'Auto-apply is paused for every profile. An application that was already being sent may still finish.'
@@ -244,6 +254,8 @@ export function format(result, command, args = {}) {
             `Auto-apply is ${result.live ? 'ON' : 'off'}. ${result.attempts} of ${result.daily} applications used today.`,
           ]
         : []),
+      ...unanswered(result.coverage),
+      ...(silent(result.coverage) && counts.length ? ['These are your jobs from before:'] : []),
       ...(counts.length ? counts : ['  No jobs yet. Try ./fieldapply refresh']),
       ...(result.missing?.length ? ['Before you can apply, add ' + result.missing.join(', ') + '.'] : []),
     ].join('\n')
@@ -387,7 +399,9 @@ async function main() {
   if (args.status) args.status = statusKey(args.status)
   if (arg !== undefined) args[command === 'add' ? 'url' : 'job'] = arg
   for (const k of ['limit', 'offset']) if (k in args) args[k] = Number(args[k])
-  print(await call(port, command, args))
+  const result = await call(port, command, args)
+  print(result)
+  if (silent(result.coverage)) process.exitCode = 1
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   main().catch((err) => {
