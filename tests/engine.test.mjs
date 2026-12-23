@@ -290,3 +290,22 @@ test('Ashby jobs are found and tracked, and left to the person to apply for', as
   assert.equal(checkDestination(item, link), false)
   assert.equal(inGroup({ status: 'manual', manualOnly: true }, 'review'), true)
 })
+test('A job checked before a license ran out waits for the person again', async () => {
+  const sent = []
+  const driver = async (a, j, { send, begin }) => {
+    if (!send) return { status: 'ready', review: { signature: 's', profile: 'before', ask: [], fill: [] } }
+    sent.push(j.id)
+    begin([])
+    return { status: 'submitted' }
+  }
+  const { e, act, on, status } = await setup(driver, { profile: { ...person, boards: 'greenhouse:acme' } })
+  await on('inspect', first)
+  // The next look finds a review made with an older set of current licenses.
+  const again = await act('detail', { jobId: first })
+  assert.equal(again.review, undefined)
+  assert.match(again.note, /ran out/)
+  assert.equal(status(first), 'new')
+  await act('arm', { confirm: 'APPLY', version: e.view().version })
+  assert.equal(sent.includes(first), false)
+  assert.equal(sent.includes(second), true)
+})

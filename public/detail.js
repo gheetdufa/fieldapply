@@ -204,7 +204,8 @@ export async function detail(jobId) {
           ? ''
           : '<div class="actions">' + btn('section', label, 'user', '', section) + '</div>')
     }
-    if (m.checks.length || m.evidence?.length)
+    // What to weigh up only matters once nothing rules the job out.
+    if (!m.blocked && (m.checks.length || m.evidence?.length))
       html += `<section class="fit"><h3>Check before applying</h3><ul>${m.checks
         .map((c) => `<li>${icon('search')}${esc(c)}</li>`)
         .join('')}</ul>${(m.evidence || [])

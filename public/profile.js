@@ -5,9 +5,13 @@ import { footer, heading, page } from './shell.js'
 import { app } from './store.js'
 import { showTokens, tokenField } from './tokens.js'
 
-export function license(c = {}) {
+export function license(c = {}, issue = '') {
   return (
-    '<div class="license stack"><div class="grid"><label>Exact license type<input name="type" value="' +
+    '<div class="license stack">' +
+    (issue
+      ? `<p class="hint danger">This license ${esc(issue)}. It doesn’t count until that’s fixed.</p>`
+      : '') +
+    '<div class="grid"><label>Exact license type<input name="type" value="' +
     esc(c.type) +
     '" placeholder="e.g. LCSW" required></label><label>Issuing state<select name="state" required>' +
     options({ '': 'Select', ...app.state.states }, c.state) +
@@ -60,7 +64,7 @@ export function profile() {
         p.workMode,
       )}</select></label>
       <div class="span">${tokenField({ name: 'titles', title: 'Job titles', value: p.titles, hint: 'Press Enter after each one. A posting matches when its title contains any of these.', placeholder: 'Add a title' })}</div>
-      <div class="span">${tokenField({ name: 'locations', title: 'Locations', value: p.locations, optional: true, placeholder: 'Add a city or state' })}</div>
+      <div class="span">${tokenField({ name: 'locations', title: 'Locations', value: p.locations, optional: true, hint: 'Press Enter after each one.', placeholder: 'Austin, TX' })}</div>
       <div class="span">${tokenField({ name: 'exclude', title: 'Skip titles containing', value: p.exclude, optional: true, placeholder: 'Add a word, like manager' })}</div></div>`,
     ) +
     part(
@@ -100,7 +104,7 @@ export function profile() {
       'licenses',
       'Only needed for work that requires one. Enter each license exactly as issued. Where you live doesn’t count as a license.',
       `${check('licenseRequired', 'Only apply when I hold an active license', p.licenseRequired)}<div class="stack" id="licenses">${p.credentials
-        .map(license)
+        .map((c, i) => license(c, app.state.licenses?.[i]))
         .join('')}</div><div>${btn('license', 'Add license', 'plus')}</div>${check(
         'allowExact',
         'Skip the separate fit review when my license and state clearly match what the posting requires. New screening questions still wait for me.',

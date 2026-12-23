@@ -52,7 +52,7 @@ export function enable() {
         .join('')}</div>`,
     )
   const facts = [
-    ['Applying as', `${profile.first} ${profile.last}`],
+    ['Applying as', profile.full || `${profile.first} ${profile.last}`],
     ['Résumé', state.resume],
     ['Looking for', profile.titles === '*' ? 'Any title' : profile.titles],
     [
