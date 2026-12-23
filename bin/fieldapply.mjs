@@ -5,7 +5,7 @@ import * as util from 'node:util'
 import { spawn } from 'node:child_process'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { installSteps, tools, validate } from '../lib/agent.mjs'
 import { clean } from '../lib/domain.mjs'
 import { statuses, meaning } from '../public/status.js'
@@ -177,6 +177,20 @@ async function ensure(port) {
     const { start } = await import('../server.mjs')
     return start()
   }
+}
+// The sponsor address that was asked for now, if the app that is already open doesn't use it.
+async function unusedSponsor(port) {
+  const file = new URL('../sponsor.json', import.meta.url)
+  const saved = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).origin : ''
+  const wanted = (process.env.FIELDAPPLY_BROKER_URL || saved).replace(/\/$/, '')
+  if (!wanted) return ''
+  const { url, token } = await connect(port)
+  const { sponsor, sponsored } = await (
+    await fetch(url + '/state', { headers: { 'X-FieldApply': token }, signal: AbortSignal.timeout(4000) })
+  ).json()
+  // Some versions only say whether there is a sponsor, not which one.
+  const used = sponsor ?? (sponsored ? wanted : '')
+  return used.replace(/\/$/, '') === wanted ? '' : wanted
 }
 const supported = (version) => parseInt(version.replace('v', '')) >= 22
 const nodeSite = 'Install the LTS version from https://nodejs.org'
@@ -397,6 +411,11 @@ async function main() {
     const show = () => (command === 'start' || open) && openBrowser(url)
     const app = await ensure(port)
     if (!app) {
+      const sponsor = await unusedSponsor(port)
+      if (sponsor)
+        throw Error(
+          `FieldApply is already running at ${url}, but not with the sponsor address ${sponsor}. It only reads that address when it starts. Stop it first: press Control-C in its window, or close that window. Then start it again the same way.`,
+        )
       console.log('FieldApply is already running at ' + url)
       return show()
     }

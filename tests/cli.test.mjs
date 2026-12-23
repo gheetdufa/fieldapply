@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -362,4 +363,60 @@ test('CLI tells a free port from a paused app and from another program', async (
   await new Promise((resolve) => gone.close(resolve))
   assert.match((await cli(free, ['status'])).err, /^FieldApply is offline\. Start it with/)
   assert.match((await cli(free, ['doctor'])).out, /– App is not running\n {6}\.\/fieldapply start/)
+})
+
+// A copy of the app with its own usual port, for commands that insist on that port. It can't open a browser.
+async function installed(t) {
+  const dir = join(folder(t), 'FieldApply')
+  const spare = createSocket()
+  await new Promise((resolve) => spare.listen(0, '127.0.0.1', resolve))
+  const port = spare.address().port
+  await new Promise((resolve) => spare.close(resolve))
+  for (const name of ['bin', 'lib', 'public', 'server.mjs', 'package.json', 'fieldapply'])
+    cpSync(name, join(dir, name), { recursive: true })
+  for (const name of ['bin/fieldapply.mjs', 'server.mjs']) {
+    const text = readFileSync(join(dir, name), 'utf8').replaceAll('4248', String(port))
+    writeFileSync(join(dir, name), text)
+  }
+  const stubs = join(dir, 'stubs')
+  mkdirSync(stubs)
+  for (const name of ['open', 'xdg-open'])
+    writeFileSync(join(stubs, name), `#!/bin/sh\necho opened >> '${join(dir, 'opened')}'\n`, { mode: 0o755 })
+  const env = { PATH: stubs + ':' + process.env.PATH, FIELDAPPLY_BROKER_URL: '' }
+  const run = (args, more) => cli(port, args, { file: join(dir, 'fieldapply'), env: { ...env, ...more } })
+  const open = async (more) => {
+    const child = spawn(process.execPath, ['bin/fieldapply.mjs', 'serve'], {
+      cwd: dir,
+      env: { ...process.env, ...env, ...more },
+    })
+    t.after(() => child.kill('SIGKILL'))
+    const ended = new Promise((resolve) => child.once('exit', (code, signal) => resolve({ code, signal })))
+    await new Promise((resolve) => child.stdout.once('data', resolve))
+    return { child, ended }
+  }
+  return { dir, port, run, open, opened: () => existsSync(join(dir, 'opened')) }
+}
+
+test('CLI start says when the open app does not use the sponsor address', { timeout: 30000 }, async (t) => {
+  const { dir, run, open, opened } = await installed(t)
+  const first = await open()
+  const again = await run(['serve'])
+  assert.deepEqual([again.code, /already running/.test(again.out)], [0, true])
+  const sponsor = { FIELDAPPLY_BROKER_URL: 'https://sponsor.example' }
+  const late = await run(['start'], sponsor)
+  assert.equal(late.code, 1)
+  assert.match(
+    late.err,
+    /not with the sponsor address https:\/\/sponsor\.example\..*Stop it first: press Control-C/,
+  )
+  writeFileSync(join(dir, 'sponsor.json'), '{"origin":"https://sponsor.example"}')
+  assert.equal((await run(['start'])).code, 1)
+  assert.ok(!opened(), 'the message is not hidden behind a browser window')
+  assert.equal((await run(['status'])).code, 0, 'the open app keeps running')
+  first.child.kill('SIGTERM')
+  assert.deepEqual(await first.ended, { code: 0, signal: null })
+  const second = await open(sponsor)
+  assert.equal((await run(['serve'], sponsor)).code, 0)
+  second.child.kill('SIGTERM')
+  await second.ended
 })
