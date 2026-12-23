@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { resources } from '../lib/assets.mjs'
 import { contains, list } from '../lib/catalog.mjs'
-import { assess, newProfile } from '../lib/domain.mjs'
+import { assess, newProfile, starterProfile } from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
 
 const search = (more) => ({ ...newProfile('custom'), titles: 'Nurse', ...more })
@@ -56,4 +56,20 @@ test('Rules: the browser gets the shared word rules, and they need nothing from 
   const source = readFileSync(new URL('../public/' + path, import.meta.url), 'utf8')
   assert.equal(type, 'text/javascript')
   assert.doesNotMatch(source, /^import /m)
+})
+test('Rules: nurses are found under the usual names, and a different name is confirmed first', () => {
+  const find = (titles, title) => assess(search({ titles }), job({ title }))
+  for (const typed of ['RN', 'rn', 'Nurse', 'nurses', 'Nursing', 'Registered Nurse'])
+    for (const title of ['Registered Nurse, ICU', 'RN - Nights']) assert.ok(find(typed, title), typed)
+  assert.deepEqual(find('Nurse', 'School Nurse').checks, [])
+  assert.match(find('RN', 'Registered Nurse').checks[0], /“RN”/)
+  for (const title of ['Nurse Practitioner', 'Licensed Practical Nurse', 'Nursing Assistant', 'Intern'])
+    assert.equal(find('RN', title), null, title)
+  assert.equal(
+    assess(search({ titles: 'RN', exclude: 'ICU' }), job({ title: 'Registered Nurse, ICU' })),
+    null,
+  )
+  for (const typed of ['RN', 'nurses', 'Nursing'])
+    assert.match(starterProfile('general', typed).boards, /greenhouse:honor/, typed)
+  assert.doesNotMatch(starterProfile('general', 'Harpist').boards, /greenhouse:honor/)
 })
