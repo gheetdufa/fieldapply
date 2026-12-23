@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { installSteps, tools, validate } from '../lib/agent.mjs'
 import { clean } from '../lib/domain.mjs'
-import { statuses, meaning } from '../public/status.js'
+import { statuses, meaning, label } from '../public/status.js'
 
 const schemaOf = (command) => tools.find((t) => t.name === 'fieldapply_' + command)?.inputSchema
 const jobStatuses = schemaOf('jobs').properties.status.enum
@@ -277,12 +277,13 @@ export const statusKey = (text) =>
 // Employers wrote the title, questions and description, so each is kept to one line.
 function posting(j, command) {
   const section = (title, rows) => (rows.length ? ['', title, ...rows] : [])
-  const question = ({ label, options, required }) => {
+  const question = ({ label: text, options, required }) => {
     const more = options?.length > 12 ? ' and ' + (options.length - 12) + ' more' : ''
     const choices = options?.length ? '\n      ' + options.slice(0, 12).map(clean).join(' / ') + more : ''
-    return '  - ' + clean(label) + (required ? '' : ' (optional)') + choices
+    return '  - ' + clean(text) + (required ? '' : ' (optional)') + choices
   }
-  const why = (j.status !== 'blocked' && j.note) || j.blocked || meaning[j.status]
+  const read = j.status === 'new' && j.checked && 'Its form asks nothing new, so you can approve it.'
+  const why = (j.status !== 'blocked' && j.note) || j.blocked || read || meaning[j.status]
   return [
     clean(j.title),
     '  ' + [j.company, j.location, j.mode].map(clean).filter(Boolean).join(' · '),
@@ -318,9 +319,9 @@ function unanswered(coverage = []) {
     ? [`No employer answered: ${names.join(', ')}. Check your internet connection, then try again.`]
     : [`${failed.length} of ${coverage.length} employers did not answer: ${names.join(', ')}.`]
 }
-function sending({ live, active, activeHere, label, attempts, daily }) {
+function sending({ live, active, activeHere, label: profile, attempts, daily }) {
   const used = `${attempts} of ${daily} applications used today.`
-  const name = label ? [label] : []
+  const name = profile ? [profile] : []
   if (live && active && !activeHere)
     return [
       `Auto-apply is ON for ${active.label}. See it with ./fieldapply status --profile ${active.id}`,
@@ -338,7 +339,7 @@ export function format(result, command, args = {}) {
     const rows = result.items.map((j) => {
       // Local time, as in the app. Daily limits count by local day too.
       const time = j.time && new Date(j.time).toLocaleString('sv-SE').slice(0, 16)
-      const about = [j.company, j.location, statuses[j.status], time]
+      const about = [j.company, j.location, label(j) || j.status, time]
       return [j.title, '  ' + about.filter(Boolean).join(' · '), '  ' + (j.url || j.id)].join('\n')
     })
     if (silent(result.coverage)) return unanswered(result.coverage)[0]
@@ -452,7 +453,9 @@ async function main() {
   const { values, positionals } =
     loose.positionals[0] === 'pause' ? loose : parse({ allowPositionals: true, options })
   const [command, ...words] = positionals
-  const { port = '4248', json, open, help: wantsHelp, ...flags } = values
+  const { port: chosen, json, open, help: wantsHelp, ...flags } = values
+  // Only pause gets this far with a flag that lacks its value.
+  const port = typeof chosen === 'string' ? chosen : '4248'
   if (wantsHelp || !command || command === 'help') {
     console.log(help)
     return

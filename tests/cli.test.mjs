@@ -532,6 +532,8 @@ test('Downloaded README covers a blocked file, Terminal, practice and the sponso
 
 test('CLI answers simple commands in sentences', async () => {
   assert.match(format({ simulation: true, counts: { submitted: 1 } }), /made-up jobs.*\n +1 {2}Submitted/)
+  const read = { title: 'Nurse', status: 'new', checked: true, checks: [], prompts: [], url: 'https://x' }
+  assert.match(format({ ...read, id: 'a' }, 'inspect'), /form asks nothing new, so you can approve it/)
   assert.equal(format({ saved: true }), 'Saved.')
   assert.equal(format({ saved: false }), 'No longer saved.')
   assert.match(format({ jobId: 'lever:a:1', duplicate: false }), /^Added .*show lever:a:1$/)
