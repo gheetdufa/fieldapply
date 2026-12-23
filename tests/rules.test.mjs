@@ -7,7 +7,16 @@ import { approval, plan } from '../lib/answers.mjs'
 import { resources } from '../lib/assets.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
 import { contains, list, places, statesIn } from '../lib/catalog.mjs'
-import { assess, missing, newProfile, regions, sanitizeProfile, starterProfile } from '../lib/domain.mjs'
+import {
+  active,
+  assess,
+  licenseIssue,
+  missing,
+  newProfile,
+  regions,
+  sanitizeProfile,
+  starterProfile,
+} from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
 import { readControls } from '../lib/controls.mjs'
 import { start } from '../server.mjs'
@@ -432,4 +441,38 @@ test('Rules: a posting with another way in asks instead of staying on hold', () 
     assert.equal(fit.blocked, '', way)
     assert.match(fit.checks.join(), /Posting references Texas/, way)
   }
+})
+test('Rules: a license written in full counts, and one that doesn’t count says why', () => {
+  const save = (c) => sanitizeProfile(licensed({}, [c]))
+  for (const [typed, type] of [
+    ['Licensed Clinical Social Worker', 'LCSW'],
+    ['licensed independent clinical social worker (LICSW)', 'LICSW'],
+    ['L.C.S.W.', 'LCSW'],
+    ['L.C.S.W.-C', 'LCSW-C'],
+    ['Licensed Clinical Social Worker (LCSW-C)', 'LICENSED CLINICAL SOCIAL WORKER (LCSW-C)'],
+    ['Licensed Professional Counselor', 'LICENSED PROFESSIONAL COUNSELOR'],
+  ])
+    assert.equal(save({ type: typed }).credentials[0].type, type)
+  assert.throws(() => save({ expires: '0027-05-31' }), { field: 'expires', message: /four digits/ })
+  assert.throws(() => save({ state: '' }), { field: 'state' })
+  for (const [change, reason] of [
+    [{}, /^$/],
+    [{ expires: '2026-01-31' }, /^expired on Jan 31, 2026$/],
+    [{ active: false }, /good standing/],
+    [{ independent: false }, /independently/],
+    [{ type: 'Therapist' }, /initials, like LCSW/],
+  ]) {
+    const p = save(change)
+    assert.match(licenseIssue(p, p.credentials[0], '2026-06-01'), reason)
+    assert.equal(active(p, '2026-06-01').length, reason.test('') ? 1 : 0)
+  }
+  const p = save({ expires: '2026-01-31' })
+  assert.match(
+    missing(p, null).join(),
+    /clinical license \(your Massachusetts LICSW expired on Jan 31, 2026\)/,
+  )
+  assert.equal(
+    licenseIssue({ ...p, field: 'general' }, { ...p.credentials[0], type: 'RN' }, '2026-01-01'),
+    '',
+  )
 })
