@@ -1,17 +1,11 @@
+import { list } from './catalog.js' // Served from lib/catalog.mjs.
 import { employer, readBoard } from './employers.js'
 import { esc } from './html.js'
 import { icon } from './icons.js'
 
 // Chips on top of a hidden textarea. The textarea stays the single source of truth,
 // so saving, presets and the server format are the same as typing the list by hand.
-export const split = (text) => [
-  ...new Set(
-    String(text || '')
-      .split(/[,;\n]/)
-      .map((x) => x.replace(/\s+/g, ' ').trim())
-      .filter(Boolean),
-  ),
-]
+export const split = list
 const readers = {
   text: (value) => split(value),
   boards: (value) =>
@@ -69,8 +63,9 @@ export function addToken(input) {
 }
 document.addEventListener('keydown', (e) => {
   const input = e.target.closest?.('[data-tokens] input')
-  if (!input) return
-  if (e.key === 'Enter' || (e.key === ',' && input.value.trim())) {
+  // Enter also picks a word in Chinese, Japanese and Korean keyboards.
+  if (!input || e.isComposing) return
+  if (e.key === 'Enter' || (/^[,，、،]$/.test(e.key) && input.value.trim())) {
     // Enter on an empty box submits the form as usual.
     if (e.key === 'Enter' && !input.value.trim()) return
     e.preventDefault()
