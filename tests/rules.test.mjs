@@ -22,7 +22,7 @@ import { readControls } from '../lib/controls.mjs'
 import { employer, readBoard } from '../public/employers.js'
 import { readable } from '../public/html.js'
 import { prose } from '../public/prose.js'
-import { board, importPosting } from '../lib/boards.mjs'
+import { board, discover, getJSON, importPosting } from '../lib/boards.mjs'
 import { start } from '../server.mjs'
 
 after(closeBrowser)
@@ -581,4 +581,58 @@ test('Rules: saved links keep the vacancy they name and lose only tracking', asy
     ['https://www.linkedin.com/jobs/view/9/?refId=a&trackingId=b', 'https://www.linkedin.com/jobs/view/9/'],
   ])
     assert.equal(await add(typed), kept)
+})
+test('Rules: a link that can’t be added says why, and only a missing title asks for one', async () => {
+  const none = () => assert.fail('unexpected request')
+  for (const [url, message, code] of [
+    ['nonsense', /full link/, 'link'],
+    ['http://jobs.trust.example/v?id=1', /starts with https/, 'link'],
+    ['https://boards.greenhouse.io/acme', /single job/, 'link'],
+    ['https://jobs.smartrecruiters.com/oneclick-ui/company/BirchCo/publication/1', /single job/, 'link'],
+    ['https://jobs.trust.example/v?id=1', /Add the job’s title/, undefined],
+  ])
+    await assert.rejects(importPosting({ url }, none), (error) => {
+      assert.match(error.message, message)
+      assert.equal(error.code, code)
+      return true
+    })
+  for (const [url, expected] of [
+    ['http://boards.greenhouse.io/acme/jobs/7', /acme\/jobs\/7\?/],
+    ['https://boards.greenhouse.io/embed/job_app?for=acme&token=7', /acme\/jobs\/7\?/],
+  ]) {
+    const saved = await importPosting({ url }, async (address) => {
+      assert.match(address, expected)
+      return { id: 7, title: 'Designer' }
+    })
+    assert.equal(saved.url, 'https://job-boards.greenhouse.io/acme/jobs/7')
+  }
+})
+test('Rules: a closed job, a board that is down and a refusal are told apart', async (t) => {
+  const real = globalThis.fetch
+  t.after(() => (globalThis.fetch = real))
+  const answer = (body, status) => (globalThis.fetch = async () => new Response(body, { status }))
+  for (const [body, status, code] of [
+    ['{}', 404, 'closed'],
+    ['{}', 410, 'closed'],
+    ['{}', 503, 'unreachable'],
+    ['{}', 429, 'unreachable'],
+    ['<html>', 200, 'unreachable'],
+    ['{}', 403, 'refused'],
+  ]) {
+    answer(body, status)
+    await assert.rejects(getJSON('https://board.example/'), (error) => {
+      assert.equal(error.code, code)
+      assert.doesNotMatch(error.message, /\d|fetch|JSON|undefined/)
+      return true
+    })
+  }
+  for (const failure of [new TypeError('fetch failed'), new DOMException('Too slow', 'TimeoutError')]) {
+    globalThis.fetch = async () => Promise.reject(failure)
+    await assert.rejects(getJSON('https://board.example/'), { code: 'unreachable' })
+  }
+  const boards = 'greenhouse:acme\nlever:birch\nashby:cedar\nrecruitee:dune\nsmartrecruiters:Elm'
+  answer('{}', 404)
+  for (const { error } of (await discover(search({ boards }))).stats) assert.match(error, /No job board/)
+  answer('{}', 200)
+  for (const { error } of (await discover(search({ boards }))).stats) assert.match(error, /isn’t responding/)
 })
