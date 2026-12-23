@@ -1,3 +1,4 @@
+import { savedChecklist } from './credits.js'
 import { place } from './employers.js'
 import { $, btn, check, esc, facts, readable, tileFor } from './html.js'
 import { icon } from './icons.js'
@@ -185,10 +186,12 @@ export async function detail(jobId) {
   html += `<div class="meaning ${tone}">${icon(tone === 'good' ? 'check' : 'info')}<div><p>${
     item.acted ? `${item.status === 'external' ? 'Marked' : 'Sent'} ${stamp(item.acted)}. ` : ''
   }${explain(item)}</p>${note && !(demo() && j.status === 'submitted') ? '<p>' + esc(note) + '</p>' : ''}</div></div>`
+  const checklist = savedChecklist(j.id)
   if (!demo() && !j.manualOnly && app.state.sponsored)
     html +=
-      '<details><summary>AI checklist</summary><p>Lists what this posting asks for. The sponsor sends the public posting to OpenAI, never your résumé or answers. Check it against the posting yourself.</p><div id="brief">' +
-      btn('brief', 'Make a checklist for up to $0.01') +
+      `<details ${checklist ? 'open' : ''}><summary>AI checklist</summary>` +
+      '<p>Lists what this posting asks for. The sponsor sends the public posting to OpenAI, never your résumé or answers. Check it against the posting yourself.</p><div id="brief">' +
+      (checklist || btn('brief', 'Make a checklist for up to $0.01')) +
       '</div></details>'
   if (!locked) {
     if (m.blocked) {

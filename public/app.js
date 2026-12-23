@@ -341,6 +341,8 @@ document.addEventListener('click', async (e) => {
       return agentSetup()
     case 'credits':
       return look(() => credits())
+    case 'brief':
+      return look(() => makeBrief())
     case 'add':
       return addJob()
     case 'profiles':
@@ -414,8 +416,6 @@ document.addEventListener('click', async (e) => {
         return credits('request')
       case 'forget':
         return credits('forget')
-      case 'brief':
-        return makeBrief()
       case 'browse':
         await mutate('startSearch', {
           field: key,
