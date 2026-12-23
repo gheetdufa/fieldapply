@@ -286,7 +286,11 @@ export function signupHandler(db, config, send = fetch) {
           result.returning ? 'Welcome back' : 'Your allowance is ready',
           `<ol class="todo"><li><h2>Copy this code</h2><p>It works once and lasts ten minutes. Keep it out of agent chats.</p><code>${result.code}</code></li>
        <li><h2>Paste it into FieldApply</h2><p>Open <a href="http://127.0.0.1:4248/" target="_blank" rel="noreferrer">FieldApply on this computer</a>, choose <strong>Credits</strong> and paste the code. This replaces any computer or profile you connected before.</p></li></ol>
-       <details><summary>FieldApply isn’t open, or Credits says no sponsor is connected</summary><p>Run this in the FieldApply folder, then paste the code.</p><code>FIELDAPPLY_BROKER_URL=${origin} ./fieldapply start</code></details>`,
+       <details><summary>FieldApply isn’t open, or Credits says no sponsor is connected</summary>
+       <p>If it isn’t open, start it as usual and choose <strong>Credits</strong>.</p>
+       <p>If no sponsor is connected, stop FieldApply first. Close the window it runs in, or press Control-C there. Then start it from its folder with this, and paste the code.</p>
+       <h3>Mac or Linux</h3><code>FIELDAPPLY_BROKER_URL=${origin} ./fieldapply start</code>
+       <h3>Windows PowerShell</h3><code>$env:FIELDAPPLY_BROKER_URL='${origin}'; node bin/fieldapply.mjs start</code></details>`,
         )
       }
       return missing(res)

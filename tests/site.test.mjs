@@ -217,3 +217,13 @@ test('Any other public name moves to the address where sign-in works', async (t)
   ])
     assert.deepEqual(await visit(host, '/signup'), [200, undefined], host)
 })
+test('The page with the code says to stop a running app before connecting a sponsor', async (t) => {
+  const { url } = await site(t)
+  const [, body] = await (await begin(url))()
+  const help = body.match(/<details>[^]*<\/details>/)[0]
+  assert.ok(help.indexOf('stop FieldApply first') < help.indexOf('./fieldapply start'))
+  assert.match(
+    help,
+    /\$env:FIELDAPPLY_BROKER_URL='https:\/\/sponsor\.example'; node bin\/fieldapply\.mjs start/,
+  )
+})
