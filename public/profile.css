@@ -168,10 +168,10 @@ label.drop {
   height: 30px;
   color: var(--link);
 }
-.drop > span,
 .hint.danger {
   color: var(--bad);
 }
+.drop > span,
 .drop .hint {
   display: grid;
 }

@@ -83,7 +83,7 @@ export function profile() {
       'about',
       'These details fill in matching boxes on application forms. Enter them exactly as you want employers to see them.',
       `<div class="grid">${input('first', 'First name', 'autocomplete="given-name"')}${input('last', 'Last name', 'autocomplete="family-name"')}
-      ${input('full', 'Full name as you write it' + optional, 'autocomplete="name" maxlength="120"', 'Only if it isn’t simply the two above. With a single name, enter it here and in the first box.')}
+      <div class="span">${input('full', 'Full name as you write it' + optional, 'autocomplete="name" maxlength="120"', 'Only if it isn’t simply the two above. With a single name, enter it here and in the first box.')}</div>
       ${input('email', 'Email', 'type="email" autocomplete="email"')}${input('phone', 'Phone', 'type="tel" autocomplete="tel"')}
       ${input('city', 'City' + optional, 'autocomplete="address-level2"')}${input('residence', 'State' + optional, 'autocomplete="address-level1"')}
       ${input('country', 'Country' + optional, 'autocomplete="country-name"')}${input('linkedin', 'LinkedIn' + optional, 'type="url" placeholder="https://linkedin.com/in/you"')}
@@ -91,7 +91,7 @@ export function profile() {
     ) +
     part(
       'resume',
-      'Employers receive this file as it is. FieldApply doesn’t rewrite it.',
+      'Employers receive this file as it is, named Resume.pdf. FieldApply doesn’t rewrite it.',
       `<label class="drop"><input type="file" name="pdf" accept="application/pdf">${icon('file')}<span><b id="pdfName">${
         app.state.resume ? esc(app.state.resume) : 'Drop your résumé here'
       }</b><span class="hint" id="pdfHint" role="status">${
