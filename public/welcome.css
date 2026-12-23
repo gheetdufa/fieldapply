@@ -9,13 +9,13 @@
 }
 .welcome h1 {
   max-width: 13ch;
-  font-size: clamp(38px, 5.4vw, 60px);
+  font-size: clamp(2.375rem, 5.4vw, 3.75rem);
   line-height: 0.98;
 }
 .welcome > p {
   max-width: 37ch;
   margin-top: 16px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   color: #e6ecff;
 }
 .finder {
@@ -35,21 +35,21 @@
 }
 .finder button {
   padding-inline: 24px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .finder small {
   grid-column: 1/-1;
 }
 /* Below this width a stretched scene would put the plane and sun behind the words.
    Keep it at a fixed size instead and let the rows run on underneath. */
-@media (max-width: 1040px) {
+@media (max-width: 65em) {
   .welcome {
     background:
       url('/field.svg#tall') right 50px / 1180px 900px no-repeat,
       linear-gradient(#2344d6 50%, #ffc91f 50%);
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 50em) {
   .welcome {
     background-position:
       right -80px top 50px,
@@ -59,7 +59,7 @@
     max-width: 30ch;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 56.25em) {
   .finder {
     grid-template-columns: 1fr 1fr;
     margin-top: 72px;
@@ -68,7 +68,7 @@
     grid-column: 1/-1;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   .welcome {
     margin-inline: -16px;
     padding: 30px 16px 20px;
@@ -99,12 +99,12 @@
 }
 .fields b {
   margin-right: 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .fields button {
   min-height: 34px;
   padding: 5px 12px;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   color: #2b1f00;
   background: #fff3c9;
   border-color: transparent;
@@ -129,7 +129,7 @@
 }
 .trio p,
 .paths p {
-  font-size: 14.5px;
+  font-size: 0.90625rem;
 }
 .demo {
   display: grid;
@@ -148,13 +148,13 @@
   gap: 10px;
   margin: 0;
   padding: 8px 10px 8px 13px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ink);
   background: var(--surface);
   border-radius: 8px;
 }
 .demo .fill b {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--ok);
 }
 .demo .fill.ask {
@@ -186,13 +186,13 @@
 .paths button {
   margin-top: 14px;
 }
-@media (max-width: 800px) {
+@media (max-width: 50em) {
   .trio,
   .paths > div {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   .fields {
     flex-wrap: nowrap;
     margin-inline: -16px;
@@ -218,7 +218,7 @@
   flex: 1;
 }
 .hero h2 {
-  font-size: 31px;
+  font-size: 1.9375rem;
 }
 .hero p {
   max-width: 54ch;
@@ -231,7 +231,7 @@
   width: 250px;
   margin: -12px 0;
 }
-@media (max-width: 800px) {
+@media (max-width: 50em) {
   .hero {
     padding: 22px;
   }

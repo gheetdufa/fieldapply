@@ -29,7 +29,7 @@ body:has(dialog[open]) {
 }
 .bar h2 {
   flex: 1;
-  font: 700 16px/1.3 var(--text);
+  font: 700 1rem/1.3 var(--text);
   letter-spacing: -0.012em;
 }
 .bar button {
@@ -68,7 +68,7 @@ body:has(dialog[open]) {
     opacity: 0;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   .bar {
     padding-left: 18px;
   }
@@ -104,7 +104,7 @@ dialog.sheet > .pad {
     transform: translateX(28px);
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   dialog.sheet {
     border-radius: 0;
   }
@@ -114,12 +114,12 @@ dialog.sheet > .pad {
   gap: 14px;
 }
 .job-head h2 {
-  font-size: 27px;
+  font-size: 1.6875rem;
 }
 .job-head .tile {
   width: 48px;
   height: 48px;
-  font-size: 23px;
+  font-size: 1.4375rem;
 }
 .job-head .pill {
   margin-top: 10px;
@@ -128,7 +128,7 @@ dialog.sheet > .pad {
   display: flex;
   gap: 10px;
   padding: 13px 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink);
   background: var(--sunken);
   border-radius: 10px;
@@ -152,19 +152,19 @@ dialog.sheet > .pad {
   background: var(--ok-soft);
 }
 .posting {
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.6;
 }
 .posting h4 {
   margin: 20px 0 2px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .posting p {
   margin: 6px 0 0;
   color: var(--ink);
 }
 .sent {
-  font-size: 14px;
+  font-size: 0.875rem;
   border: 1px solid var(--line);
   border-radius: 10px;
 }
@@ -184,7 +184,7 @@ dialog.sheet > .pad {
   color: var(--dim);
 }
 .fit {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .fit ul {
   margin-top: 8px;
@@ -226,7 +226,7 @@ dialog.sheet > .pad {
 .foot small {
   flex-basis: 100%;
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   .foot {
     padding: 12px 18px;
   }
@@ -265,7 +265,7 @@ dialog.sheet > .pad {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--dim);
 }
@@ -275,7 +275,7 @@ dialog.sheet > .pad {
 }
 .flow b {
   display: block;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--ink);
 }
 .pad details + details {
@@ -289,12 +289,12 @@ dialog.sheet > .pad {
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: baseline;
   gap: 12px 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .terms dd {
   color: var(--dim);
 }
-@media (max-width: 500px) {
+@media (max-width: 31.25em) {
   .flow {
     grid-template-columns: 1fr 1fr;
   }
@@ -310,7 +310,7 @@ dialog.sheet > .pad {
   display: grid;
   gap: 8px;
   padding-left: 18px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--dim);
   list-style: disc;
 }
@@ -331,7 +331,7 @@ dialog.sheet > .pad {
   gap: 12px;
   width: 100%;
   padding: 9px 14px 9px 9px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .people span:nth-child(2) {
   flex: 1;
@@ -357,7 +357,7 @@ dialog.sheet > .pad {
 }
 .pad section.stack p {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .balance {
   display: flex;
@@ -366,7 +366,7 @@ dialog.sheet > .pad {
   gap: 4px 10px;
 }
 .balance b {
-  font: 700 44px/1 var(--display);
+  font: 700 2.75rem/1 var(--display);
   letter-spacing: -0.04em;
 }
 .balance span {
@@ -404,7 +404,7 @@ progress::-moz-progress-bar {
 }
 .error {
   padding: 12px 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--bad);
   background: var(--bad-soft);
   border-radius: 10px;

@@ -17,7 +17,7 @@ button,
   gap: 8px;
   min-height: 40px;
   padding: 8px 15px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.005em;
@@ -86,7 +86,7 @@ button:disabled {
 /* Fields */
 label,
 legend {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 label:not(.check) {
@@ -100,7 +100,7 @@ label:not(.check) {
 }
 .hint {
   color: var(--dim);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 400;
   line-height: 1.45;
 }
@@ -112,7 +112,7 @@ textarea {
   max-width: 100%;
   min-height: 42px;
   padding: 9px 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 400;
   line-height: 1.45;
   background: var(--surface);
@@ -174,7 +174,7 @@ fieldset {
 .span {
   grid-column: 1/-1;
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -183,7 +183,7 @@ fieldset {
   input:not([type='checkbox'], [type='radio']),
   select,
   textarea {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 

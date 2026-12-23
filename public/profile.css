@@ -5,7 +5,7 @@
   align-content: start;
 }
 .field > .name {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .tokens {
@@ -30,7 +30,7 @@
 .chosen li {
   display: inline-flex;
   align-items: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   background: var(--sunken);
   border-radius: 6px;
 }
@@ -62,7 +62,7 @@
   outline: 0;
 }
 .problem {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--bad);
 }
 .problem:empty {
@@ -122,7 +122,7 @@
 }
 .part header p {
   max-width: 64ch;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .short {
   max-width: 200px;
@@ -136,7 +136,7 @@
   justify-self: start;
   margin-left: -8px;
 }
-@media (max-width: 960px) {
+@media (max-width: 60em) {
   .settings {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -145,7 +145,7 @@
     display: none;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   .part {
     margin-inline: -16px;
     padding: 20px 16px;
@@ -174,7 +174,7 @@ label.drop {
   display: grid;
 }
 .drop b {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .drop input[type='file'] {
   position: absolute;
@@ -212,7 +212,7 @@ label.drop {
   font-weight: 600;
   color: var(--ink);
 }
-@media (max-width: 700px) {
+@media (max-width: 43.75em) {
   .savebar {
     flex-wrap: wrap;
     bottom: 0;

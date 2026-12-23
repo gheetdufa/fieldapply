@@ -4,7 +4,8 @@
 html {
   color: var(--ink);
   background: var(--bg);
-  font: 15px/1.5 var(--text);
+  /* Sizes are in rem so the browser's own text size setting is respected. */
+  font: 1rem/1.5 var(--text);
   accent-color: var(--brand);
   scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
@@ -29,21 +30,22 @@ ol {
   list-style: none;
 }
 body {
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
 h1,
 h2 {
-  font: 700 38px/1.05 var(--display);
+  font: 700 2.375rem/1.05 var(--display);
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
 h2 {
-  font-size: 25px;
+  font-size: 1.5625rem;
   line-height: 1.12;
   letter-spacing: -0.028em;
 }
 h3 {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.012em;
@@ -56,7 +58,7 @@ small,
 .small {
   display: block;
   color: var(--dim);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 a,
@@ -84,7 +86,7 @@ svg {
 }
 code {
   display: block;
-  font: 13px/1.55 var(--mono);
+  font: 0.8125rem/1.55 var(--mono);
   padding: 10px 12px;
   background: #060a17;
   color: #eef1fb;
@@ -94,7 +96,7 @@ kbd {
   display: inline-block;
   min-width: 24px;
   padding: 2px 6px;
-  font: 600 12px/1.4 var(--mono);
+  font: 600 0.75rem/1.4 var(--mono);
   text-align: center;
   background: var(--surface);
   border: 1px solid var(--line-strong);
@@ -148,7 +150,7 @@ details p {
   justify-content: space-between;
   gap: 20px;
   padding: 12px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   border-top: 1px solid var(--line);
 }
 .coverage li > :last-child {
