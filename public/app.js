@@ -634,7 +634,8 @@ document.addEventListener('submit', async (e) => {
       modal.close()
       const { here } = await mutate('arm', {
         confirm: values.get('confirm'),
-        version: app.state.version,
+        // The profile as it was shown, so a change made elsewhere since then is refused.
+        version: form.dataset.version,
       })
       if (!here || !live()) return
       const sent = app.state.attempts - before

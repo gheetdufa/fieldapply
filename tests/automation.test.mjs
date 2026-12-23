@@ -469,3 +469,48 @@ test('Interface asks for the form tools before it touches a job', async () => {
     await app.close()
   }
 })
+test('Turning on auto-apply is refused when the profile changed behind the open window', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage()
+  p.setDefaultTimeout(4500)
+  try {
+    const { id } = app.engine.view()
+    const save = (first) =>
+      app.engine.action({
+        id,
+        op: 'save',
+        profile: {
+          ...newProfile('design'),
+          first,
+          last: 'Person',
+          email: 'test@example.invalid',
+          phone: '2025550143',
+        },
+        resume: { name: 'cv.pdf', data: Buffer.from('%PDF-1.4\n%%EOF').toString('base64') },
+      })
+    await save('First')
+    const shown = app.engine.view(id).version
+    await p.goto(app.url)
+    await p.evaluate(() => {
+      const button = document.createElement('button')
+      button.dataset.act = 'enable'
+      document.body.append(button)
+      button.click()
+    })
+    await p.locator('#enable').waitFor()
+    await save('Second')
+    // The page has caught up with the change, but the window still shows the first name.
+    await p.waitForResponse((r) => r.url().includes('/state'), { timeout: 9000 })
+    await p.locator('#enable [name=confirm]').fill('APPLY')
+    const [request] = await Promise.all([
+      p.waitForRequest((r) => r.url().endsWith('/action')),
+      p.getByRole('button', { name: 'Turn on and send' }).click(),
+    ])
+    assert.equal(request.postDataJSON().version, shown)
+    await p.getByText('This profile changed after you opened that window.').waitFor()
+    assert.equal(app.engine.view(id).armed, '')
+  } finally {
+    await p.close()
+    await app.close()
+  }
+})

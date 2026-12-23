@@ -68,7 +68,7 @@ export function enable() {
     ${used ? `<div class="meaning">${icon('info')}<div><p><b>Today’s limit is already used up.</b> You can turn this on now. The next applications go out tomorrow.</p></div></div>` : ''}
     <div class="sent"><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     <ul class="plain"><li>It searches now, then every hour, and works through the queue every five minutes. Closing this tab doesn’t stop it.</li><li>Some forms receive your PDF before the final click. A click already made can’t be undone.</li><li>Only use it with employers that allow automated applications.</li></ul>
-    <form id="enable" class="stack"><label>Type APPLY to confirm<input required autocomplete="off" autocapitalize="characters" pattern="APPLY" name="confirm" placeholder="APPLY"></label></form>`,
+    <form id="enable" class="stack" data-version="${esc(state.version)}"><label>Type APPLY to confirm<input required autocomplete="off" autocapitalize="characters" pattern="APPLY" name="confirm" placeholder="APPLY"></label></form>`,
     {
       foot:
         btn('close', 'Not now') +

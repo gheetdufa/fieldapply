@@ -144,6 +144,12 @@ export function refreshPanel() {
   form.dataset.spent = String(limitReached())
   const error = $('#modalError').outerHTML
   morph($('.foot'), error + footing(app.job))
+  // The button just started to mean "send now". Give a tap that was already on its way time to miss.
+  const button = $('.foot .primary')
+  if (turned && live() && button) {
+    button.disabled = true
+    setTimeout(() => (button.disabled = false), 1500)
+  }
   if (turned)
     alertUser(
       live()
