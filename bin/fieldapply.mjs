@@ -4,6 +4,8 @@ import { parseArgs } from 'node:util'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { tools, validate } from '../lib/agent.mjs'
+import { clean } from '../lib/domain.mjs'
+import { statuses, meaning } from '../public/status.js'
 
 const help = `FieldApply  ·  find, check and send job applications from this computer
 
@@ -191,7 +193,34 @@ const words = {
   blocked: 'on hold',
   skipped: 'skipped',
 }
-export function format(result) {
+// Employers wrote the title, questions and description, so each is kept to one line.
+function posting(j, command) {
+  const section = (title, rows) => (rows.length ? ['', title, ...rows] : [])
+  const question = ({ label, options, required }) => {
+    const more = options?.length > 12 ? ' and ' + (options.length - 12) + ' more' : ''
+    const choices = options?.length ? '\n      ' + options.slice(0, 12).map(clean).join(' / ') + more : ''
+    return '  - ' + clean(label) + (required ? '' : ' (optional)') + choices
+  }
+  const why = (j.status !== 'blocked' && j.note) || j.blocked || meaning[j.status]
+  return [
+    clean(j.title),
+    '  ' + [j.company, j.location, j.mode].map(clean).filter(Boolean).join(' · '),
+    '  ' + j.url,
+    '  ' + j.id,
+    '',
+    statuses[j.status] + '. ' + clean(why),
+    ...section(
+      'Check these yourself',
+      j.checks.map((x) => '  - ' + clean(x)),
+    ),
+    ...section('The form asks', j.prompts.map(question)),
+    ...section('About the job', command === 'inspect' ? [] : [clean(j.description) || 'No description.']),
+    '',
+    'Answering, approving and sending happen in the app.',
+  ].join('\n')
+}
+export function format(result, command) {
+  if (result.prompts) return posting(result, command)
   if (Array.isArray(result)) return result.map((p) => p.label + '  ·  ' + p.id).join('\n')
   if (result.items) {
     const rows = result.items.map((j) => {
@@ -316,7 +345,9 @@ async function main() {
     return
   }
   const print = (result) =>
-    console.log(json ? JSON.stringify(result) : format(result).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' '))
+    console.log(
+      json ? JSON.stringify(result) : format(result, command).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' '),
+    )
   if (command === 'pause') return print(await call(port, command))
   if (command === 'mcp') return stdio(port)
   if (command === 'agent') {

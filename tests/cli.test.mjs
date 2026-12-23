@@ -6,6 +6,10 @@ import { join } from 'node:path'
 import { createServer } from 'node:http'
 import { execFile, spawn } from 'node:child_process'
 import { invoke } from '../lib/agent.mjs'
+import { format } from '../bin/fieldapply.mjs'
+import { createEngine } from '../lib/engine.mjs'
+import { newProfile } from '../lib/domain.mjs'
+import { sampleJob } from '../lib/sample.mjs'
 import { start } from '../server.mjs'
 
 const folder = (t) => {
@@ -93,4 +97,67 @@ test('MCP pause and ping answer while a slow call is still running', { timeout: 
   child.stdin.end()
   await Promise.all([until(2), until(3)])
   assert.ok(replies.findIndex((r) => r.id === 2) < replies.findIndex((r) => r.id === 3))
+})
+
+// A real profile with one job from a made-up board, and a form check that returns `outcome`.
+async function board(t, outcome) {
+  const item = { ...sampleJob('1', 'Designer', 'Acme', 'Boston, MA'), kind: 'greenhouse', slug: 'acme' }
+  const engine = createEngine(folder(t), {
+    driver: async () => structuredClone(outcome),
+    search: async () => ({ jobs: [item], stats: [{ source: 'greenhouse:acme', count: 1 }], offsets: {} }),
+    importJob: async () => ({ ...item, id: 'greenhouse:acme:link', imported: true }),
+  })
+  const { id } = engine.view()
+  const profile = { ...newProfile('general'), titles: 'Designer', boards: 'greenhouse:acme' }
+  await engine.action({ op: 'save', id, profile })
+  await invoke(engine, 'refresh')
+  return { engine, id, job: item.id }
+}
+const ask = [
+  { key: 'q', label: 'Can you work\nnights?', type: 'select', options: ['Yes', 'No'], required: true },
+]
+
+test('CLI and agents see the state the app shows, with the reason a check stopped', async (t) => {
+  const human = 'Verification or sign-in required.'
+  const stopped = await board(t, { status: 'manual', note: human })
+  for (const command of ['inspect', 'show']) {
+    const seen = await invoke(stopped.engine, command, { job: stopped.job })
+    assert.equal(seen.status, 'manual')
+    assert.equal(seen.note, human)
+    assert.match(format(seen), /Apply on their site\. Verification or sign-in required/)
+  }
+
+  const plain = await board(t, { status: 'ready', review: { signature: 's', ask: [], fill: [] } })
+  await invoke(plain.engine, 'add', { url: 'https://example.com/a' })
+  const link = 'greenhouse:acme:link'
+  const status = () => plain.engine.view().jobs.find((j) => j.id === link).status
+  assert.equal((await invoke(plain.engine, 'inspect', { job: link })).status, status())
+  assert.equal(status(), 'qualify')
+
+  const asks = await board(t, { status: 'questions', review: { signature: 's', ask, fill: [] } })
+  const before = await invoke(asks.engine, 'inspect', { job: asks.job })
+  assert.equal(before.questions, 1)
+  assert.match(format(before, 'inspect'), /The form asks\n {2}- Can you work nights\?\n {6}Yes \/ No/)
+  assert.doesNotMatch(format(before, 'inspect'), /About the job/)
+  assert.match(format(before, 'show'), /About the job/)
+  const { token } = await asks.engine.action({ op: 'detail', id: asks.id, jobId: asks.job })
+  const values = { q: 'Yes' }
+  await asks.engine.action({
+    op: 'approve',
+    id: asks.id,
+    jobId: asks.job,
+    token,
+    signature: 's',
+    confirm: true,
+    values,
+  })
+  const after = await invoke(asks.engine, 'show', { job: asks.job })
+  assert.deepEqual([after.status, after.questions, after.prompts], ['ready', 0, []])
+  assert.equal((await invoke(asks.engine, 'jobs')).items[0].questions, 0)
+  await asks.engine.action({
+    op: 'save',
+    id: asks.id,
+    profile: { ...asks.engine.view().profile, titles: 'Nurse' },
+  })
+  assert.equal((await invoke(asks.engine, 'show', { job: asks.job })).status, 'blocked')
 })
