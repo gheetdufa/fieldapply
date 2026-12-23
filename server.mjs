@@ -1,7 +1,7 @@
 import { creditClient } from './lib/credits.mjs'
 import { invoke } from './lib/agent.mjs'
 import { createServer } from 'node:http'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, realpathSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import { execFile } from 'node:child_process'
@@ -30,16 +30,30 @@ export async function start({
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
+        // Other sites can't load these files, so they can't tell that the app is running.
+        'Cross-Origin-Resource-Policy': 'same-origin',
         'Content-Security-Policy':
           "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self' data:",
       })
       res.end(type === 'application/json' ? JSON.stringify(body ?? {}) : body)
     }
     const origin = 'http://127.0.0.1:' + server.address().port
+    // The page has one address. Typing the usual alias for this computer leads there.
+    if (
+      req.method === 'GET' &&
+      req.url === '/' &&
+      req.headers.host === 'localhost:' + server.address().port
+    ) {
+      res.writeHead(302, {
+        Location: origin + '/',
+        'Cache-Control': 'no-store',
+      })
+      return res.end()
+    }
     if ('http://' + req.headers.host !== origin || (req.headers.origin && req.headers.origin !== origin))
       return send(403, {})
-    const url = new URL(req.url, origin)
     try {
+      const url = new URL(origin + req.url)
       if (req.method === 'GET' && Object.hasOwn(resources, url.pathname)) {
         const [path, type] = resources[url.pathname]
         const file = readFileSync(new URL('./public/' + path, import.meta.url))
@@ -54,7 +68,10 @@ export async function start({
           presets,
           states,
           sponsored: !!sponsor,
+          sponsor: sponsor || '',
           formChecks: Object.values(availability()).every(Boolean),
+          folder: fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]$/, ''),
+          windows: process.platform === 'win32',
         })
       if (
         req.method === 'POST' &&
@@ -76,7 +93,11 @@ export async function start({
       }
       send(404, {})
     } catch (error) {
-      send(400, { error: error.message.slice(0, 350) })
+      send(400, {
+        error: error.message.slice(0, 350),
+        field: error.field,
+        code: error.code,
+      })
     }
   })
   await new Promise((resolve, reject) => server.on('error', reject).listen(port, '127.0.0.1', resolve))
@@ -100,7 +121,8 @@ export async function start({
     },
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const main = process.argv[1]
+if (main && existsSync(main) && import.meta.url === pathToFileURL(realpathSync(main)).href) {
   const app = await start()
   console.log(
     'FieldApply is open at ' +
@@ -108,7 +130,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       '\nLeave this window open while using the app. Press Control-C to stop.',
   )
   if (process.argv.includes('--open')) execFile('open', [app.url])
-  for (const sig of ['SIGINT', 'SIGTERM'])
+  // Closing the terminal window sends SIGHUP. Without this, sending could go on with no window.
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'])
     process.on(sig, async () => {
       await app.close()
       process.exit(0)
