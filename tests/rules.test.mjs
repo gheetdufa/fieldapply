@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { plan } from '../lib/answers.mjs'
+import { approval, plan } from '../lib/answers.mjs'
 import { resources } from '../lib/assets.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
 import { contains, list, places, statesIn } from '../lib/catalog.mjs'
@@ -288,4 +288,29 @@ test('Rules: a question about US states is only answered with a US state', () =>
     assert.deepEqual(filled(planned(profile, ask)), values)
     assert.equal(asked.length, 2 - values.length)
   }
+})
+test('Rules: optional questions that stay blank are named and don’t affect the signature', () => {
+  const form = [
+    field('Why this job?', { type: 'textarea' }),
+    field('Portfolio', { required: false }),
+    field('Phone', { required: false }),
+    field('LinkedIn', { required: false }),
+    field('Cover letter', { type: 'file', required: false }),
+    field('Send me news', { type: 'toggle', options: ['Yes'], required: false }),
+    field('Years of experience', { required: false }),
+    field('', { required: false }),
+  ]
+  const review = planned({}, form)
+  assert.deepEqual(review.left, [
+    { label: 'Portfolio', type: 'text' },
+    { label: 'LinkedIn', type: 'text' },
+    { label: 'Cover letter', type: 'file' },
+    { label: 'Send me news', type: 'toggle' },
+    { label: 'A question without a label', type: 'text' },
+  ])
+  assert.equal(review.ask.length, 2)
+  assert.deepEqual(review.issues, [])
+  const { signature } = approval(review, { 'q:Why this job?': 'It fits.' })
+  assert.equal(signature, review.signature)
+  assert.match(review.profile, /^[a-f0-9]{64}$/)
 })
