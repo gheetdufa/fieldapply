@@ -234,7 +234,9 @@ export function format(result, command, args = {}) {
   if (Array.isArray(result)) return result.map((p) => p.label + '  ·  ' + p.id).join('\n')
   if (result.items) {
     const rows = result.items.map((j) => {
-      const about = [j.company, j.location, statuses[j.status], j.time?.slice(0, 16).replace('T', ' ')]
+      // Local time, as in the app. Daily limits count by local day too.
+      const time = j.time && new Date(j.time).toLocaleString('sv-SE').slice(0, 16)
+      const about = [j.company, j.location, statuses[j.status], time]
       return [j.title, '  ' + about.filter(Boolean).join(' · '), '  ' + (j.url || j.id)].join('\n')
     })
     if (silent(result.coverage)) return unanswered(result.coverage)[0]

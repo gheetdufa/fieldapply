@@ -233,3 +233,16 @@ test('CLI says when employers did not answer', async (t) => {
   for (const extra of [[], ['--json']])
     assert.equal((await cli(server.address().port, ['search', '--query', 'Nurse', ...extra])).code, 1)
 })
+
+test('CLI history shows local time and keeps the exact time in JSON', async (t) => {
+  const { engine, port } = await app(t)
+  await engine.action({ op: 'reset' })
+  const { token } = await engine.action({ op: 'detail', id: 'demo', jobId: 'sample:license' })
+  await engine.action({ op: 'skip', id: 'demo', jobId: 'sample:license', token })
+  const [{ time }] = engine.view('demo').history
+  const show = async (TZ, ...more) => (await cli(port, ['history', '--demo', ...more], { env: { TZ } })).out
+  const local = (timeZone) => new Date(time).toLocaleString('sv-SE', { timeZone }).slice(0, 16)
+  for (const zone of ['America/Los_Angeles', 'Asia/Tokyo'])
+    assert.ok((await show(zone)).includes('Skipped · ' + local(zone)))
+  assert.equal(JSON.parse(await show('Asia/Tokyo', '--json')).items[0].time, time)
+})
