@@ -1,2 +1,15 @@
 #!/bin/sh
-exec node "$(dirname "$0")/bin/fieldapply.mjs" "$@"
+# Follow links, so this also works from a shortcut in another folder.
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=$(dirname "$self")/$link ;;
+  esac
+done
+if ! command -v node >/dev/null 2>&1; then
+  echo "FieldApply needs Node 22 or later. Install the LTS version from https://nodejs.org, then try again." >&2
+  exit 1
+fi
+exec node "$(dirname "$self")/bin/fieldapply.mjs" "$@"

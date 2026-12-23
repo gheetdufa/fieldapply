@@ -3,7 +3,8 @@ import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 import { spawn } from 'node:child_process'
 import { dirname } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { realpathSync } from 'node:fs'
 import { installSteps, tools, validate } from '../lib/agent.mjs'
 import { clean } from '../lib/domain.mjs'
 import { statuses, meaning } from '../public/status.js'
@@ -414,7 +415,15 @@ async function main() {
   print(result)
   if (silent(result.coverage)) process.exitCode = 1
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+// Node gives this module's real path, but the path as typed may go through a link.
+const started = () => {
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+  } catch {
+    return false
+  }
+}
+if (started())
   main().catch((err) => {
     const message =
       err.code === 'EADDRINUSE' ? 'FieldApply may already be running at http://127.0.0.1:4248' : err.message

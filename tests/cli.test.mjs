@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:http'
@@ -18,10 +18,13 @@ const folder = (t) => {
   return dir
 }
 // Every run names a port, so a test can never reach an app this person is really using.
-const cli = (port, args, { env = {}, file = './fieldapply' } = {}) =>
+const cli = (port, args, { env = {}, file = './fieldapply', before = [] } = {}) =>
   new Promise((resolve) =>
-    execFile(file, [...args, '--port', String(port)], { env: { ...process.env, ...env } }, (e, out, err) =>
-      resolve({ code: e ? e.code : 0, out, err, all: out + err }),
+    execFile(
+      file,
+      [...before, ...args, '--port', String(port)],
+      { env: { ...process.env, ...env } },
+      (e, out, err) => resolve({ code: e ? e.code : 0, out, err, all: out + err }),
     ),
   )
 async function app(t) {
@@ -274,4 +277,18 @@ test('CLI status names its profile and the one that is sending', async (t) => {
     [false, true],
   )
   await invoke(engine, 'pause')
+})
+
+test('CLI runs through a linked folder or a linked command', async (t) => {
+  const dir = folder(t)
+  symlinkSync(process.cwd(), join(dir, 'app folder'))
+  mkdirSync(join(dir, 'bin'))
+  symlinkSync('../app folder/fieldapply', join(dir, 'bin/fieldapply'))
+  symlinkSync(join(dir, 'bin/fieldapply'), join(dir, 'fa'))
+  for (const file of ['app folder/fieldapply', 'app folder/bin/fieldapply.mjs', 'bin/fieldapply', 'fa']) {
+    const r = await cli(1, ['help'], { file: join(dir, file) })
+    assert.match(r.out, /Start here/, file + r.err)
+  }
+  const none = await cli(1, ['help'], { env: { PATH: dir }, file: '/bin/sh', before: ['fieldapply'] })
+  assert.match(none.err, /needs Node 22 or later/)
 })
