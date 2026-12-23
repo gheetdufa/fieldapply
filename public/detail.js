@@ -4,23 +4,12 @@ import { $, btn, check, esc, facts, readable, tileFor } from './html.js'
 import { icon } from './icons.js'
 import { morph } from './morph.js'
 import { plural, setupSteps } from './next.js'
+import { prose } from './prose.js'
 import { alertUser, dialog, showing } from './shell.js'
 import { complete, explain, groups, pill } from './status.js'
 import { action, app, demo, limitReached, live } from './store.js'
 import { ago, stamp } from './time.js'
 
-// Boards send one long string with bullets between blocks. Short lines without an
-// ending are almost always headings.
-function prose(text) {
-  return readable(text || 'This posting has no description here. Open the original to read it.')
-    .split(' • ')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) =>
-      line.length < 64 && !/[.,;!?]$/.test(line) ? `<h4>${esc(line)}</h4>` : `<p>${esc(line)}</p>`,
-    )
-    .join('')
-}
 function ask(f, i, prompts, saved = {}) {
   const repeated = prompts.filter((prompt) => prompt.label === f.label)
   const kind = f.multiple ? 'select all that apply' : f.options.length ? 'choose one' : 'enter a response'

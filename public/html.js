@@ -8,11 +8,28 @@ export const esc = (x) =>
   )
 // Some boards encode their text twice. Undo the leftover for display only, because
 // a job's stored wording is part of the version an approval belongs to.
-const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+const named = {
+  ...{ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ' },
+  ...{ mdash: '—', ndash: '–', hellip: '…', bull: '•', middot: '·', shy: '', times: '×', deg: '°' },
+  ...{ lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“', rdquo: '”', bdquo: '„', laquo: '«', raquo: '»' },
+  ...{ euro: '€', pound: '£', yen: '¥', cent: '¢', copy: '©', reg: '®', trade: '™', sect: '§' },
+  ...{ szlig: 'ß', aelig: 'æ', AElig: 'Æ', oelig: 'œ', OElig: 'Œ', oslash: 'ø', Oslash: 'Ø' },
+  ...{ frac12: '½', iexcl: '¡', iquest: '¿' },
+}
+// Accented letters are named after the letter and its mark, like uuml and Eacute.
+const marks = { grave: 0x300, acute: 0x301, circ: 0x302, tilde: 0x303, uml: 0x308, ring: 0x30a, cedil: 0x327 }
+function letter(name) {
+  const [, base, mark] = name.match(/^([A-Za-z])([a-z]+)$/) ?? []
+  if (!Object.hasOwn(marks, mark ?? '')) return ''
+  const made = (base + String.fromCodePoint(marks[mark])).normalize()
+  return made.length === 1 ? made : ''
+}
 export const readable = (x) =>
-  String(x ?? '').replace(/&(?:#(\d{1,6})|(amp|lt|gt|quot|apos|nbsp));/g, (_, code, name) =>
-    name ? named[name] : String.fromCodePoint(Number(code)),
-  )
+  String(x ?? '').replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]\w{1,9}));/gi, (raw, number, hex, name) => {
+    if (name) return Object.hasOwn(named, name) ? named[name] : letter(name) || raw
+    const code = number ? Number(number) : parseInt(hex, 16)
+    return code < 0x110000 ? String.fromCodePoint(code) : raw
+  })
 export const btn = (act, label, k = '', cls = '', item = '') =>
   '<button type="button" class="' +
   cls +

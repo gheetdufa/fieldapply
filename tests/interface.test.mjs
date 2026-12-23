@@ -150,7 +150,7 @@ test('Interface history joins a result to its own attempt and keeps an interrupt
 })
 test('Interface shows double-encoded board text as words and still escapes it', () => {
   assert.equal(readable('New Jersey &amp; Maryland&#8217;s'), 'New Jersey & Maryland\u2019s')
-  assert.equal(readable('R&D &copy; 5 < 6'), 'R&D &copy; 5 < 6')
+  assert.equal(readable('R&D &nosuch; 5 < 6'), 'R&D &nosuch; 5 < 6')
   assert.equal(esc(readable('&lt;img onerror=x&gt;')), '&lt;img onerror=x&gt;')
   assert.equal(readable(null), '')
 })

@@ -19,6 +19,8 @@ import {
 } from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
 import { readControls } from '../lib/controls.mjs'
+import { readable } from '../public/html.js'
+import { prose } from '../public/prose.js'
 import { start } from '../server.mjs'
 
 after(closeBrowser)
@@ -475,4 +477,39 @@ test('Rules: a license written in full counts, and one that doesn’t count says
     licenseIssue({ ...p, field: 'general' }, { ...p.credentials[0], type: 'RN' }, '2026-01-01'),
     '',
   )
+})
+test('Rules: codes a board leaves in its text are shown as the characters they stand for', () => {
+  for (const [text, shown] of [
+    ['$72,500 &mdash; $160,000', '$72,500 — $160,000'],
+    ['F&uuml;r unser B&uuml;ro &ndash; ab 52.000 &euro;', 'Für unser Büro – ab 52.000 €'],
+    ['Pr&#xE4;mie, Stra&szlig;e, &Eacute;cole, ni&ntilde;o', 'Prämie, Straße, École, niño'],
+    ['It&rsquo;s &#8220;fine&#8221;&hellip;', 'It’s “fine”…'],
+    [
+      '&nosuch; &constructor; &qacute; &#9999999; AT&T; R&D',
+      '&nosuch; &constructor; &qacute; &#9999999; AT&T; R&D',
+    ],
+  ])
+    assert.equal(readable(text), shown)
+  assert.equal(prose('&lt;img src=x&gt;'), '<p>&lt;img src=x&gt;</p>')
+})
+test('Rules: a description shows its headings and items without stray marks', () => {
+  const lines = (text) =>
+    [...prose(text).matchAll(/<(h4|p)>(.*?)<\/\1>/g)].map(([, tag, line]) => [tag, line])
+  assert.deepEqual(
+    lines(
+      '• Working Shift: • • • • You will work Monday through Friday. • • Requirements • Bilingual in Spanish • ' +
+        'CPR certified • Collect specimens as ordered • ------ • What you’ll do • Plan the week • • • ',
+    ),
+    [
+      ['h4', 'Working Shift:'],
+      ['p', 'You will work Monday through Friday.'],
+      ['h4', 'Requirements'],
+      ['p', 'Bilingual in Spanish'],
+      ['p', 'CPR certified'],
+      ['p', 'Collect specimens as ordered'],
+      ['h4', 'What you’ll do'],
+      ['p', 'Plan the week'],
+    ],
+  )
+  assert.match(prose(''), /^<p>This posting has no description here\./)
 })
