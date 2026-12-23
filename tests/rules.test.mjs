@@ -7,7 +7,7 @@ import { approval, plan } from '../lib/answers.mjs'
 import { resources } from '../lib/assets.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
 import { contains, list, places, statesIn } from '../lib/catalog.mjs'
-import { assess, missing, newProfile, sanitizeProfile, starterProfile } from '../lib/domain.mjs'
+import { assess, missing, newProfile, regions, sanitizeProfile, starterProfile } from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
 import { readControls } from '../lib/controls.mjs'
 import { start } from '../server.mjs'
@@ -359,4 +359,77 @@ test('Rules: a form’s own limits are read with its questions', async (t) => {
     fields.map((f) => f.limits),
     [{ min: '0', step: '0.01' }, { maxlength: '80' }, undefined],
   )
+})
+const licensed = (more, credentials = [{}]) => ({
+  ...newProfile('clinical'),
+  allowExact: true,
+  credentials: credentials.map((c) => ({
+    type: 'LICSW',
+    state: 'MA',
+    expires: '2099-05-31',
+    active: true,
+    independent: true,
+    ...c,
+  })),
+  ...more,
+})
+const therapist = (description, more) => job({ title: 'Therapist', location: 'Remote', description, ...more })
+
+test('Rules: degrees, small words and D.C. are not read as another state’s license', () => {
+  for (const [text, all, sure = all] of [
+    ['LICSW with an active license and an MA or MSW degree is required.', []],
+    ['LICSW OR LMHC with an active license.', []],
+    ['Must hold an active license in Washington, D.C. to apply.', ['DC']],
+    ['Licensed in Washington DC', ['DC']],
+    ['Washington State license', ['WA']],
+    ['MD or DO with a current license', []],
+    ['Psychology, MA or PhD, and a license', []],
+    ['An active MA license', ['MA'], []],
+    ['Boston, MA license required', ['MA'], []],
+    ['LICSW (MA) required', ['MA'], []],
+    ['Licensed in OR', ['OR'], []],
+    ['Licensed in NY, NJ or CT', ['NY', 'NJ', 'CT'], ['NY', 'NJ']],
+    ['Active New York LCSW license', ['NY']],
+  ]) {
+    assert.deepEqual(regions(text), all, text)
+    assert.deepEqual(regions(text, true), sure, text)
+  }
+})
+test('Rules: a review is only skipped when the posting plainly names the licensed state', () => {
+  const p = licensed({}, [{}, { state: 'DC' }])
+  const look = (text, more) => assess(p, therapist(text, more))
+  assert.deepEqual(look('Active Massachusetts LICSW license required.').checks, [])
+  for (const text of [
+    'LICSW with an active license and an MA or MSW degree is required.',
+    'LICSW OR LMHC with an active license.',
+    'An active MA LICSW license is required.',
+    'Must hold an active LICSW license in Washington, D.C. to apply.',
+  ]) {
+    assert.equal(look(text).blocked, '', text)
+    assert.ok(look(text).checks.length, text)
+  }
+  assert.ok(
+    look('Active LICSW license in DC required.', { location: 'Washington, DC', title: 'Therapist' }).checks
+      .length,
+  )
+  assert.match(look('Active Oregon LCSW license required.').blocked, /require an Oregon license/)
+  assert.match(look('Active Texas LCSW license required.').blocked, /require a Texas license/)
+  // Nothing the person can act on beside a listing that is on hold.
+  assert.doesNotMatch(look('Active Texas LCSW license required.').checks.join(), /another license/)
+})
+test('Rules: a posting with another way in asks instead of staying on hold', () => {
+  const p = licensed()
+  for (const way of [
+    'or eligible for licensure in Texas',
+    'or be license-eligible',
+    'Licensure by reciprocity is accepted',
+    'Licensure by endorsement is accepted',
+    'A Social Work Compact privilege is accepted',
+    'or in the process of getting one',
+    'or able to obtain a Texas license',
+  ]) {
+    const fit = assess(p, therapist(`Current Texas LCSW license required. ${way}.`))
+    assert.equal(fit.blocked, '', way)
+    assert.match(fit.checks.join(), /Posting references Texas/, way)
+  }
 })
