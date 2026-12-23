@@ -1,4 +1,4 @@
-import { list } from './catalog.js' // Served from lib/catalog.mjs.
+import { list, places } from './catalog.js' // Served from lib/catalog.mjs.
 import { employer, readBoard } from './employers.js'
 import { esc } from './html.js'
 import { icon } from './icons.js'
@@ -6,8 +6,11 @@ import { icon } from './icons.js'
 // Chips on top of a hidden textarea. The textarea stays the single source of truth,
 // so saving, presets and the server format are the same as typing the list by hand.
 export const split = list
+// Locations are split with care, because "Austin, TX" is one place.
+const saved = { text: split, boards: split, places }
 const readers = {
-  text: (value) => split(value),
+  text: split,
+  places,
   boards: (value) =>
     value
       .split(/[\s,;]+/)
@@ -24,16 +27,18 @@ const shortened = (value) => {
 }
 const labels = {
   text: (value) => (value === '*' ? 'Any title' : value),
+  places: (value) => value,
   boards: (value) => employer(shortened(value)).name,
 }
+const glue = { text: ', ', places: '; ', boards: '\n' }
 const parts = (field) => {
   const box = field.closest('[data-tokens]')
   const kind = box.dataset.tokens
-  return { box, read: readers[kind], label: labels[kind], glue: kind === 'boards' ? '\n' : ', ' }
+  return { box, chosen: saved[kind](field.value), read: readers[kind], label: labels[kind], glue: glue[kind] }
 }
 export function showTokens(field) {
-  const { box, label } = parts(field)
-  box.querySelector('.chosen').innerHTML = split(field.value)
+  const { box, chosen, label } = parts(field)
+  box.querySelector('.chosen').innerHTML = chosen
     .map(
       (value) =>
         `<li><span>${esc(label(value))}</span><button type="button" data-token="${esc(value)}" aria-label="Remove ${esc(label(value))}">${icon('x')}</button></li>`,
@@ -41,7 +46,7 @@ export function showTokens(field) {
     .join('')
 }
 function write(field, values) {
-  field.value = values.join(parts(field).glue)
+  field.value = [...new Set(values)].join(parts(field).glue)
   showTokens(field)
   field.dispatchEvent(new Event('input', { bubbles: true }))
 }
@@ -53,7 +58,8 @@ export function addToken(input) {
   problem.textContent = ''
   if (!typed) return true
   try {
-    write(field, split([field.value, ...parts(field).read(typed)].join('\n')))
+    const { chosen, read } = parts(field)
+    write(field, [...chosen, ...read(typed)])
     input.value = ''
     return true
   } catch (error) {
@@ -65,14 +71,16 @@ document.addEventListener('keydown', (e) => {
   const input = e.target.closest?.('[data-tokens] input')
   // Enter also picks a word in Chinese, Japanese and Korean keyboards.
   if (!input || e.isComposing) return
-  if (e.key === 'Enter' || (/^[,，、،]$/.test(e.key) && input.value.trim())) {
+  // A comma can also be the middle of a place, so locations wait for Enter.
+  const comma = /^[,，、،]$/.test(e.key) && !input.closest('[data-tokens=places]')
+  if (e.key === 'Enter' || (comma && input.value.trim())) {
     // Enter on an empty box submits the form as usual.
     if (e.key === 'Enter' && !input.value.trim()) return
     e.preventDefault()
     addToken(input)
   } else if (e.key === 'Backspace' && !input.value) {
     const field = input.closest('[data-tokens]').querySelector('textarea')
-    if (field.value) write(field, split(field.value).slice(0, -1))
+    if (field.value) write(field, parts(field).chosen.slice(0, -1))
   }
 })
 document.addEventListener('focusout', (e) => {
@@ -86,7 +94,7 @@ document.addEventListener('click', (e) => {
   const field = box.querySelector('textarea')
   write(
     field,
-    split(field.value).filter((x) => x !== button.dataset.token),
+    parts(field).chosen.filter((x) => x !== button.dataset.token),
   )
   box.querySelector('input').focus()
 })
@@ -94,7 +102,7 @@ export function tokenField({
   name,
   title,
   value,
-  kind = 'text',
+  kind = name === 'locations' ? 'places' : 'text',
   hint = '',
   placeholder = '',
   optional = false,

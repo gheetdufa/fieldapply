@@ -1,13 +1,36 @@
-import test from 'node:test'
+import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { resources } from '../lib/assets.mjs'
-import { contains, list } from '../lib/catalog.mjs'
+import { browser, closeBrowser } from '../lib/browser.mjs'
+import { contains, list, places, statesIn } from '../lib/catalog.mjs'
 import { assess, newProfile, starterProfile } from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
+import { start } from '../server.mjs'
 
+after(closeBrowser)
+const folder = (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'fieldapply-rules-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  return dir
+}
+// The profile form of a new profile, in a real browser, without a network.
+async function editor(t) {
+  const app = await start({ dir: folder(t), offline: true, port: 0 })
+  const page = await (await browser()).newPage({ viewport: { width: 1200, height: 900 } })
+  page.setDefaultTimeout(4500)
+  t.after(async () => {
+    await page.close()
+    await app.close()
+  })
+  await page.goto(app.url)
+  await page.getByRole('button', { name: 'Set up profile', exact: true }).click()
+  const box = (name) => page.getByLabel('Add to ' + name)
+  const chips = (name) => page.locator('[data-tokens]', { has: box(name) }).locator('.chosen span')
+  return { app, page, box, chips: (name) => chips(name).allTextContents() }
+}
 const search = (more) => ({ ...newProfile('custom'), titles: 'Nurse', ...more })
 const job = (more) => ({ title: 'Nurse', location: 'Boston, MA', description: 'Look after people.', ...more })
 
@@ -17,8 +40,7 @@ test('Rules: every search word is matched as typed, and one already saved can’
       assert.doesNotThrow(() => assess(search({ [field]: word }), job({ title: 'Store Manager 2' })), word)
   assert.equal(contains('Manager {2} nights', 'manager {2}'), true)
   assert.equal(contains('Manager 2', 'Manager {2}'), false)
-  const dir = mkdtempSync(join(tmpdir(), 'fieldapply-rules-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const dir = folder(t)
   createEngine(dir)
   const path = join(dir, 'profiles.json')
   const data = JSON.parse(readFileSync(path, 'utf8'))
@@ -72,4 +94,82 @@ test('Rules: nurses are found under the usual names, and a different name is con
   for (const typed of ['RN', 'nurses', 'Nursing'])
     assert.match(starterProfile('general', typed).boards, /greenhouse:honor/, typed)
   assert.doesNotMatch(starterProfile('general', 'Harpist').boards, /greenhouse:honor/)
+})
+test('Rules: a city with its state or country is one place, and lists of places still work', () => {
+  for (const [typed, expected] of [
+    ['Springfield, MA', ['Springfield, MA']],
+    ['Boston, Chicago', ['Boston', 'Chicago']],
+    ['Boston, MA, Chicago, IL', ['Boston, MA', 'Chicago, IL']],
+    ['Boston, New York, Chicago', ['Boston', 'New York', 'Chicago']],
+    ['New York, Boston, MA', ['New York', 'Boston, MA']],
+    ['Albany, New York', ['Albany, New York']],
+    ['MA, RI, CT', ['MA', 'RI', 'CT']],
+    ['Texas, Florida', ['Texas', 'Florida']],
+    ['Remote, TX', ['Remote', 'TX']],
+    ['Washington DC', ['Washington, DC']],
+    ['Lebanon, NH', ['Lebanon, NH']],
+    ['Toronto, ON, Canada; Berlin, DE', ['Toronto, ON, Canada', 'Berlin, DE']],
+    ['Berlin, Deutschland', ['Berlin, Deutschland']],
+    ['Paris, London, Berlin', ['Paris', 'London', 'Berlin']],
+    ['Boston; MA', ['Boston', 'MA']],
+  ]) {
+    assert.deepEqual(places(typed), expected)
+    // Saving the chips and reading them back changes nothing.
+    assert.deepEqual(places(places(typed).join('; ')), expected)
+  }
+})
+test('Rules: a job matches a typed place only when it is there', () => {
+  const near = (locations, location) => !!assess(search({ locations }), job({ location }))
+  for (const [typed, location] of [
+    ['Boston, MA', 'Boston, MA'],
+    ['Boston, MA', 'Hybrid - Boston, MA / New York, NY'],
+    ['Falls Church, VA', 'Falls Church'],
+    ['Washington, DC', 'Washington, D.C.'],
+    ['New York, NY', 'New York City'],
+    ['Portland, OR', 'Portland, Oregon, United States'],
+    ['Toronto, CA', 'Toronto, ON'],
+    ['London, UK', 'London, United Kingdom'],
+    ['California, USA', 'San Francisco, CA'],
+    ['Zurich', 'Zürich, Schweiz'],
+    ['Boston, Chicago', 'Chicago, IL'],
+    ['MA', 'Boston, MA'],
+    ['massachusetts', 'Boston, MA'],
+    ['New York', 'Buffalo, NY'],
+    ['Delaware', 'Newark, DE'],
+    ['Milan, Italy', 'Milan, MI, Italy'],
+  ])
+    assert.equal(near(typed, location), true, typed + ' in ' + location)
+  for (const [typed, location] of [
+    ['Worcester, MA', 'Boston, MA'],
+    ['Chicago, IL', 'Oak Brook, IL'],
+    ['Portland, OR', 'Portland, ME'],
+    ['Portland, OR', 'Salem, OR'],
+    ['Washington, DC', 'Seattle, WA'],
+    ['WA', 'Washington, DC'],
+    ['New York, NY', 'Buffalo, NY'],
+    ['Toronto, CA', 'San Francisco, CA'],
+    ['London, UK', 'Manchester, UK'],
+    ['Berlin, DE', 'Wilmington, DE'],
+    ['Bengaluru, IN', 'Indianapolis, IN'],
+    ['Delaware', 'Berlin, DE'],
+    ['California', 'Toronto, CA'],
+    ['OR', 'London OR Dublin'],
+    ['Michigan', 'Milan, MI, Italy'],
+    ['Boston, MA', 'Remote'],
+  ])
+    assert.equal(near(typed, location), false, typed + ' in ' + location)
+  assert.deepEqual(statesIn('New York, NY; Washington, DC; US-CA-Remote'), ['NY', 'DC', 'CA'])
+})
+test('Rules: locations keep a typed city and state in one chip', async (t) => {
+  const { app, page, box, chips } = await editor(t)
+  await box('locations').click()
+  await page.keyboard.type('Springfield, MA')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Denver, Austin, TX')
+  await page.keyboard.press('Enter')
+  assert.deepEqual(await chips('locations'), ['Springfield, MA', 'Denver', 'Austin, TX'])
+  await page.getByRole('button', { name: 'Remove Denver', exact: true }).click()
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click()
+  await page.waitForSelector('.hero')
+  assert.equal(app.engine.view().profile.locations, 'Springfield, MA; Austin, TX')
 })
