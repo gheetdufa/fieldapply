@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { plan } from '../lib/answers.mjs'
 import { resources } from '../lib/assets.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
 import { contains, list, places, statesIn } from '../lib/catalog.mjs'
@@ -238,4 +239,37 @@ test('Rules: a phone needs a number and an email needs a full address before sav
   // One saved before this check still counts as missing.
   assert.equal(missing(search({ ...person, boards: 'lever:x' }), pdf).length, 0)
   assert.equal(missing(search({ ...person, phone: 'abc', boards: 'lever:x' }), pdf).length, 1)
+})
+const field = (label, more) => ({
+  key: 'q:' + label,
+  label,
+  type: 'text',
+  options: [],
+  required: true,
+  ...more,
+})
+const planned = (profile, fields, job = { version: 'v' }) =>
+  plan({ id: 'a', resume: pdf, profile: search({ ...person, ...profile }) }, job, [
+    field('Resume', { type: 'file', resume: true }),
+    ...fields,
+  ])
+const filled = ({ fill }) => fill.slice(1).map((f) => f.value)
+test('Rules: the missing contact detail is named, and one name is enough once confirmed', () => {
+  const lacks = (more) => missing(sanitizeProfile(search({ ...person, boards: 'lever:x', ...more })), pdf)
+  assert.deepEqual(lacks({}), [])
+  assert.deepEqual(lacks({ last: '' }), ['name, email and phone (last name missing)'])
+  assert.deepEqual(lacks({ first: '', email: '' }), ['name, email and phone (first name, email missing)'])
+  assert.deepEqual(lacks({ first: 'Suharto', last: '', full: 'Suharto' }), [])
+  assert.equal(Object.hasOwn(sanitizeProfile(search({ full: ' ' })), 'full'), false)
+
+  const names = [field('Full name'), field('Last name')]
+  assert.deepEqual(filled(planned({}, names)), ['Riley Okafor', 'Okafor'])
+  const one = planned({ first: 'Suharto', last: '', full: 'Suharto' }, names)
+  assert.deepEqual(filled(one), ['Suharto'])
+  assert.deepEqual(
+    one.ask.map((f) => f.label),
+    ['Last name'],
+  )
+  assert.deepEqual(filled(planned({ first: '小明', last: '王', full: '王小明' }, names)), ['王小明', '王'])
+  assert.equal(planned({ last: '' }, names).ask.length, 2)
 })
