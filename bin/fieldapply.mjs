@@ -178,6 +178,12 @@ async function ensure(port) {
     return start()
   }
 }
+// Closing the window sends SIGHUP. Playwright listens for it too, and that alone would keep
+// this process, and auto-apply, running without a window.
+function stopWith(app) {
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+    process.on(signal, () => app.close().finally(() => process.exit(0)))
+}
 // The sponsor address that was asked for now, if the app that is already open doesn't use it.
 async function unusedSponsor(port) {
   const file = new URL('../sponsor.json', import.meta.url)
@@ -424,11 +430,7 @@ async function main() {
   Keep this window open while you use it. Closing the browser tab is fine.
   Auto-apply starts off every time. Press Control-C to stop.`)
     show()
-    for (const s of ['SIGINT', 'SIGTERM'])
-      process.on(s, async () => {
-        await app.close()
-        process.exit(0)
-      })
+    stopWith(app)
     return
   }
   const print = (result) =>
@@ -451,7 +453,10 @@ async function main() {
       return
     }
     const local = await ensure(port)
-    if (local) console.error('FieldApply started for this session at ' + url)
+    if (local) {
+      stopWith(local)
+      console.error('FieldApply started for this session at ' + url)
+    }
     try {
       const [bin, params] = launch
       const child = spawn(bin, params, { stdio: 'inherit', env: process.env })

@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -378,6 +379,8 @@ async function installed(t) {
     const text = readFileSync(join(dir, name), 'utf8').replaceAll('4248', String(port))
     writeFileSync(join(dir, name), text)
   }
+  const modules = ['node_modules', '../auto_apply/node_modules'].find((path) => existsSync(path))
+  symlinkSync(realpathSync(modules), join(dir, 'node_modules'))
   const stubs = join(dir, 'stubs')
   mkdirSync(stubs)
   for (const name of ['open', 'xdg-open'])
@@ -419,4 +422,13 @@ test('CLI start says when the open app does not use the sponsor address', { time
   assert.equal((await run(['serve'], sponsor)).code, 0)
   second.child.kill('SIGTERM')
   await second.ended
+})
+
+test('CLI stops the app when its window closes, also after a form check', { timeout: 30000 }, async (t) => {
+  const { run, open } = await installed(t)
+  const { child, ended } = await open()
+  assert.equal((await run(['practice'])).code, 0)
+  child.kill('SIGHUP')
+  assert.deepEqual(await ended, { code: 0, signal: null })
+  assert.match((await run(['status'])).err, /offline/)
 })
