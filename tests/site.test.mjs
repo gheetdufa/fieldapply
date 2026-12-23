@@ -4,9 +4,10 @@ import { request } from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { randomUUID } from 'node:crypto'
 import { service } from '../broker/server.mjs'
 import { signupSettings } from '../broker/signup.mjs'
-import { ledger, dollar } from '../broker/ledger.mjs'
+import { ledger, dollar, hold } from '../broker/ledger.mjs'
 import { creditClient } from '../lib/credits.mjs'
 import { newDevice } from '../lib/device.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
@@ -296,7 +297,7 @@ test('Credits accept the link people are given but never a plain http address', 
       base,
     )
 })
-test('A refused code says why and leaves the connection alone', async (t) => {
+test('A refused code says why, and a declined request says when to ask again', async (t) => {
   const s = await site(t)
   const call = desktop(t, s)
   const old = s.db.invite('friend')
@@ -304,6 +305,22 @@ test('A refused code says why and leaves the connection alone', async (t) => {
   await assert.rejects(call('redeem', old), /wrong, expired or already used/)
   await assert.rejects(call('redeem', 'invite_' + 'a'.repeat(64)), /wrong, expired or already used/)
   assert.equal((await call('balance')).connected, true)
+  assert.equal((await call('balance')).nextRequest, null)
+  const { token } = s.db.redeem(s.db.invite('spender'), newDevice().publicKey)
+  // Spend down to $5, a cent at a time, within the daily limits.
+  for (let i = 0; i < 1500; i++) {
+    s.offset += i % 100 ? 61000 : 86400001
+    s.db.settle(s.db.reserve(token, randomUUID(), 'job'), hold)
+  }
+  const asked = s.db.request(token)
+  assert.deepEqual([asked.pending, asked.nextRequest], [true, null])
+  const time = Date.now() + s.offset
+  s.db.decide(1, null)
+  const { pending, declined, canRequest, nextRequest } = s.db.balance(token)
+  assert.deepEqual([pending, declined, canRequest], [false, true, false])
+  assert.ok(Math.abs(nextRequest - time - 86400000) < 5000)
+  s.offset += 86400001
+  assert.equal(s.db.balance(token).canRequest, true)
 })
 // The real page with the sponsor's answers written by the test. No sponsor is contacted.
 async function screen(t) {
@@ -358,6 +375,16 @@ test('Credits open at once and always offer something that can help', async (t) 
   assert.match(
     await open({ ...connected, connected: false }),
     /If your sponsor sent you one[^]*signing in lasts ten minutes[^]*one profile on one computer/,
+  )
+  const soon = Date.now() + 3600000
+  assert.match(
+    await open({ ...connected, declined: true, nextRequest: soon }),
+    /declined your last request\. You can ask again (today|tomorrow) after \d/,
+  )
+  assert.match(await open({ ...connected, canRequest: false }), /You can ask for more tomorrow\./)
+  assert.match(
+    await open({ ...connected, declined: true, canRequest: true }),
+    /declined[^]*Ask for more credit/,
   )
   // An answer that arrives after the person left must not reopen the dialog.
   let release

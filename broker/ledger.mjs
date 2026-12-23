@@ -84,13 +84,16 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
     const spent = one('SELECT coalesce(sum(cost),0) n FROM usage WHERE id=?', a.id).n
     const request = one('SELECT decision,ts FROM requests WHERE id=? ORDER BY number DESC LIMIT 1', a.id)
     const remaining = Math.max(0, a.grant_usd - spent)
+    const pending = request?.decision === 'pending'
+    // When the daily limit on asking ends, for someone low enough to ask.
+    const nextRequest = remaining <= 5 * dollar && !pending ? (request?.ts ?? 0) + day : null
     return {
       remaining,
       granted: a.grant_usd,
-      pending: request?.decision === 'pending',
-      canRequest:
-        remaining <= 5 * dollar &&
-        (!request || (request.decision !== 'pending' && request.ts <= now() - day)),
+      pending,
+      declined: request?.decision === 'denied',
+      nextRequest,
+      canRequest: nextRequest !== null && nextRequest <= now(),
     }
   }
   return {

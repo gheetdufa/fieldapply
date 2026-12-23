@@ -1,6 +1,7 @@
 import { $, btn, esc } from './html.js'
 import { dialog, modal } from './shell.js'
 import { app, credit } from './store.js'
+import { clock } from './time.js'
 
 export const dollars = (value, places = 4) => '$' + (value / 1000000).toFixed(places)
 const title = 'Credits'
@@ -56,8 +57,22 @@ function view(c) {
   const share = c.granted ? Math.max(0, Math.min(100, (c.remaining / c.granted) * 100)) : 0
   return `<div class="balance"><b>${dollars(c.remaining, 2)}</b><span>left of ${dollars(c.granted, 2)}</span><progress max="100" value="${share}" aria-label="Credit left"></progress></div>
       <p>Open a job and choose <b>AI checklist</b> to use it. Each one costs up to one cent.</p>
-      ${c.pending ? note('<p>You asked for more credit. The sponsor hasn’t answered yet.</p>') : c.canRequest ? btn('refill', 'Ask for more credit', '', 'primary') : '<small>You can ask for more once you have $5 or less, up to once a day.</small>'}
+      ${more(c)}
       <details><summary>Reconnect or disconnect</summary><p>To replace this connection, get a new code on ${esc(c.host)}. Credits work in one profile on one computer at a time. If you lose this computer, ask the sponsor to revoke it.</p>${redeemForm()}${disconnect()}</details>`
+}
+// Asking for more: possible now, waiting for an answer, or not yet.
+function more(c) {
+  if (c.pending) return note('<p>You asked for more credit. The sponsor hasn’t answered yet.</p>')
+  const low = c.remaining <= 5000000
+  const answer = low && c.declined ? 'The sponsor declined your last request. ' : ''
+  if (c.canRequest)
+    return `${answer && note(`<p>${answer}You can ask again.</p>`)}${btn('refill', 'Ask for more credit', '', 'primary')}`
+  if (!low) return '<small>You can ask for more once you have $5 or less, up to once a day.</small>'
+  // Older sponsors don't say when, only that it is too soon.
+  const next = new Date(c.nextRequest || Date.now() + 864e5)
+  const day = next.toDateString() === new Date().toDateString() ? 'today' : 'tomorrow'
+  const time = c.nextRequest ? ' after ' + clock(c.nextRequest) : ''
+  return note(`<p>${answer}You can ask ${answer ? 'again' : 'for more'} ${day}${time}.</p>`)
 }
 export function redeemForm() {
   return '<form id="redeem" class="inline"><label>Connection code<input type="password" name="invite" autocomplete="off" placeholder="invite_…" maxlength="71" pattern="invite_[0-9a-f]{64}" required></label><button class="primary">Connect</button></form>'
