@@ -28,6 +28,9 @@ export function signupSettings(env) {
 }
 // Shared links often gain a tracking query or a trailing slash. Neither changes the page.
 export const pagePath = (url) => url.split('?')[0].replace(/(.)\/$/, '$1')
+// Only names a visitor could have typed. Loopback, addresses and container names are how a
+// proxy or a health check reaches this service, so redirecting those could loop.
+const publicName = (host) => /\.[a-z][a-z0-9-]*\.?$/.test(host)
 const again = '<p><a class="button" href="/signup">Start again</a></p>'
 const without =
   '<p>FieldApply still works without credits. Searching, checking forms and applying are free.</p><p><a class="button" href="/#start">See how to start</a></p>'
@@ -128,12 +131,13 @@ export function signupHandler(db, config, send = fetch) {
     if (++count > 300) return busy(res)
     try {
       if (req.method === 'GET' && path !== '/auth/google') {
-        // Old Railway bookmarks must load the form on the origin that can submit it.
-        // The redirect destination comes only from trusted configuration.
-        const host = req.headers.host?.toLowerCase().replace(/:443$/, '')
-        if (host?.endsWith('.up.railway.app') && host !== new URL(origin).hostname) {
+        // The form only works on the configured origin, so any other name moves there. The
+        // destination comes only from trusted configuration, and the query is dropped.
+        const host = req.headers.host?.toLowerCase().replace(/:443$/, '') || ''
+        if (host !== new URL(origin).hostname && publicName(host)) {
           res.writeHead(302, {
-            Location: origin + '/signup',
+            // Old Railway bookmarks were all for the sign-in page.
+            Location: origin + (host.endsWith('.up.railway.app') ? '/signup' : path),
             'Cache-Control': 'no-store',
             'Referrer-Policy': 'no-referrer',
           })

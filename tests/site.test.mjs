@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { request } from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -189,4 +190,30 @@ test('Someone who can’t get credits is shown how to use the app without them',
     assert.match(body, /still works without credits[^]*href="\/#start"/)
     assert.doesNotMatch(body, /Start again|[Oo]wner|invite_[a-f0-9]/)
   }
+})
+test('Any other public name moves to the address where sign-in works', async (t) => {
+  const { url } = await site(t)
+  const visit = (host, path) =>
+    new Promise((resolve, reject) =>
+      request(url + path, { headers: { host } }, (res) => {
+        res.resume()
+        resolve([res.statusCode, res.headers.location])
+      })
+        .on('error', reject)
+        .end(),
+    )
+  assert.deepEqual(await visit('www.sponsor.example', '/?utm_source=a'), [302, origin + '/'])
+  assert.deepEqual(await visit('WWW.sponsor.example:443', '/signup/?code=x'), [302, origin + '/signup'])
+  assert.deepEqual(await visit('sponsor.example.', '/signup'), [302, origin + '/signup'])
+  // A code is never carried to another address.
+  assert.deepEqual(await visit('www.sponsor.example', '/auth/google?code=x&state=y'), [403, undefined])
+  for (const host of [
+    'sponsor.example',
+    'sponsor.example:443',
+    'localhost:4250',
+    '10.0.0.4',
+    '[::1]:80',
+    'broker',
+  ])
+    assert.deepEqual(await visit(host, '/signup'), [200, undefined], host)
 })
