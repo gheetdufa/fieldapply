@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:http'
+import { createServer as createSocket } from 'node:net'
 import { execFile, spawn } from 'node:child_process'
 import { invoke } from '../lib/agent.mjs'
 import { format, statusKey } from '../bin/fieldapply.mjs'
@@ -335,4 +336,30 @@ test('CLI and the Mac launcher refuse a Node that is too old and say what to ins
     assert.equal((await launch(process.execPath)).out, 'ran start\n')
     assert.match((await launch(old)).out, /needs Node 22 or later[\s\S]*nodejs\.org/)
   }
+})
+
+test('CLI tells a free port from a paused app and from another program', async (t) => {
+  const listen = (server) =>
+    new Promise((resolve) =>
+      server.listen(0, '127.0.0.1', () => (t.after(() => server.close()), resolve(server.address().port))),
+    )
+  const other = await listen(createServer((req, res) => res.end('<h1>Something else</h1>')))
+  const raw = await listen(createSocket((socket) => socket.end('hello\n')))
+  // A paused app still accepts connections. It just never answers.
+  const paused = await listen(createSocket((socket) => t.after(() => socket.destroy())))
+  for (const port of [other, raw]) {
+    const r = await cli(port, ['status'])
+    assert.equal(r.code, 1)
+    assert.match(r.err, new RegExp(`^Another program is using port ${port}, .*Close that program`))
+  }
+  assert.match((await cli(paused, ['status'])).err, /without answering.*Control-Z.*Close that window/)
+  const doctor = await cli(paused, ['doctor'])
+  assert.match(doctor.out, /– App can’t be reached at .*\n {6}Something is holding port/)
+  assert.doesNotMatch(doctor.out, /fieldapply start/)
+  assert.match(JSON.parse((await cli(other, ['doctor', '--json'])).out).problem, /Another program/)
+  const gone = createSocket()
+  const free = await listen(gone)
+  await new Promise((resolve) => gone.close(resolve))
+  assert.match((await cli(free, ['status'])).err, /^FieldApply is offline\. Start it with/)
+  assert.match((await cli(free, ['doctor'])).out, /– App is not running\n {6}\.\/fieldapply start/)
 })

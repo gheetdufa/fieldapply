@@ -47,18 +47,37 @@ export const endpoint = (port) => {
   if (!/^\d{1,5}$/.test(String(port)) || +port < 1 || +port > 65535) throw Error('Invalid local port.')
   return 'http://127.0.0.1:' + Number(port)
 }
+const trouble = (code, message) => Object.assign(Error(message), { code })
+// Finds the running app. Each way this can fail needs something different from the person.
+async function connect(port) {
+  const url = endpoint(port)
+  let page = ''
+  try {
+    page = await (await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(4000) })).text()
+  } catch (error) {
+    const reason = error.cause?.code
+    if (['EPERM', 'EACCES'].includes(reason))
+      throw trouble('blocked', `This session isn’t allowed to connect to ${url}. Try another terminal.`)
+    if (reason === 'ECONNREFUSED')
+      throw trouble('offline', 'FieldApply is offline. Start it with ./fieldapply start in another terminal.')
+    if (error.name === 'TimeoutError')
+      throw trouble(
+        'stuck',
+        `Something is holding port ${port} without answering. It is probably FieldApply, paused with Control-Z in another window. Close that window, then start FieldApply again.`,
+      )
+  }
+  const token = page.match(/name="fieldapply" content="([a-f0-9]+)"/)?.[1]
+  if (!token)
+    throw trouble(
+      'taken',
+      `Another program is using port ${port}, which FieldApply needs. Close that program or restart your computer, then start FieldApply again.`,
+    )
+  return { url, token }
+}
 export async function call(port, command, args) {
   if (command === 'pause') args = {}
   validate(command, args)
-  const url = endpoint(port)
-  let page
-  try {
-    page = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(4000) })
-  } catch {
-    throw Error('FieldApply is offline. Start it with ./fieldapply start in another terminal.')
-  }
-  const token = (await page.text()).match(/name="fieldapply" content="([a-f0-9]+)"/)?.[1]
-  if (!token) throw Error('Unrecognized local server.')
+  const { url, token } = await connect(port)
   const res = await fetch(url + '/agent', {
     method: 'POST',
     redirect: 'error',
@@ -148,6 +167,17 @@ export function agentLaunch(name, port) {
   if (name === 'claude') return [name, ['--mcp-config', JSON.stringify(entry)]]
   throw Error('Choose codex, claude or config.')
 }
+// Returns the app only when this process started it, so nobody stops one that was already open.
+async function ensure(port) {
+  try {
+    await call(port, 'status', {})
+  } catch (error) {
+    // The app only ever starts on its usual port. Two copies would overwrite each other's profiles.
+    if (error.code !== 'offline' || Number(port) !== 4248) throw error
+    const { start } = await import('../server.mjs')
+    return start()
+  }
+}
 const supported = (version) => parseInt(version.replace('v', '')) >= 22
 const nodeSite = 'Install the LTS version from https://nodejs.org'
 export function checkup(result, running) {
@@ -171,7 +201,15 @@ export function checkup(result, running) {
       agents.length ? 'Agent available: ' + agents.join(', ') : 'AI agent (optional)',
       'Install Claude Code or Codex to use one',
     ],
-    [running, running ? 'App running at ' + result.server : 'App is not running', './fieldapply start'],
+    [
+      running,
+      running
+        ? 'App running at ' + result.server
+        : result.problem
+          ? 'App can’t be reached at ' + result.server
+          : 'App is not running',
+      result.problem || './fieldapply start',
+    ],
   ]
   return lines
     .map(([ok, name, fix]) => (ok ? '  ✓ ' : '  – ') + name + (ok || !fix ? '' : '\n      ' + fix))
@@ -343,22 +381,22 @@ async function main() {
     }
     const running = await call(port, 'status', {}).then(
       () => true,
-      () => false,
+      (error) => {
+        if (error.code !== 'offline') result.problem = error.message
+        return false
+      },
     )
     console.log(json ? JSON.stringify({ ...result, supported: current, running }) : checkup(result, running))
     return
   }
   if (command === 'serve' || command === 'start') {
     if (Number(port) !== 4248)
-      throw Error('The persistent app uses port 4248 to avoid two writers sharing a profile.')
+      throw Error(
+        'FieldApply always runs on port 4248, so two copies can’t change the same profile. Leave out --port.',
+      )
     const show = () => (command === 'start' || open) && openBrowser(url)
-    const { start } = await import('../server.mjs')
-    let app
-    try {
-      app = await start()
-    } catch (error) {
-      if (error.code !== 'EADDRINUSE') throw error
-      await call(port, 'status', {})
+    const app = await ensure(port)
+    if (!app) {
       console.log('FieldApply is already running at ' + url)
       return show()
     }
@@ -393,15 +431,8 @@ async function main() {
       console.log(JSON.stringify(launch, null, 2))
       return
     }
-    let local
-    try {
-      await call(port, 'status', {})
-    } catch (e) {
-      if (!e.message.includes('offline') || Number(port) !== 4248) throw e
-      const { start } = await import('../server.mjs')
-      local = await start()
-      console.error('FieldApply started for this session at ' + url)
-    }
+    const local = await ensure(port)
+    if (local) console.error('FieldApply started for this session at ' + url)
     try {
       const [bin, params] = launch
       const child = spawn(bin, params, { stdio: 'inherit', env: process.env })
@@ -435,7 +466,9 @@ const started = () => {
 if (started())
   main().catch((err) => {
     const message =
-      err.code === 'EADDRINUSE' ? 'FieldApply may already be running at http://127.0.0.1:4248' : err.message
+      err.code === 'EADDRINUSE'
+        ? 'Port 4248 was just taken. Run ./fieldapply doctor to see what to do.'
+        : err.message
     console.error(process.argv.includes('--json') ? JSON.stringify({ error: message }) : message)
     process.exitCode = 1
   })

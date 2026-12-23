@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Double-click to start FieldApply and open it in your browser.
 cd "${0:A:h}"
+NODE=""
 for candidate in /opt/homebrew/bin/node /usr/local/bin/node "$(command -v node)"; do
   # An older Node can come first on this list, so take the first one that is new enough.
   [[ -x "$candidate" && "$("$candidate" -p 'parseInt(process.versions.node)' 2>/dev/null)" == <22-> ]] && NODE="$candidate" && break
