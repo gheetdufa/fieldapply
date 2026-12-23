@@ -538,3 +538,37 @@ test('Rules: a link to an embedded form gives the employer it names, or says it 
   assert.equal(employer('greenhouse:constructor').name, 'Constructor')
   assert.equal(employer('greenhouse:doordashusa').name, 'DoorDash')
 })
+test('Rules: a pasted list becomes one chip per line, and only the links that fail stay behind', async (t) => {
+  const { page, box, chips } = await editor(t)
+  const paste = (name, text) =>
+    box(name).evaluate((input, text) => {
+      input.focus()
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text', text)
+      input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    }, text)
+  const before = await chips('job titles')
+  await paste('job titles', 'Barista\r\nBaker\n\nPastry Chef\n')
+  assert.deepEqual(await chips('job titles'), [...before, 'Barista', 'Baker', 'Pastry Chef'])
+  await paste('locations', 'Austin, TX\nBoston, MA')
+  assert.deepEqual(await chips('locations'), ['Austin, TX', 'Boston, MA'])
+  const known = await chips('employers')
+  await paste(
+    'employers',
+    'https://boards.greenhouse.io/acme\nhttps://acme.wd5.myworkdayjobs.com/x\nhttps://jobs.lever.co/birch',
+  )
+  assert.deepEqual(await chips('employers'), [...known, 'Acme', 'Birch'])
+  assert.equal(await box('employers').inputValue(), 'https://acme.wd5.myworkdayjobs.com/x')
+  await page.getByText('“https://acme.wd5.myworkdayjobs.com/x” isn’t from a supported job board').waitFor()
+})
+test('Rules: holding Backspace stops at the chips', async (t) => {
+  const { page, box, chips } = await editor(t)
+  const before = await chips('job titles')
+  await box('job titles').fill('No')
+  for (let i = 0; i < 6; i++) await page.keyboard.down('Backspace')
+  await page.keyboard.up('Backspace')
+  assert.deepEqual(await chips('job titles'), before)
+  assert.equal(await box('job titles').inputValue(), '')
+  await page.keyboard.press('Backspace')
+  assert.deepEqual(await chips('job titles'), before.slice(0, -1))
+})

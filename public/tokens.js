@@ -8,14 +8,23 @@ import { icon } from './icons.js'
 export const split = list
 // Locations are split with care, because "Austin, TX" is one place.
 const saved = { text: split, boards: split, places }
+// What was typed, as values to add. Links that can't be read stay in the box, with the reason.
 const readers = {
-  text: split,
-  places,
-  boards: (value) =>
-    value
-      .split(/[\s,;]+/)
-      .filter(Boolean)
-      .map(readBoard),
+  text: (value) => ({ values: split(value) }),
+  places: (value) => ({ values: places(value) }),
+  boards(value) {
+    const values = [],
+      left = []
+    let problem = ''
+    for (const link of value.split(/[\s,;]+/).filter(Boolean))
+      try {
+        values.push(readBoard(link))
+      } catch (error) {
+        left.push(link)
+        problem ||= error.message
+      }
+    return { values, left: left.join(' '), problem }
+  },
 }
 // A saved profile can still hold full board links.
 const shortened = (value) => {
@@ -53,19 +62,13 @@ function write(field, values) {
 export function addToken(input) {
   const box = input.closest('[data-tokens]')
   const field = box.querySelector('textarea')
-  const problem = box.querySelector('.problem')
-  const typed = input.value.trim()
-  problem.textContent = ''
-  if (!typed) return true
-  try {
-    const { chosen, read } = parts(field)
-    write(field, [...chosen, ...read(typed)])
-    input.value = ''
-    return true
-  } catch (error) {
-    problem.textContent = error.message
-    return false
-  }
+  const { chosen, read } = parts(field)
+  const { values, left = '', problem = '' } = read(input.value.trim())
+  box.querySelector('.problem').textContent = problem
+  // Empty the box first, so whoever listens for the change sees only what is left in it.
+  input.value = left
+  if (values.length) write(field, [...chosen, ...values])
+  return !left
 }
 document.addEventListener('keydown', (e) => {
   const input = e.target.closest?.('[data-tokens] input')
@@ -78,10 +81,21 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !input.value.trim()) return
     e.preventDefault()
     addToken(input)
-  } else if (e.key === 'Backspace' && !input.value) {
+  } else if (e.key === 'Backspace' && !input.value && !e.repeat) {
+    // Holding the key stops at the typed text. Each chip takes a press of its own.
     const field = input.closest('[data-tokens]').querySelector('textarea')
     if (field.value) write(field, parts(field).chosen.slice(0, -1))
   }
+})
+// The box would join pasted lines with spaces, turning a list into one long phrase.
+document.addEventListener('paste', (e) => {
+  const input = e.target.closest?.('[data-tokens] input')
+  const text = e.clipboardData?.getData('text').trim() ?? ''
+  if (!input || !/[\r\n]/.test(text)) return
+  e.preventDefault()
+  input.setRangeText(text.replace(/\s*[\r\n]\s*/g, '; '), input.selectionStart, input.selectionEnd, 'end')
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  addToken(input)
 })
 document.addEventListener('focusout', (e) => {
   const input = e.target.closest?.('[data-tokens] input')
