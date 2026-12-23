@@ -29,17 +29,19 @@ code{display:block;margin-top:10px;padding:14px 16px;font:14px/1.5 ui-monospace,
 
 const landingCss = `.sky{position:relative;padding:clamp(48px,7vw,84px) 0 max(230px,23vw);color:#fff;background:#2344d6 url(${uri('field.svg', 'image/svg+xml')}) 70% bottom/max(100%,1180px) auto no-repeat}
 .sky h1{max-width:19ch;font-size:clamp(42px,7.4vw,78px);line-height:.96}.sky p{max-width:44ch;margin-top:20px;font-size:18px;color:#e6ecff}
+.sky :focus-visible{outline-color:#fff}
 .sky .button{margin-top:26px;color:#1c1500;background:var(--sun)}.sky .button:hover{background:#ffd95c}
 section.wrap{padding-block:clamp(52px,7vw,84px) 0}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:26px}
 .trio h3{margin-top:18px}.trio p{margin-top:4px;font-size:15px}
 .demo{display:grid;align-content:center;gap:7px;height:178px;padding:18px;background:#e9edf6;border-radius:16px;color:#111a33;font-size:14px;overflow:hidden}
-.demo span{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:#fff;border-radius:8px}.demo b{font-size:13px;color:#11694a}.demo .ask{background:var(--sun)}.demo .ask b{color:inherit}.demo img{height:172px;margin:auto}
+.demo span{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:#fff;border-radius:8px}.demo b{font-size:13px;color:#11694a}.demo .ask{background:var(--sun)}.demo .ask b{color:inherit}.demo img{max-width:100%;max-height:172px;margin:auto}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:26px;counter-reset:s}
 .steps li{counter-increment:s;padding-top:16px;border-top:3px solid var(--sun)}.steps li::before{content:counter(s);font:700 26px/1 Familjen,sans-serif;color:var(--link)}.steps .button{margin-top:12px}.steps h3{margin-top:8px}.steps p{margin-top:4px;font-size:15px}
 .split{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:start}
 .never{display:grid;gap:14px;margin-top:22px}.never li{padding-left:18px;border-left:3px solid var(--line)}.never b{display:block}.never span{color:var(--dim);font-size:15px}
 .end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;margin-top:72px;padding-block:22px 34px;border-top:1px solid var(--line)}
+@media(max-width:1000px){.sky p{max-width:35ch}.trio,.steps{gap:20px}.demo{padding:14px;font-size:13px}.demo span{padding:7px 10px;gap:8px}.demo b{font-size:12px}}
 @media(max-width:760px){.trio,.steps,.split{grid-template-columns:minmax(0,1fr)}.sky{background-size:auto 340px;padding-bottom:262px}}`
 
 export function landing(join, download = '') {
