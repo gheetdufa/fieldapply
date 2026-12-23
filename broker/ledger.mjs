@@ -180,7 +180,8 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
     },
     redeem(code, publicKey) {
       check(deviceKey(publicKey), 'Valid device required.')
-      check(typeof code === 'string' && /^invite_[\da-f]{64}$/.test(code))
+      const refused = 'This code is wrong, expired or already used. Get a new one from your sponsor.'
+      check(typeof code === 'string' && /^invite_[\da-f]{64}$/.test(code), refused)
       return tx(() => {
         const token = secret('fa_')
         check(
@@ -192,6 +193,7 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
             hash(code),
             now(),
           ).changes === 1,
+          refused,
         )
         const account = user(token)
         run('INSERT OR REPLACE INTO devices VALUES (?,?)', account.id, publicKey)

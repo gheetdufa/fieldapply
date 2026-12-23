@@ -1,34 +1,63 @@
 import { $, btn, esc } from './html.js'
-import { dialog } from './shell.js'
+import { dialog, modal } from './shell.js'
 import { app, credit } from './store.js'
 
 export const dollars = (value, places = 4) => '$' + (value / 1000000).toFixed(places)
+const title = 'Credits'
+const about =
+  '<p>Credits pay for one optional extra, an AI checklist of what a posting requires. Searching, checking forms and applying are always free.</p>'
+const note = (html, tone = '') => `<div class="meaning ${tone}"><div>${html}</div></div>`
+const retry = () => btn('credits', 'Try again', '', 'primary')
+const disconnect = () => `<p>${btn('forget', 'Disconnect this computer', '', 'link danger')}</p>`
+
 export async function credits(op = 'balance', data = {}) {
-  let c
+  // Open straight away, so a slow sponsor never looks like a button that did nothing.
+  if (op === 'balance') dialog(title, '<p role="status">Checking your balance…</p>')
+  let html
   try {
-    c = await credit(op, data)
+    html = view(await credit(op, data))
   } catch (error) {
     if (op !== 'balance') throw error
-    return dialog('Credits', '<p>' + esc(error.message) + '</p>' + redeemForm())
+    html = `${note(`<p>${esc(error.message)}</p>`, 'handoff')}<div class="actions">${retry()}</div>
+      <details><summary>Disconnect</summary><p>This removes the saved connection from this computer. You would need a new code to connect again.</p>${disconnect()}</details>`
   }
-  const about =
-    '<p>Credits pay for one optional extra, an AI checklist of what a posting requires. Searching, checking forms and applying are always free.</p>'
+  // They may have closed this, or opened a job, while the sponsor was answering.
+  if (!modal.open || $('#dialogTitle').textContent !== title) return
+  dialog(title, html)
+  if (document.activeElement === document.body) $('#dialog [data-act=close]').focus()
+}
+function view(c) {
+  if (c.badAddress)
+    return `${about}${note(
+      '<p><b>The sponsor address doesn’t work</b></p><p><strong>FIELDAPPLY_BROKER_URL</strong> needs to look like https://fieldapply.com. Stop FieldApply, correct the address and start it again.</p>',
+      'handoff',
+    )}`
   if (!c.configured)
-    return dialog(
-      'Credits',
-      about +
-        '<div class="meaning"><div><p><b>No sponsor connected</b></p><p>If someone is sponsoring you, sign up on their site. Then start FieldApply with the address they gave you in <strong>FIELDAPPLY_BROKER_URL</strong> and come back here.</p></div></div><small>Never paste an API key into FieldApply or an agent chat.</small>',
-    )
+    return `${about}${note(
+      '<p><b>No sponsor connected</b></p><p>If someone is sponsoring you, sign up on their site. Then stop FieldApply, start it with the address they gave you in <strong>FIELDAPPLY_BROKER_URL</strong> and come back here.</p>',
+    )}<small>Never paste an API key into FieldApply or an agent chat.</small>`
+  if (c.clock)
+    return `${note(
+      '<p><b>Your computer’s clock looks wrong</b></p><p>The sponsor checks the time on each request and refused this one. Turn on automatic date and time in your computer’s settings, then try again. You’re still connected.</p>',
+      'handoff',
+    )}<div class="actions">${retry()}</div>
+      <details><summary>The clock is right</summary><p>Get a new code on ${esc(c.host)} and connect again. Your balance is kept.</p>${redeemForm()}${disconnect()}</details>`
+  if (!c.connected)
+    return `${about}${
+      c.expired
+        ? note(
+            '<p><b>This connection ended</b></p><p>It may have expired, or another computer or profile connected since. Get a new code to reconnect. Your balance is kept.</p>',
+            'handoff',
+          )
+        : ''
+    }
+      <ol class="todo-steps"><li><b>Get a code</b><p>If your sponsor sent you one, go to the next step. Otherwise sign in with Google. New accounts can get $20 while the sponsor has room. A code from signing in lasts ten minutes.</p><a class="button" rel="noreferrer" target="_blank" href="https://${esc(c.host)}/signup">Open ${esc(c.host)}</a></li>
+      <li><b>Paste your code</b><p>It works once. Credits work in one profile on one computer at a time.</p>${redeemForm()}</li></ol>`
   const share = c.granted ? Math.max(0, Math.min(100, (c.remaining / c.granted) * 100)) : 0
-  const html = c.connected
-    ? `<div class="balance"><b>${dollars(c.remaining, 2)}</b><span>left of ${dollars(c.granted, 2)}</span><progress max="100" value="${share}" aria-label="Credit left"></progress></div>
+  return `<div class="balance"><b>${dollars(c.remaining, 2)}</b><span>left of ${dollars(c.granted, 2)}</span><progress max="100" value="${share}" aria-label="Credit left"></progress></div>
       <p>Open a job and choose <b>AI checklist</b> to use it. Each one costs up to one cent.</p>
-      ${c.pending ? '<div class="meaning"><p>You asked for more credit. The sponsor hasn’t answered yet.</p></div>' : c.canRequest ? btn('refill', 'Ask for more credit', '', 'primary') : '<small>You can ask for more once you have $5 or less, up to once a day.</small>'}
-      <details><summary>Reconnect or disconnect</summary><p>Sign in again on ${esc(c.host)} to replace expired access. If you lose this computer, ask the sponsor to revoke it.</p>${redeemForm()}<p>${btn('forget', 'Disconnect this computer', '', 'link danger')}</p></details>`
-    : `${about}${c.expired ? '<div class="meaning handoff"><p>Your access expired or was revoked. Sign in again to reconnect.</p></div>' : ''}
-      <ol class="todo-steps"><li><b>Sign in with Google</b><p>New accounts can get $20 while the sponsor has room. Your existing balance is kept.</p><a class="button" rel="noreferrer" target="_blank" href="https://${esc(c.host)}/signup">Open ${esc(c.host)}</a></li>
-      <li><b>Paste your code</b><p>It works once and lasts ten minutes.</p>${redeemForm()}</li></ol>`
-  dialog('Credits', html)
+      ${c.pending ? note('<p>You asked for more credit. The sponsor hasn’t answered yet.</p>') : c.canRequest ? btn('refill', 'Ask for more credit', '', 'primary') : '<small>You can ask for more once you have $5 or less, up to once a day.</small>'}
+      <details><summary>Reconnect or disconnect</summary><p>To replace this connection, get a new code on ${esc(c.host)}. Credits work in one profile on one computer at a time. If you lose this computer, ask the sponsor to revoke it.</p>${redeemForm()}${disconnect()}</details>`
 }
 export function redeemForm() {
   return '<form id="redeem" class="inline"><label>Connection code<input type="password" name="invite" autocomplete="off" placeholder="invite_…" maxlength="71" pattern="invite_[0-9a-f]{64}" required></label><button class="primary">Connect</button></form>'
@@ -38,7 +67,7 @@ export async function makeBrief() {
   pane.textContent = 'Checking the public listing…'
   try {
     const result = await credit('brief', { jobId: app.job.id })
-    if (!result.connected) throw Error('Connect sponsored credits first.')
+    if (!result.text) throw Error('Open Credits to connect again.')
     pane.innerHTML = `<h3>Job checklist</h3><p class="brief">${esc(result.text)}</p><small>${dollars(result.charge, 6)} used · ${dollars(result.remaining)} left. Verify against the full posting.</small>`
   } catch (e) {
     pane.textContent = e.message

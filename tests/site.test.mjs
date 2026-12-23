@@ -6,9 +6,11 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { service } from '../broker/server.mjs'
 import { signupSettings } from '../broker/signup.mjs'
-import { ledger } from '../broker/ledger.mjs'
+import { ledger, dollar } from '../broker/ledger.mjs'
+import { creditClient } from '../lib/credits.mjs'
 import { newDevice } from '../lib/device.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
+import { start } from '../server.mjs'
 
 const origin = 'https://sponsor.example'
 const env = {
@@ -226,4 +228,147 @@ test('The page with the code says to stop a running app before connecting a spon
     help,
     /\$env:FIELDAPPLY_BROKER_URL='https:\/\/sponsor\.example'; node bin\/fieldapply\.mjs start/,
   )
+})
+// The desktop side of the bridge, talking to the real broker above.
+function desktop(t, broker, base = 'https://sponsor.test', send) {
+  const dir = mkdtempSync(join(tmpdir(), 'fa-desk-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const engine = {
+    view: (id) => ({ id }),
+    action: async () => ({ id: 'greenhouse:example:33', kind: 'greenhouse' }),
+  }
+  const forward = (url, options) => fetch(broker.url + new URL(url).pathname, options)
+  const client = creditClient(dir, engine, base, send || forward)
+  return (op, code, id = 'first') => client({ id, op, code, jobId: 'greenhouse:example:33' })
+}
+test('Credits name a wrong clock, a replaced connection and an unreachable sponsor apart', async (t) => {
+  const s = await site(t)
+  let down = false
+  const call = desktop(t, s, 'https://sponsor.test', (url, options) => {
+    if (down) throw TypeError('fetch failed')
+    return fetch(s.url + new URL(url).pathname, options)
+  })
+  assert.equal((await call('brief')).connected, false)
+  await assert.rejects(call('request'), /Connect/)
+  await call('redeem', s.db.invite('friend'))
+  s.offset = 5 * 60000
+  for (const op of ['balance', 'brief']) {
+    const { clock, connected, expired } = await call(op)
+    assert.deepEqual([clock, connected, expired], [true, true, undefined], op)
+  }
+  await assert.rejects(call('request'), /clock/)
+  s.offset = 0
+  assert.equal((await call('balance')).remaining, 20 * dollar)
+  down = true
+  await assert.rejects(call('balance'), /still connected/)
+  await assert.rejects(call('brief'), /may have used up to \$0\.01/)
+  down = false
+  // The same account connecting in a second profile ends the first connection.
+  await call('redeem', s.db.invite('friend', true), 'second')
+  for (const op of ['balance', 'brief']) {
+    const { expired, connected } = await call(op)
+    assert.deepEqual([expired, connected], [true, false], op)
+  }
+  assert.equal((await call('balance', undefined, 'second')).connected, true)
+})
+test('Credits accept the link people are given but never a plain http address', async (t) => {
+  const s = await site(t)
+  for (const base of ['https://sponsor.test/signup?a=1', 'sponsor.test', 'https://sponsor.test/']) {
+    const seen = []
+    const call = desktop(t, s, base, (url, options) => {
+      seen.push(url)
+      return fetch(s.url + new URL(url).pathname, options)
+    })
+    await call('redeem', s.db.invite('friend', seen.length > 0 || base !== 'https://sponsor.test/signup?a=1'))
+    assert.deepEqual(seen, ['https://sponsor.test/redeem'], base)
+  }
+  const never = () => assert.fail('No request may be sent')
+  for (const base of [
+    'http://sponsor.test',
+    'https://me:pass@sponsor.test',
+    'ftp://sponsor.test',
+    'https://',
+    'a b',
+  ])
+    assert.deepEqual(
+      await desktop(t, s, base, never)('balance'),
+      { configured: false, badAddress: true },
+      base,
+    )
+})
+test('A refused code says why and leaves the connection alone', async (t) => {
+  const s = await site(t)
+  const call = desktop(t, s)
+  const old = s.db.invite('friend')
+  await call('redeem', old)
+  await assert.rejects(call('redeem', old), /wrong, expired or already used/)
+  await assert.rejects(call('redeem', 'invite_' + 'a'.repeat(64)), /wrong, expired or already used/)
+  assert.equal((await call('balance')).connected, true)
+})
+// The real page with the sponsor's answers written by the test. No sponsor is contacted.
+async function screen(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'fa-screen-'))
+  const app = await start({ dir, offline: true, port: 0 })
+  const page = await (await browser()).newPage()
+  page.setDefaultTimeout(5000)
+  t.after(async () => {
+    await app.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const sponsor = { calls: [], answer: null }
+  await page.route(app.url + '/credits', async (route) => {
+    const { op } = route.request().postDataJSON()
+    sponsor.calls.push(op)
+    const body = await sponsor.answer(op)
+    return route.fulfill({ status: body.error ? 400 : 200, json: body })
+  })
+  await page.goto(app.url)
+  return { page, sponsor, dialog: page.locator('#dialog') }
+}
+const connected = {
+  configured: true,
+  connected: true,
+  host: 'sponsor.test',
+  remaining: 20000,
+  granted: 20000000,
+}
+test('Credits open at once and always offer something that can help', async (t) => {
+  const { page, sponsor, dialog } = await screen(t)
+  const open = async (answer) => {
+    sponsor.answer = async () => answer
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Credits' }).click()
+    await dialog.getByText('Checking your balance').waitFor({ state: 'detached' })
+    return dialog.innerText()
+  }
+  const code = dialog.locator('[name=invite]')
+  assert.match(await open({ error: 'Can’t reach sponsor.test right now.' }), /Can’t reach/)
+  assert.equal(await code.count(), 0)
+  sponsor.answer = async () => connected
+  await dialog.getByRole('button', { name: 'Try again' }).click()
+  await dialog.getByText('left of $20.00').waitFor()
+  assert.match(
+    await open({ configured: false, badAddress: true }),
+    /FIELDAPPLY_BROKER_URL needs to look like https:/,
+  )
+  assert.equal(await code.count(), 0)
+  assert.match(await open({ ...connected, clock: true }), /clock looks wrong[^]*Try again/)
+  assert.equal(await code.isVisible(), false)
+  assert.match(await open({ ...connected, connected: false, expired: true }), /another computer or profile/)
+  assert.match(
+    await open({ ...connected, connected: false }),
+    /If your sponsor sent you one[^]*signing in lasts ten minutes[^]*one profile on one computer/,
+  )
+  // An answer that arrives after the person left must not reopen the dialog.
+  let release
+  sponsor.answer = () => new Promise((resolve) => (release = () => resolve(connected)))
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Credits' }).click()
+  await dialog.getByText('Checking your balance').waitFor()
+  await page.keyboard.press('Escape')
+  const answered = page.waitForResponse('**/credits')
+  release()
+  await answered
+  await page.waitForTimeout(100)
+  assert.equal(await dialog.evaluate((d) => d.open), false)
 })
