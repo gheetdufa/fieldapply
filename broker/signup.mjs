@@ -26,6 +26,8 @@ export function signupSettings(env) {
     throw Error('Set FIELDAPPLY_DOWNLOAD_URL to a plain HTTPS link to the desktop ZIP.')
   return { origin, client, secret, site, turnstile, download }
 }
+// Shared links often gain a tracking query or a trailing slash. Neither changes the page.
+export const pagePath = (url) => url.split('?')[0].replace(/(.)\/$/, '$1')
 const random = () => randomBytes(32).toString('base64url')
 function html(res, status, title, body, widget = false) {
   const cf = widget ? 'https://challenges.cloudflare.com' : "'none'"
@@ -49,6 +51,7 @@ export function signupHandler(db, config, send = fetch) {
   const pending = new Map()
   let reset = 0,
     count = 0,
+    strays = 0,
     attempts = 0
   const fail = (
     res,
@@ -58,8 +61,15 @@ export function signupHandler(db, config, send = fetch) {
     html(
       res,
       status,
-      status === 404 ? 'Page not found' : status === 429 ? 'Too many tries' : 'That sign-in didn’t finish',
-      `<p>${status === 404 ? 'There is nothing at this address.' : msg}</p><p>Nothing was charged.</p><p><a class="button" href="/signup">Start again</a></p>`,
+      status === 429 ? 'Too many tries' : 'That sign-in didn’t finish',
+      `<p>${msg}</p><p>Nothing was charged.</p><p><a class="button" href="/signup">Start again</a></p>`,
+    )
+  const missing = (res) =>
+    html(
+      res,
+      404,
+      'Page not found',
+      '<p>There is nothing at this address. Check it for typing mistakes, or start from the home page.</p><p><a class="button" href="/">Go to the home page</a></p>',
     )
   async function provider(url, payload, token) {
     const response = await send(url, {
@@ -74,6 +84,15 @@ export function signupHandler(db, config, send = fetch) {
     return response.json()
   }
   return async (req, res) => {
+    const path = pagePath(req.url)
+    if (Date.now() >= reset) {
+      count = strays = attempts = 0
+      reset = Date.now() + 60000
+    }
+    if (!['/', '/signup', '/auth/google'].includes(path)) {
+      // Counted apart, so a scanner guessing addresses can't close the real pages.
+      return ++strays > 300 ? fail(res, 429, 'Please try again in a minute.') : missing(res)
+    }
     if (!config)
       return html(
         res,
@@ -83,13 +102,9 @@ export function signupHandler(db, config, send = fetch) {
       )
     const { origin, site, turnstile, client, secret } = config
     const callback = origin + '/auth/google'
-    if (Date.now() >= reset) {
-      count = attempts = 0
-      reset = Date.now() + 60000
-    }
     if (++count > 300) return fail(res, 429, 'Please try again in a minute.')
     try {
-      if (req.method === 'GET' && (req.url === '/' || req.url === '/signup')) {
+      if (req.method === 'GET' && path !== '/auth/google') {
         // Old Railway bookmarks must load the form on the origin that can submit it.
         // The redirect destination comes only from trusted configuration.
         const host = req.headers.host?.toLowerCase().replace(/:443$/, '')
@@ -101,7 +116,7 @@ export function signupHandler(db, config, send = fetch) {
           })
           return res.end()
         }
-        if (req.url === '/')
+        if (path === '/')
           return html(
             res,
             200,
@@ -170,7 +185,7 @@ export function signupHandler(db, config, send = fetch) {
         })
         return res.end()
       }
-      if (req.method === 'GET' && req.url.startsWith('/auth/google?')) {
+      if (req.method === 'GET' && path === '/auth/google') {
         const params = new URL(req.url, origin).searchParams
         const state = params.get('state'),
           code = params.get('code')
@@ -208,7 +223,7 @@ export function signupHandler(db, config, send = fetch) {
        <details><summary>FieldApply isn’t open, or Credits says no sponsor is connected</summary><p>Run this in the FieldApply folder, then paste the code.</p><code>FIELDAPPLY_BROKER_URL=${origin} ./fieldapply start</code></details>`,
         )
       }
-      return fail(res, 404)
+      return missing(res)
     } catch (error) {
       return fail(
         res,
