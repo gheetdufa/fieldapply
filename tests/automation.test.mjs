@@ -127,7 +127,7 @@ test('Simulated live queue is capped, persisted, duplicate-safe and off on resta
       first: 'Test',
       last: 'Applicant',
       email: 'smoke@example.invalid',
-      phone: '000',
+      phone: '2025550143',
       boards: 'greenhouse:fiction',
       titles: 'Curator',
       daily: 1,
@@ -215,7 +215,7 @@ test('UI saves a profile, switches to practice, answers an actual prompt and fit
     assert.equal((await fetch(app.url + '/state')).status, 403)
     await click('Set up profile')
     await p.locator('[name=first]').fill('Test')
-    await p.locator('[name=phone]').fill('123')
+    await p.locator('[name=phone]').fill('2025550143')
     await click('Add license')
     await p.locator('[name=type]').fill('LCSW')
     await p.locator('[name=state]').selectOption('NY')

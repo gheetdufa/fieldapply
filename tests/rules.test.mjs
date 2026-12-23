@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { resources } from '../lib/assets.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
 import { contains, list, places, statesIn } from '../lib/catalog.mjs'
-import { assess, newProfile, sanitizeProfile, starterProfile } from '../lib/domain.mjs'
+import { assess, missing, newProfile, sanitizeProfile, starterProfile } from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
 import { start } from '../server.mjs'
 
@@ -217,4 +217,25 @@ test('Rules: long lists are kept whole, or refused with a reason', () => {
       () => sanitizeProfile(search({ [key]: value })),
       (error) => /save again/.test(error.message) && error.field === key,
     )
+})
+const person = { first: 'Riley', last: 'Okafor', email: 'riley@example.invalid', phone: '(202) 555-0143' }
+const pdf = { sha: 'x' }
+test('Rules: a phone needs a number and an email needs a full address before saving', () => {
+  const save = (more) => sanitizeProfile(search({ ...person, ...more }))
+  for (const phone of [
+    '+34 612 34 56 78',
+    '202.555.0143 ext. 12',
+    '\u202a+1 (202) 555\u20110143\u202c',
+    '٠١٢٣٤٥٦٧',
+  ])
+    assert.equal(save({ phone }).phone, phone)
+  for (const phone of ['abc', 'riley@example.com', '12345', 'https://example.com/12345678'])
+    assert.throws(
+      () => save({ phone }),
+      (error) => /phone number/.test(error.message) && error.field === 'phone',
+    )
+  assert.throws(() => save({ email: 'riley@example' }), { field: 'email', message: /full email address/ })
+  // One saved before this check still counts as missing.
+  assert.equal(missing(search({ ...person, boards: 'lever:x' }), pdf).length, 0)
+  assert.equal(missing(search({ ...person, phone: 'abc', boards: 'lever:x' }), pdf).length, 1)
 })
