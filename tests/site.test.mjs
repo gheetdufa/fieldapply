@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { service } from '../broker/server.mjs'
 import { signupSettings } from '../broker/signup.mjs'
 import { ledger } from '../broker/ledger.mjs'
+import { newDevice } from '../lib/device.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
 
 const origin = 'https://sponsor.example'
@@ -100,4 +101,92 @@ test('Shared links open the page they name and unknown addresses explain themsel
   const closed = await site(t, { open: false })
   assert.match(await (await fetch(closed.url + '/signup')).text(), /Sign-up is closed/)
   assert.match(await (await fetch(closed.url + '/about')).text(), /Page not found/)
+})
+const heading = (body) => body.match(/<h1>([^<]+)/)[1]
+const post = (url, body, headers = {}) =>
+  fetch(url + '/signup', {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { origin, 'content-type': 'application/x-www-form-urlencoded', ...headers },
+    body,
+  })
+// Passes the human check and returns a way to come back from Google.
+async function begin(url) {
+  const res = await post(url, 'cf-turnstile-response=token')
+  assert.equal(res.status, 303)
+  const state = new URL(res.headers.get('location')).searchParams.get('state')
+  const cookie = res.headers.get('set-cookie').split(';')[0]
+  return async (query = 'code=demo', headers = { cookie }) => {
+    const back = await fetch(`${url}/auth/google?${query}&state=${state}`, { headers })
+    return [back.status, await back.text()]
+  }
+}
+test('A stopped sign-in names its real cause', async (t) => {
+  const { url, db } = await site(t)
+  const check = await post(url, '')
+  assert.equal(check.status, 400)
+  const unfinished = await check.text()
+  assert.equal(heading(unfinished), 'The human check didn’t finish')
+  assert.match(unfinished, /JavaScript, and an ad blocker/)
+  assert.match(
+    await (await post(url, 'cf-turnstile-response=x', { origin: 'null' })).text(),
+    /came from https:/,
+  )
+  const cancel = await begin(url)
+  const [status, body] = await cancel('error=access_denied')
+  assert.deepEqual([status, heading(body)], [400, 'You cancelled the sign-in'])
+  // The session is spent, so the same address can't be used to finish signing in.
+  assert.equal((await cancel())[0], 403)
+  assert.equal(heading((await cancel('error=access_denied'))[1]), 'You cancelled the sign-in')
+  // Nothing from the address is repeated on the page.
+  const [, other] = await (await begin(url))('error=%3Cscript%3Eserver_error')
+  assert.equal(heading(other), 'That sign-in didn’t finish')
+  assert.doesNotMatch(other, /server_error|<script/)
+  assert.equal(db.list().accounts.length, 0)
+  assert.match(await (await fetch(url + '/signup')).text(), /<noscript>[^]*needs JavaScript[^]*<\/noscript>/)
+})
+test('Reloading the page with the code neither fails, repeats the code nor makes another', async (t) => {
+  const s = await site(t)
+  const finish = await begin(s.url)
+  const [, first] = await finish()
+  const code = first.match(/invite_[a-f0-9]{64}/)[0]
+  for (const headers of [undefined, {}]) {
+    const [status, body] = await finish('code=demo', headers)
+    assert.deepEqual([status, heading(body)], [403, 'You already signed in'])
+    assert.doesNotMatch(body, /invite_[a-f0-9]/)
+    assert.match(body, /Get a new code/)
+  }
+  // The reload did not replace the code, and it still ends on time.
+  assert.equal(heading((await (await begin(s.url))())[1]), 'Wait a moment')
+  s.offset = 9.9 * 60000
+  assert.equal(s.db.redeem(code, newDevice().publicKey).pending, false)
+  assert.equal(
+    heading(await (await fetch(s.url + '/auth/google?code=a&state=b')).text()),
+    'This sign-in has ended',
+  )
+})
+test('Someone who can’t get credits is shown how to use the app without them', async (t) => {
+  const cases = [
+    ['No credits available right now', { signupLimit: 0 }, /tomorrow/],
+    ['No credits available right now', { budget: 0 }, /isn’t giving out/],
+    ['No credits available right now', {}, /isn’t giving out/, (db) => db.pause(true)],
+    [
+      'Credits are off for this account',
+      {},
+      /contact them/,
+      (db, person) => {
+        db.signup(person)
+        db.revoke(db.list().accounts[0].id)
+      },
+    ],
+  ]
+  for (const [title, limits, reason, prepare] of cases) {
+    const s = await site(t, limits)
+    prepare?.(s.db, s.person)
+    const [status, body] = await (await begin(s.url))()
+    assert.deepEqual([status, heading(body)], [400, title])
+    assert.match(body, reason)
+    assert.match(body, /still works without credits[^]*href="\/#start"/)
+    assert.doesNotMatch(body, /Start again|[Oo]wner|invite_[a-f0-9]/)
+  }
 })

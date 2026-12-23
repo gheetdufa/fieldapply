@@ -28,6 +28,28 @@ export function signupSettings(env) {
 }
 // Shared links often gain a tracking query or a trailing slash. Neither changes the page.
 export const pagePath = (url) => url.split('?')[0].replace(/(.)\/$/, '$1')
+const again = '<p><a class="button" href="/signup">Start again</a></p>'
+const without =
+  '<p>FieldApply still works without credits. Searching, checking forms and applying are free.</p><p><a class="button" href="/#start">See how to start</a></p>'
+// What a visitor sees when the ledger says no. The ledger's own words are for the app and the owner.
+const refusals = {
+  today: [
+    'No credits available right now',
+    'Today’s new sign-ups are all taken. Try again tomorrow.',
+    without,
+  ],
+  none: [
+    'No credits available right now',
+    'The sponsor isn’t giving out new credits at the moment.',
+    without,
+  ],
+  off: [
+    'Credits are off for this account',
+    'The sponsor turned this account off. If that looks wrong, contact them.',
+    without,
+  ],
+  wait: ['Wait a moment', 'You signed in less than 30 seconds ago. Wait a little, then start again.', again],
+}
 const random = () => randomBytes(32).toString('base64url')
 function html(res, status, title, body, widget = false) {
   const cf = widget ? 'https://challenges.cloudflare.com' : "'none'"
@@ -48,28 +70,29 @@ function html(res, status, title, body, widget = false) {
   res.end(title ? document(title, body, { widget }) : body)
 }
 export function signupHandler(db, config, send = fetch) {
-  const pending = new Map()
+  const pending = new Map(),
+    finished = new Map()
   let reset = 0,
     count = 0,
     strays = 0,
     attempts = 0
-  const fail = (
-    res,
-    status = 400,
-    msg = 'Sign-ins time out after five minutes, and only work in the browser tab that started them.',
-  ) =>
-    html(
-      res,
-      status,
-      status === 429 ? 'Too many tries' : 'That sign-in didn’t finish',
-      `<p>${msg}</p><p>Nothing was charged.</p><p><a class="button" href="/signup">Start again</a></p>`,
-    )
+  const fail = (res, status, text, title = 'That sign-in didn’t finish', next = again) =>
+    html(res, status, title, `<p>${text}</p>${next}`)
   const missing = (res) =>
-    html(
+    fail(
       res,
       404,
+      'There is nothing at this address. Check it for typing mistakes, or start from the home page.',
       'Page not found',
-      '<p>There is nothing at this address. Check it for typing mistakes, or start from the home page.</p><p><a class="button" href="/">Go to the home page</a></p>',
+      '<p><a class="button" href="/">Go to the home page</a></p>',
+    )
+  const busy = (res) =>
+    fail(
+      res,
+      429,
+      'A lot of people are here at once. Try again in a minute.',
+      'The site is busy',
+      '<p><a class="button" href="/">Try again</a></p>',
     )
   async function provider(url, payload, token) {
     const response = await send(url, {
@@ -91,18 +114,18 @@ export function signupHandler(db, config, send = fetch) {
     }
     if (!['/', '/signup', '/auth/google'].includes(path)) {
       // Counted apart, so a scanner guessing addresses can't close the real pages.
-      return ++strays > 300 ? fail(res, 429, 'Please try again in a minute.') : missing(res)
+      return ++strays > 300 ? busy(res) : missing(res)
     }
     if (!config)
       return html(
         res,
         404,
         'Sign-up is closed',
-        '<p>The sponsor isn’t taking new sign-ups right now. FieldApply still works on your computer without one.</p>',
+        '<p>The sponsor isn’t taking new sign-ups right now. If they sent you a code, paste it into <strong>Credits</strong> in FieldApply. You don’t need this page.</p><p>Everything except AI checklists works without credits.</p>',
       )
     const { origin, site, turnstile, client, secret } = config
     const callback = origin + '/auth/google'
-    if (++count > 300) return fail(res, 429, 'Please try again in a minute.')
+    if (++count > 300) return busy(res)
     try {
       if (req.method === 'GET' && path !== '/auth/google') {
         // Old Railway bookmarks must load the form on the origin that can submit it.
@@ -139,20 +162,29 @@ export function signupHandler(db, config, send = fetch) {
         )
       }
       if (req.method === 'POST' && req.url === '/signup') {
-        if (++attempts > 30 || pending.size >= 300)
-          return fail(res, 429, 'Too many attempts. Try again later.')
+        if (++attempts > 30 || pending.size >= 300) return busy(res)
         if (
           req.headers.origin !== origin ||
           req.headers['content-type'] !== 'application/x-www-form-urlencoded'
         )
-          return fail(res, 403)
+          return fail(
+            res,
+            403,
+            `Your browser didn’t say the form came from ${origin}, so it was refused. Open that address and sign in there. A privacy extension can also cause this.`,
+          )
         let body = ''
         for await (const chunk of req) {
           body += chunk.toString()
-          if (body.length > 4096) return fail(res, 413)
+          if (body.length > 4096) return fail(res, 413, 'The form sent more than it should. Try again.')
         }
         const response = new URLSearchParams(body).get('cf-turnstile-response')
-        if (!response || response.length > 2048) return fail(res)
+        if (!response || response.length > 2048)
+          return fail(
+            res,
+            400,
+            'Wait for the check above the button to finish, then continue. It needs JavaScript, and an ad blocker can hide it.',
+            'The human check didn’t finish',
+          )
         const check = await provider('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
           secret: turnstile,
           response,
@@ -162,7 +194,12 @@ export function signupHandler(db, config, send = fetch) {
           check.hostname !== new URL(origin).hostname ||
           check.action !== 'fieldapply_signup'
         )
-          return fail(res, 403)
+          return fail(
+            res,
+            403,
+            'Cloudflare couldn’t confirm the check. It may have expired. Start again and wait for it to finish.',
+            'The human check didn’t pass',
+          )
         const state = random(),
           cookie = random(),
           verifier = random()
@@ -190,15 +227,38 @@ export function signupHandler(db, config, send = fetch) {
         const state = params.get('state'),
           code = params.get('code')
         const session = pending.get(state)
-        if (
-          !session ||
-          session.expires < Date.now() ||
-          !req.headers.cookie?.split(/;\s*/).includes('__Host-fieldapply=' + session.cookie)
-        )
-          return fail(res, 403)
-        pending.delete(state)
-        res.setHeader('Set-Cookie', '__Host-fieldapply=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0')
-        if (!code || code.length > 2048) return fail(res)
+        const valid =
+          session?.expires >= Date.now() &&
+          req.headers.cookie?.split(/;\s*/).includes('__Host-fieldapply=' + session.cookie)
+        if (valid) {
+          pending.delete(state)
+          res.setHeader('Set-Cookie', '__Host-fieldapply=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0')
+        }
+        if (params.get('error') === 'access_denied')
+          return fail(
+            res,
+            valid ? 400 : 403,
+            'You stopped at Google. Nothing was changed or charged.',
+            'You cancelled the sign-in',
+          )
+        // A reload or the Back button lands here. The code itself is never kept or shown twice.
+        if (!valid && finished.has(state))
+          return fail(
+            res,
+            403,
+            'Your code was shown once and can’t be shown again. If you already pasted it, you’re done. If not, wait 30 seconds and get a new one.',
+            'You already signed in',
+            '<p><a class="button" href="/signup">Get a new code</a></p>',
+          )
+        if (!valid)
+          return fail(
+            res,
+            403,
+            'A sign-in works once, for five minutes, in the browser that started it. If you still need a code, start again. Nothing was charged.',
+            'This sign-in has ended',
+          )
+        if (!code || code.length > 2048)
+          return fail(res, 400, 'Google didn’t complete the sign-in. Nothing was charged.')
         const grant = await provider('https://oauth2.googleapis.com/token', {
           client_id: client,
           client_secret: secret,
@@ -207,31 +267,39 @@ export function signupHandler(db, config, send = fetch) {
           redirect_uri: callback,
           grant_type: 'authorization_code',
         })
-        if (typeof grant.access_token !== 'string' || !grant.access_token) return fail(res)
+        if (typeof grant.access_token !== 'string' || !grant.access_token)
+          return fail(res, 400, 'Google didn’t complete the sign-in. Nothing was charged.')
         const identity = await provider(
           'https://openidconnect.googleapis.com/v1/userinfo',
           null,
           grant.access_token,
         )
         const result = db.signup(identity)
+        finished.set(state, { expires: Date.now() + 10 * 60000 })
         return html(
           res,
           200,
           result.returning ? 'Welcome back' : 'Your allowance is ready',
           `<ol class="todo"><li><h2>Copy this code</h2><p>It works once and lasts ten minutes. Keep it out of agent chats.</p><code>${result.code}</code></li>
-       <li><h2>Paste it into FieldApply</h2><p>Open <a href="http://127.0.0.1:4248/" target="_blank" rel="noreferrer">FieldApply on this computer</a>, choose <strong>Credits</strong> and paste the code. This replaces any computer you connected before.</p></li></ol>
+       <li><h2>Paste it into FieldApply</h2><p>Open <a href="http://127.0.0.1:4248/" target="_blank" rel="noreferrer">FieldApply on this computer</a>, choose <strong>Credits</strong> and paste the code. This replaces any computer or profile you connected before.</p></li></ol>
        <details><summary>FieldApply isn’t open, or Credits says no sponsor is connected</summary><p>Run this in the FieldApply folder, then paste the code.</p><code>FIELDAPPLY_BROKER_URL=${origin} ./fieldapply start</code></details>`,
         )
       }
       return missing(res)
     } catch (error) {
+      const [title, text, next] = refusals[error.kind] || []
+      if (title) return fail(res, 400, text, title, next)
       return fail(
         res,
         400,
-        error instanceof CreditError ? error.message : 'Could not verify sign-in. Try again later.',
+        (error instanceof CreditError
+          ? error.message
+          : 'Google or Cloudflare didn’t answer properly. Try again in a few minutes.') +
+          ' Nothing was charged.',
       )
     } finally {
-      for (const [id, s] of pending) if (s.expires < Date.now()) pending.delete(id)
+      for (const map of [pending, finished])
+        for (const [id, s] of map) if (s.expires < Date.now()) map.delete(id)
     }
   }
 }

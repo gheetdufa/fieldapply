@@ -22,7 +22,7 @@ small{display:block;color:var(--dim);font-size:13px;line-height:1.5}
 .top{display:flex;align-items:center;justify-content:space-between;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font:700 24px/1 Familjen,sans-serif;letter-spacing:-.04em;color:var(--ink);text-decoration:none}.brand img{width:32px;height:32px}
 .narrow{max-width:520px;margin:5vh auto 8vh}
-.cf-turnstile{margin:18px 0 12px}form+small{margin-top:14px}.todo{display:grid;gap:26px;margin-top:26px}.todo h2{font-size:22px}.todo p{margin-top:4px}details{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:600;color:var(--link)}.narrow .card{margin-top:24px}.narrow h3{margin-top:28px}.narrow h3+p{margin-top:4px}.card{padding:26px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.cf-turnstile{min-height:65px;margin:18px 0 12px}.cf-turnstile:empty::before{content:'Loading the human check. If it doesn’t appear, an ad blocker may be hiding it.';color:var(--dim);font-size:14px}.need{margin:18px 0 12px}@media(scripting:none){.cf-turnstile{display:none}}form+small{margin-top:14px}.todo{display:grid;gap:26px;margin-top:26px}.todo h2{font-size:22px}.todo p{margin-top:4px}details{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:600;color:var(--link)}.narrow .card{margin-top:24px}.narrow p>.button{margin-top:10px}.narrow h3{margin-top:28px}.narrow h3+p{margin-top:4px}.card{padding:26px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
 button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:11px 22px;font:600 16px/1.3 system-ui,-apple-system,sans-serif;color:#fff;text-decoration:none;background:var(--brand);border:0;border-radius:9px;cursor:pointer}
 button:hover,.button:hover{background:var(--brand-hover)}
 code{display:block;margin-top:10px;padding:14px 16px;font:14px/1.5 ui-monospace,Consolas,monospace;color:#eef1fb;background:#060a17;border-radius:9px;overflow-wrap:anywhere;user-select:all}`
@@ -88,4 +88,4 @@ export function document(title, main, { widget = false, heading = true } = {}) {
 }
 // One form for the home page and /signup. It must post from this exact origin.
 export const joinForm = (site) =>
-  `<form action="/signup" method="post"><div class="cf-turnstile" data-sitekey="${site}" data-action="fieldapply_signup" data-size="flexible"></div><button>Continue with Google</button></form>`
+  `<form action="/signup" method="post"><div class="cf-turnstile" data-sitekey="${site}" data-action="fieldapply_signup" data-size="flexible"></div><noscript><p class="need">Signing in needs JavaScript for the human check. Turn it on and reload this page. You can use FieldApply without signing in.</p></noscript><button>Continue with Google</button></form>`

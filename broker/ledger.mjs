@@ -9,9 +9,16 @@ export const hold = 10000 // one cent, in millionths of a dollar
 const day = 86400000
 const hash = (s) => createHash('sha256').update(s).digest('hex')
 const secret = (prefix) => prefix + randomBytes(32).toString('hex')
-export class CreditError extends Error {}
-function check(ok, message = 'Access denied. Check your invite or reconnect.') {
-  if (!ok) throw new CreditError(message)
+// `kind` lets the public site explain a refusal to a visitor in its own words.
+export class CreditError extends Error {
+  constructor(message, kind) {
+    super(message)
+    this.kind = kind
+  }
+}
+// The app recognizes the start of this message, including copies already handed out.
+function check(ok, message = 'Access denied. Check your invite or reconnect.', kind) {
+  if (!ok) throw new CreditError(message, kind)
 }
 function accountId(ref) {
   check(typeof ref === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(ref), 'Use a stable, opaque user ID.')
@@ -55,9 +62,13 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
   const allocated = () => one('SELECT coalesce(sum(grant_usd),0) n FROM accounts').n
   const paused = () => !!one("SELECT 1 FROM controls WHERE name='paused'")
   function available(amount) {
-    check(!paused(), 'Owner has paused billing.')
-    check(allocated() + amount <= cap && cap > 0, 'Owner budget unavailable. Contact the owner.')
-    check(!one("SELECT 1 FROM usage WHERE state='overrun'"), 'Billing paused. Owner review required.')
+    check(!paused(), 'The sponsor has paused credits. Try again later.', 'none')
+    check(allocated() + amount <= cap && cap > 0, 'The sponsor’s budget has no room for this.', 'none')
+    check(
+      !one("SELECT 1 FROM usage WHERE state='overrun'"),
+      'Credits are paused while the sponsor checks a charge.',
+      'none',
+    )
   }
   function user(token) {
     check(typeof token === 'string' && /^fa_[\da-f]{64}$/.test(token))
@@ -95,7 +106,7 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
           identity.email.includes('@') &&
           typeof identity.sub === 'string' &&
           /^[a-zA-Z0-9_-]{1,255}$/.test(identity.sub),
-        'Use a verified Google account.',
+        'Google hasn’t verified this account’s email. Use another Google account.',
       )
       // Stable subject from server-authenticated Google UserInfo. Do not retain email or access tokens.
       const id = 'g_' + hash('https://accounts.google.com/' + identity.sub).slice(0, 48)
@@ -107,13 +118,14 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
           id,
         )
         if (member) {
-          check(!member.disabled, 'Contact the sponsor about this account.')
-          check(t >= member.last_login + 30000, 'Please wait 30 seconds before reconnecting.')
+          check(!member.disabled, 'Contact the sponsor about this account.', 'off')
+          check(t >= member.last_login + 30000, 'Please wait 30 seconds before reconnecting.', 'wait')
           run('UPDATE members SET last_login=? WHERE id=?', t, id)
         } else {
           check(
             one('SELECT count(*) n FROM members WHERE created>?', t - day).n < Number(signupLimit),
             'Public signup limit reached. Please try again tomorrow.',
+            'today',
           )
           available(20 * dollar)
           run('INSERT INTO accounts (id,grant_usd) VALUES (?,?)', id, 20 * dollar)
@@ -320,7 +332,7 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
         ).changes === 1,
         'Already settled.',
       )
-      check(state !== 'overrun', 'Unexpected usage. Billing paused.')
+      check(state !== 'overrun', 'This cost more than expected, so credits are paused.')
     },
   }
 }
