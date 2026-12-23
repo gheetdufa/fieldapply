@@ -1,32 +1,36 @@
-import { $, btn, esc, options, tileFor } from './html.js'
+import { $, btn, esc, facts, options, tileFor } from './html.js'
 import { place } from './employers.js'
 import { icon } from './icons.js'
+import { morph, paint } from './morph.js'
 import { nextStep, plural, setupSteps } from './next.js'
 import { footer, heading, page } from './shell.js'
 import { inGroup, pill } from './status.js'
-import { app, demo } from './store.js'
+import { app, demo, limitReached, live } from './store.js'
 import { ago } from './time.js'
 import { split } from './tokens.js'
 
 export function inbox() {
   const { state } = app
   const searched = !!state.refreshed
-  if (demo()) page.innerHTML = practice()
-  else if (state.fresh) page.innerHTML = welcome()
-  else {
-    const title = heading(
-      'Jobs',
-      btn('add', 'Add a job link', 'plus') +
-        (searched || state.jobs.length ? btn('refresh', 'Check for new jobs', 'refresh') : ''),
-    )
-    page.innerHTML =
-      title +
-      (searched || state.jobs.length
-        ? `<div class="desk"><div class="feed">${suggestion()}${toolbar()}</div><aside class="rail" aria-label="Auto-apply and search">${automation()}${searchCard()}</aside></div>`
-        : begin()) +
-      footer()
-  }
-  if ($('#results')) results()
+  const list = searched || state.jobs.length
+  const add = btn('add', 'Add a job link', 'plus')
+  const [kind, html] = demo()
+    ? ['practice', practice()]
+    : state.fresh
+      ? ['welcome', welcome()]
+      : list
+        ? [
+            'desk',
+            heading('Jobs', add + btn('refresh', 'Check for new jobs', 'refresh')) +
+              `<div class="desk"><div class="feed">${suggestion()}${toolbar()}</div><aside class="rail" aria-label="Auto-apply and search">${automation()}${searchCard()}</aside></div>` +
+              footer(),
+          ]
+        : ['begin', heading('Jobs', add) + begin() + footer()]
+  paint(page, kind + ' ' + app.id, html)
+  // These keep what the person typed or chose, so set them only when it changed elsewhere.
+  const query = $('#query')
+  if (query && query.value !== app.term) query.value = app.term
+  if ($('#sort')) $('#sort').value = app.sort
 }
 
 // Saved a profile but never searched.
@@ -44,23 +48,31 @@ function begin() {
 function practice() {
   const { jobs, history } = app.state
   const done = jobs.filter((j) => inGroup(j, 'complete')).length
-  const [title, text, label] = !history.length
+  // The human check can't be finished in practice, so it doesn't count as work left.
+  const open = jobs.some((j) => ['questions', 'new', 'qualify'].includes(j.status))
+  const [title, text, main] = !history.length
     ? [
         'Watch FieldApply fill in four forms',
         'It uses a sample résumé on made-up employers. One should go through. The others stop to ask you something, like a real form would.',
-        'Run simulation',
+        'run',
       ]
     : inGroupAny(jobs, 'ready')
-      ? ['Your answers are in', 'Run it again to see the jobs you approved go out.', 'Run simulation']
-      : [
-          `${done} of ${jobs.length} sent`,
-          'The rest are waiting on you. Open one, answer it, approve it, then run again.',
-          'Run simulation',
-        ]
+      ? ['Your answers are in', 'Run it again to see the jobs you approved go out.', 'run']
+      : open
+        ? [
+            `${done} of ${jobs.length} sent`,
+            'The rest are waiting on you. Open one, answer it, approve it, then run again.',
+            '',
+          ]
+        : [
+            'That’s the whole practice run',
+            `${plural(done, 'application')} went through. A form with a human check always stops, and with a real job you would finish that one yourself.`,
+            'exit',
+          ]
   return (
     heading('Practice') +
-    `<section class="hero"><div><h2>${title}</h2><p>${text}</p><div class="actions">${btn('run', label, 'play', history.length && !inGroupAny(jobs, 'ready') ? '' : 'primary')}${history.length ? btn('reset', 'Start over', '', 'link') : ''}</div></div><img src="/stamp.svg" alt=""></section>` +
-    (inGroupAny(jobs, 'attention') ? suggestion() : '') +
+    `<section class="hero"><div><h2>${title}</h2><p>${text}</p><div class="actions">${main === 'exit' ? btn('exit', 'Start for real', '', 'primary') : btn('run', 'Run simulation', 'play', main ? 'primary' : '')}${history.length ? btn('reset', 'Start over', '', 'link') : ''}</div></div><img src="/stamp.svg" alt=""></section>` +
+    (jobs.some((j) => j.status === 'questions') ? suggestion() : '') +
     toolbar() +
     footer()
   )
@@ -96,7 +108,7 @@ function welcome() {
       <article><div class="demo" aria-hidden="true"><p class="mini"><b>Care coordinator</b><span class="pill">New match</span></p><p class="mini"><b>Staff nurse</b><span class="pill">New match</span></p><p class="mini"><b>Clinic manager</b><span class="pill">New match</span></p></div>
         <h3>Find openings</h3><p>FieldApply reads employers’ own job boards and keeps the ones that match.</p></article>
       <article><div class="demo" aria-hidden="true"><p class="mini fill"><span>Name</span><b>Filled in</b></p><p class="mini fill"><span>Résumé</span><b>Filled in</b></p><p class="mini fill ask"><span>Are you licensed here?</span><b>Asks you</b></p></div>
-        <h3>Answer only what’s left</h3><p>It fills in your contact details and résumé. Anything else on the form comes to you.</p></article>
+        <h3>Answer only what’s left</h3><p>It fills in your contact details and résumé. Required questions it can’t answer come to you.</p></article>
       <article><div class="demo stamped" aria-hidden="true"><img src="/stamp.svg" alt=""></div>
         <h3>Send when you say so</h3><p>Nothing goes out until you turn on auto-apply. You set a daily limit and can pause any time.</p></article>
     </div></section>
@@ -117,28 +129,29 @@ const checklist = (steps) =>
     .join('')}</ol></div>`
 function suggestion() {
   const step = nextStep(app.state)
-  return `<section class="next ${step.kind}" aria-label="Next step"><div><h2>${esc(step.title)}</h2><p>${esc(step.body)}</p></div>${
+  return `<section class="next ${step.kind}" data-key="next" aria-label="Next step"><div><h2>${esc(step.title)}</h2><p>${esc(step.body)}</p></div>${
     step.act ? btn(step.act, step.label, '', step.kind === 'attention' ? '' : 'primary', step.key || '') : ''
   }</section>`
 }
 function automation() {
   const { state } = app
-  const on = state.armed === state.id
+  const on = live()
   const { daily } = state.profile
   const steps = setupSteps(state)
-  return `<section class="card auto ${on ? 'on' : ''}"><div class="row"><h3>Auto-apply</h3><span class="switch">${on ? 'On' : 'Off'}</span></div>
-    <p>${on ? 'Sending approved jobs and clear matches, up to your daily limit.' : 'Nothing is sent while this is off.'}</p>
+  const used = limitReached()
+  return `<section class="card auto ${on ? 'on' : ''}" data-key="auto"><div class="row"><h3>Auto-apply</h3><span class="switch">${on ? 'On' : 'Off'}</span></div>
+    <p>${on ? (used ? 'Waiting until tomorrow. Today’s limit is used up.' : 'Sending approved jobs and clear matches, up to your daily limit.') : 'Nothing is sent while this is off.'}</p>
     <div class="seeds" aria-hidden="true">${Array.from({ length: daily }, (_, i) => `<i class="${i < state.attempts ? 'used' : ''}"></i>`).join('')}</div>
-    <small>${state.attempts} of ${daily} applications used today</small>
-    ${steps.some((step) => !step.done) ? checklist(steps) : on ? `<div class="actions">${btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', '')}</section>`
+    <small>${plural(state.attempts, 'application')} used today. Your limit is ${daily}.</small>
+    ${steps.some((step) => !step.done) ? checklist(steps) : on ? `<div class="actions">${used ? btn('section', 'Change the limit', '', '', 'limits') : btn('run', 'Run now', 'play')}${btn('pause', 'Pause', 'pause')}</div>` : btn('enable', 'Turn on auto-apply', 'play', '')}</section>`
 }
 function searchCard() {
-  const { profile, stats, refreshed } = app.state
+  const { profile, stats, refreshed, stale } = app.state
   const titles = split(profile.titles)
   const any = titles.includes('*')
   const failed = stats.filter((s) => s.error).length
   const where = split(profile.locations).join(', ') || 'Any location'
-  return `<section class="card"><div class="row"><h3>Your search</h3>${btn('section', 'Edit', '', 'link', 'search')}</div>
+  return `<section class="card" data-key="search"><div class="row"><h3>Your search</h3>${btn('section', 'Edit', '', 'link', 'search')}</div>
     <p class="chips">${
       any
         ? '<span>Any title</span>'
@@ -150,8 +163,8 @@ function searchCard() {
     <p>${esc(where)} · ${profile.workMode === 'Any' ? 'Remote, hybrid or on-site' : esc(profile.workMode)}</p>
     ${
       refreshed
-        ? `<p class="small">${plural(stats.length, 'employer')} checked ${ago(refreshed)}.${failed ? ` <span class="danger">${failed} did not respond.</span>` : ''}</p>${btn('boards', 'See employers', '', 'link flush')}`
-        : '<p class="small">Showing links you added. No search has run yet.</p>'
+        ? `${stale ? '<p class="small"><b>You changed your search since the last check.</b> Check for new jobs to see what matches now.</p>' : ''}<p class="small">${plural(stats.length, 'employer')} checked ${ago(refreshed)}.${failed ? ` <span class="danger">${failed} did not respond.</span>` : ''}</p>${btn('boards', 'See employers', '', 'link flush')}`
+        : '<p class="small">These employers haven’t been checked yet.</p>'
     }</section>`
 }
 function toolbar() {
@@ -163,19 +176,20 @@ function toolbar() {
     complete: demo() ? 'Simulated' : 'Sent',
     saved: 'Saved',
     blocked: 'On hold',
+    closed: 'Closed',
     skipped: 'Skipped',
   }
   const tabs = Object.entries(names)
     .map(([key, name]) => [key, name, app.state.jobs.filter((j) => inGroup(j, key)).length])
     // Rare groups appear only when they hold something.
-    .filter(([key, , n]) => n || key === app.filter || !['blocked', 'skipped'].includes(key))
+    .filter(([key, , n]) => n || key === app.filter || !['blocked', 'closed', 'skipped'].includes(key))
   return `<div class="tabs" role="group" aria-label="Show jobs">${tabs
     .map(
       ([key, name, n]) =>
         `<button type="button" data-act="filter" data-id="${key}" aria-pressed="${key === app.filter}" class="${key === app.filter ? 'active' : ''}">${name} <span class="count">${n}</span></button>`,
     )
     .join('')}</div>
-    <div class="toolbar"><div class="search">${icon('search')}<input type="search" id="query" aria-label="Filter jobs" placeholder="Search by title, company or city" value="${esc(app.term)}"></div><label class="sort"><span class="sr">Sort jobs</span><select id="sort">${options({ match: 'Best match', newest: 'Newest', company: 'Company' }, app.sort)}</select></label></div><p class="sr" id="tally" role="status"></p><div id="results"></div>`
+    <div class="toolbar"><div class="search">${icon('search')}<input type="search" id="query" aria-label="Filter jobs" placeholder="Search by title, company or city" value="${esc(app.term)}"></div><label class="sort"><span class="sr">Sort jobs</span><select id="sort">${options({ match: 'Best match', newest: 'Newest', company: 'Company' }, app.sort)}</select></label></div><p class="sr" id="tally" role="status">${tally()}</p><div id="results">${found()}</div>`
 }
 // The order work happens in, so the top of the list is always the most useful part.
 const sections = [
@@ -184,6 +198,7 @@ const sections = [
   ['review', 'To review', ''],
   ['complete', 'Sent', ''],
   ['blocked', 'On hold', 'Ruled out by your profile or search'],
+  ['closed', 'Closed', 'No longer taking applications'],
 ]
 const nothing = {
   all: [
@@ -206,14 +221,38 @@ const nothing = {
 function empty() {
   if (app.term.trim())
     return `<div class="empty"><h3>No jobs match “${esc(app.term.trim())}”</h3><p>Search looks at titles, companies, cities and workplace.</p>${btn('clear', 'Clear search')}</div>`
-  const [title, text, act, label] = nothing[app.filter] || ['Nothing here', '']
+  const { stats, stale } = app.state
+  const down = stats.length && stats.every((s) => s.error)
+  const [title, text, act, label] =
+    ['all', 'review'].includes(app.filter) && down
+      ? [
+          'No employer could be reached',
+          'None of the job boards responded, so this isn’t about your search. Check your internet connection and try again.',
+          'refresh',
+          'Try again',
+        ]
+      : ['all', 'review'].includes(app.filter) && stale
+        ? [
+            'Your search changed',
+            'These employers haven’t been checked for it yet.',
+            'refresh',
+            'Check for new jobs',
+          ]
+        : app.filter === 'all' && stats.length
+          ? [
+              'No matches yet',
+              `${plural(stats.length, 'employer')} checked, and none of their openings fit. Add more job titles or employers, or remove a location to widen the search.`,
+              'section',
+              'Edit your search',
+            ]
+          : nothing[app.filter] || ['Nothing here', '']
   return `<div class="empty"><h3>${title}</h3><p>${text}</p>${act && !demo() ? btn(act, label, '', '', 'search') : ''}</div>`
 }
 const rank = (j) => sections.findIndex(([key]) => inGroup(j, key))
-export function visibleJobs() {
+export function visibleJobs(group = app.filter) {
   const visible = app.state.jobs.filter(
     (j) =>
-      inGroup(j, app.filter) &&
+      inGroup(j, group) &&
       [j.title, j.company, j.location, j.mode, j.kind]
         .join(' ')
         .toLowerCase()
@@ -221,24 +260,24 @@ export function visibleJobs() {
   )
   if (app.sort === 'newest') visible.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0))
   if (app.sort === 'company') visible.sort((a, b) => a.company.localeCompare(b.company))
-  if (app.filter === 'all') visible.sort((a, b) => rank(a) - rank(b))
+  if (group === 'all') visible.sort((a, b) => rank(a) - rank(b))
   return visible
 }
-export function results() {
+const tally = () => plural(visibleJobs().length, 'job') + ' shown'
+function found() {
   const visible = visibleJobs()
   const shown = visible.slice(0, app.limit)
-  $('#tally').textContent = plural(visible.length, 'job') + ' shown'
   const list = (jobs) => '<div class="list">' + jobs.map(row).join('') + '</div>'
-  $('#results').innerHTML =
+  return (
     (!shown.length
       ? empty()
       : app.filter === 'all'
         ? sections
-            .map(([key, name, hint]) => [name, hint, shown.filter((j) => inGroup(j, key))])
-            .filter(([, , jobs]) => jobs.length)
+            .map(([key, name, hint]) => [key, name, hint, shown.filter((j) => inGroup(j, key))])
+            .filter(([, , , jobs]) => jobs.length)
             .map(
-              ([name, hint, jobs]) =>
-                `<section class="group"><header><h3>${name}</h3><small>${hint}</small></header>${list(jobs)}</section>`,
+              ([key, name, hint, jobs]) =>
+                `<section class="group" data-key="${key}"><header><h3>${name}</h3><small>${hint}</small></header>${list(jobs)}</section>`,
             )
             .join('')
         : list(shown)) +
@@ -247,10 +286,17 @@ export function results() {
         btn('more', 'Show ' + Math.min(40, visible.length - app.limit) + ' more') +
         '</div>'
       : '')
+  )
+}
+export function results() {
+  $('#tally').textContent = tally()
+  morph($('#results'), found())
 }
 function row(j) {
-  const about = [j.company, place(j), ago(j.date)].filter(Boolean).join(' · ')
-  return `<div class="listing">
-    <button type="button" class="open" data-act="detail" data-id="${esc(j.id)}">${tileFor(j.company)}<span class="body"><b>${esc(j.title)}</b><small>${esc(about)}</small></span>${pill(j)}</button>
+  // For something already sent, when that happened matters more than the posting's age.
+  const when = j.acted ? (j.status === 'external' ? 'Marked ' : 'Sent ') + ago(j.acted) : ago(j.date)
+  const about = facts(j.company, place(j), when)
+  return `<div class="listing" data-key="${esc(j.id)}">
+    <button type="button" class="open" data-act="detail" data-id="${esc(j.id)}">${tileFor(j.company)}<span class="body"><b>${esc(j.title)}</b><small>${about}</small></span>${pill(j)}</button>
     <button type="button" class="save ${j.saved ? 'selected' : ''}" aria-pressed="${j.saved}" aria-label="${j.saved ? 'Unsave' : 'Save'} ${esc(j.title)}" title="${j.saved ? 'Remove from saved' : 'Save for later'}" data-act="bookmark" data-id="${esc(j.id)}">${icon('save')}</button></div>`
 }

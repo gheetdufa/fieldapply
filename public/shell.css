@@ -11,6 +11,29 @@
 .skip:focus {
   top: 0;
 }
+/* The browser scrolls a field only just into view, so tell it what the pinned bars cover. */
+html {
+  scroll-padding-block: 6rem 1.5rem;
+}
+html:has(#status > *) {
+  scroll-padding-top: 11rem;
+}
+html:has(.savebar) {
+  scroll-padding-bottom: 7rem;
+}
+@media (max-width: 50em) {
+  html {
+    scroll-padding-top: 8.5rem;
+  }
+  html:has(#status > *) {
+    scroll-padding-top: 14rem;
+  }
+}
+@media (max-width: 43.75em) {
+  html:has(.savebar) {
+    scroll-padding-bottom: 9rem;
+  }
+}
 #side {
   position: sticky;
   top: 0;
@@ -177,6 +200,21 @@ main {
   max-width: 62ch;
 }
 
+/* Whose jobs these are, once the header is too narrow to say it */
+.whose {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+@media (max-width: 50em) {
+  .whose {
+    display: flex;
+  }
+}
+
 /* Messages */
 #toast {
   position: fixed;
@@ -192,7 +230,8 @@ main {
   font-weight: 500;
   color: #fff;
   background: #111a33;
-  border: 0;
+  --ring: #fff;
+  border: 1px solid #46527a;
   border-radius: 10px;
   box-shadow: var(--shadow-high);
   transform: translateX(-50%);
@@ -201,7 +240,9 @@ main {
   background: #8f2015;
 }
 #toast button {
+  flex: none;
   min-height: 0;
+  white-space: nowrap;
   margin: -4px -8px -4px 0;
   padding: 5px 10px;
   color: var(--sun);
@@ -211,11 +252,27 @@ main {
 #toast button:hover {
   background: #ffffff1f;
 }
-/* Inside the job panel, stay clear of the buttons at the bottom. */
-.sheet #toast {
-  inset: 72px min(320px, 50%) auto auto;
-  max-width: calc(min(640px, 100vw) - 32px);
-  transform: translateX(50%);
+/* Stay clear of the buttons pinned to the bottom of the profile. */
+body:has(.savebar) > #toast {
+  bottom: 6.5rem;
+}
+@media (max-width: 43.75em) {
+  body:has(.savebar) > #toast {
+    bottom: 8.5rem;
+  }
+}
+/* In a dialog it takes a line of its own, so it never covers what comes next. */
+dialog #toast {
+  position: static;
+  flex: 1 0 100%;
+  justify-content: space-between;
+  width: auto;
+  max-width: none;
+  box-shadow: none;
+  transform: none;
+}
+dialog > #toast {
+  margin: 16px 24px 0;
 }
 /* Live state and progress, pinned under the header */
 #status {
@@ -230,6 +287,7 @@ main {
 }
 .live,
 .practising,
+.stopped,
 .working {
   display: flex;
   align-items: center;
@@ -238,6 +296,15 @@ main {
   font-size: 0.875rem;
   border-radius: 10px;
   box-shadow: var(--shadow);
+}
+.live,
+.practising,
+.stopped {
+  --ring: #fff;
+}
+.stopped {
+  color: #fff;
+  background: #8f2015;
 }
 .practising {
   justify-content: space-between;
@@ -299,4 +366,36 @@ main {
 }
 :is(.live, .practising) button {
   flex: none;
+}
+
+/* Short windows, a phone on its side or a page at 200% zoom: give the height back. */
+@media (max-height: 34em) {
+  html,
+  html:has(.savebar) {
+    scroll-padding-block: 1.5rem;
+  }
+  html:has(#status > *) {
+    scroll-padding-top: 5rem;
+  }
+  #side {
+    position: static;
+  }
+  #status {
+    top: 0;
+  }
+  body:has(.savebar) > #toast {
+    bottom: 1.5rem;
+  }
+}
+/* High contrast themes drop background colors, so say it with the theme's own. */
+@media (forced-colors: active) {
+  nav button.active::after {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .live,
+  .practising,
+  .stopped {
+    border: 1px solid;
+  }
 }

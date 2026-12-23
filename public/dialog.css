@@ -9,6 +9,10 @@ dialog {
   border-radius: 16px;
   box-shadow: var(--shadow-high);
   overscroll-behavior: contain;
+  scroll-padding-block: 5rem 1.5rem;
+}
+dialog:has(.foot) {
+  scroll-padding-bottom: 11rem;
 }
 dialog::backdrop {
   background: #0a1024a6;
@@ -201,6 +205,21 @@ dialog.sheet > .pad {
   height: 16px;
   color: var(--dim);
 }
+/* Questions to read, not to answer here */
+.asks {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  list-style: disc;
+}
+.fit .asks li {
+  padding: 0;
+}
+.left p {
+  font-size: 0.875rem;
+}
 .fit blockquote {
   margin: 10px 0 0;
   padding: 10px 14px;
@@ -223,8 +242,9 @@ dialog.sheet > .pad {
 .foot .primary {
   margin-left: auto;
 }
-.foot small {
+.foot > :is(small, .error, #toast) {
   flex-basis: 100%;
+  order: -2;
 }
 @media (max-width: 43.75em) {
   .foot {
@@ -233,6 +253,19 @@ dialog.sheet > .pad {
   .foot .primary {
     flex: 1 1 100%;
     order: -1;
+  }
+}
+@media (max-height: 34em) {
+  dialog:has(.foot) {
+    scroll-padding-bottom: 1.5rem;
+  }
+  .foot {
+    position: static;
+  }
+}
+@media (forced-colors: active) {
+  dialog {
+    border: 1px solid;
   }
 }
 

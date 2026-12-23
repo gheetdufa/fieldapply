@@ -14,9 +14,35 @@ export function parse(hash) {
     id: new URLSearchParams(query).get('profile') || '',
   }
 }
-export function remember() {
+// An open panel is one step in the browser's history, so Back closes it and stays on the page.
+let leaving = false,
+  waiting = false
+export function remember({ replace = false } = {}) {
+  if (leaving) {
+    waiting = true
+    return
+  }
   const next = address()
   if (location.hash === next) return
-  // The first render replaces the blank entry. Later screens add to history.
-  history[location.hash ? 'pushState' : 'replaceState'](null, '', next)
+  // The first render, a corrected address and leaving through a panel don't add a step.
+  const swap = replace || !location.hash || history.state?.panel
+  history[swap ? 'replaceState' : 'pushState'](null, '', next)
+}
+export function panelOpened() {
+  if (!leaving && !history.state?.panel) history.pushState({ panel: true }, '', location.href)
+}
+export function panelClosed() {
+  if (!history.state?.panel || leaving) return
+  leaving = true
+  history.back()
+}
+/** True when this step back was only the closed panel's own. */
+export function returned() {
+  if (!leaving) return false
+  leaving = false
+  if (waiting) {
+    waiting = false
+    remember()
+  }
+  return true
 }

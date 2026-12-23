@@ -399,11 +399,12 @@ test('Interface review walks through each waiting job, undoes a skip and ends wi
     await click('Undo')
     await p.getByText('Put back on your list.').waitFor()
     assert.equal(app.engine.view('demo').jobs.filter((j) => j.status === 'skipped').length, 0)
+    // Undo leads back to the job itself, questions and all.
+    await p.getByRole('heading', { name: 'Job 1 of 3' }).waitFor()
+    await click('Skip job')
+    await p.getByRole('heading', { name: 'Job 2 of 3' }).waitFor()
     await click('Skip job')
     await p.getByRole('heading', { name: 'Job 3 of 3' }).waitFor()
-    await click('Skip job')
-    // The job that was put back still needs its answers, so the review returns to it.
-    await p.getByRole('heading', { name: 'Job 1 of 3' }).waitFor()
     await click('Skip job')
     await p.getByRole('heading', { name: 'That was the last one' }).waitFor()
     await click('Back to practice')

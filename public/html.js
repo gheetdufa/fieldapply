@@ -40,6 +40,12 @@ export const check = (name, txt, selected = false, required = false) =>
   '>' +
   esc(txt) +
   '</label>'
+// Each part keeps its own reading direction, so an Arabic city can't pull in the text after it.
+export const facts = (...parts) =>
+  parts
+    .filter(Boolean)
+    .map((part) => `<bdi>${esc(part)}</bdi>`)
+    .join(' · ')
 export const tileFor = (company) => {
   const { letter, tone } = tile(company)
   return `<span class="tile tone${tone}" aria-hidden="true">${esc(letter)}</span>`

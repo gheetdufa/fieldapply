@@ -89,7 +89,7 @@ export function profile() {
       'Employers receive this file as it is. FieldApply doesn’t rewrite it.',
       `<label class="drop"><input type="file" name="pdf" accept="application/pdf">${icon('file')}<span><b id="pdfName">${
         app.state.resume ? esc(app.state.resume) : 'Drop your résumé here'
-      }</b><span class="hint" id="pdfHint">${
+      }</b><span class="hint" id="pdfHint" role="status">${
         app.state.resume
           ? 'In use now. Drop a new PDF here or click to replace it.'
           : 'Or click to choose a file. PDF, up to 5 MB.'
@@ -114,8 +114,10 @@ export function profile() {
     '<div class="savebar"><small id="saveNote">Everything is saved.</small><button type="submit">Save profile</button><button class="primary" type="submit" value="search">Save & find jobs</button></div></form></div>' +
     footer()
   document.querySelectorAll('#setup [data-tokens] textarea').forEach(showTokens)
+  app.field = p.field
   setLicense()
   settle()
+  page.dataset.screen = 'profile'
 }
 export function setLicense() {
   const f = $('#setup').elements
@@ -126,7 +128,12 @@ export function jump(key) {
   const part = $('#section-' + key)
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   part.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
-  part.querySelector('input:not([type=hidden]), select')?.focus({ preventScroll: true })
+  // Licenses start with the button that adds one while there are none.
+  const first =
+    key === 'licenses' && !part.querySelector('.license')
+      ? '[data-act=license]'
+      : 'input:not([type=hidden]), select'
+  part.querySelector(first)?.focus({ preventScroll: true })
 }
 export function picked(input) {
   const [file] = input.files
@@ -135,22 +142,87 @@ export function picked(input) {
     file &&
     (file.type !== 'application/pdf'
       ? 'That isn’t a PDF. Save it as a PDF and try again.'
-      : mb > 5
-        ? 'That file is over 5 MB. Export a smaller PDF.'
-        : '')
+      : !file.size
+        ? 'That file is empty. Export the PDF again.'
+        : mb > 5
+          ? 'That file is over 5 MB. Export a smaller PDF.'
+          : '')
   if (bad) input.value = ''
-  $('#pdfName').textContent = file && !bad ? file.name : app.state.resume || 'Drop your résumé here'
-  $('#pdfHint').textContent = bad || (file ? 'Ready. It’s added when you save.' : 'Choose a PDF, up to 5 MB.')
+  const { resume } = app.state
+  const { removeResume } = input.form.elements
+  if (file && !bad && removeResume) removeResume.checked = false
+  $('#pdfName').textContent = file && !bad ? file.name : resume || 'Drop your résumé here'
+  $('#pdfHint').textContent = bad
+    ? bad + (resume ? ` “${resume}” stays in use.` : '')
+    : file
+      ? 'Ready. It’s added when you save.'
+      : resume
+        ? 'In use now. Drop a new PDF here or click to replace it.'
+        : 'Or click to choose a file. PDF, up to 5 MB.'
   $('#pdfHint').classList.toggle('danger', !!bad)
 }
+export async function readPdf(form) {
+  const [pdf] = form.elements.pdf.files
+  if (!pdf) return undefined
+  const data = await new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result.split(',')[1])
+    reader.onerror = () => reject(Error('That file couldn’t be read. Choose it again.'))
+    reader.readAsDataURL(pdf)
+  })
+  return { data, name: pdf.name }
+}
+// Everything the form holds, in the shape the server stores.
+function read() {
+  const f = $('#setup').elements
+  const kept = app.state.profile
+  const profile = {}
+  for (const k of Object.keys(kept)) if (f[k] && typeof kept[k] === 'string') profile[k] = f[k].value
+  profile.daily = f.daily.value
+  profile.licenseRequired = f.licenseRequired.checked
+  profile.allowExact = f.allowExact.checked
+  profile.credentials = [...document.querySelectorAll('#setup .license')].map((row) => {
+    const field = (k) => row.querySelector(`[name="${k}"]`)
+    return {
+      type: field('type').value,
+      state: field('state').value,
+      expires: field('expires').value,
+      active: field('active').checked,
+      independent: field('independent').checked,
+    }
+  })
+  return { profile, label: f.label.value }
+}
+// The person's own changes, laid over the profile as it is saved right now.
+export function edits({ profile, label }) {
+  const now = read()
+  const changed = Object.entries(now.profile).filter(
+    ([k, v]) => JSON.stringify(v) !== JSON.stringify(base.profile[k]),
+  )
+  return {
+    profile: { ...profile, ...Object.fromEntries(changed) },
+    label: now.label === base.label ? label : now.label,
+  }
+}
 // Compare with what was loaded, so typing and undoing it doesn't leave a warning behind.
+// Half-typed text in a chip box has no name, so it is counted separately.
 const snapshot = () => {
   const form = $('#setup')
-  return form && JSON.stringify([...new FormData(form)].map(([k, v]) => [k, v instanceof File ? v.name : v]))
+  return (
+    form &&
+    JSON.stringify([
+      ...[...new FormData(form)].map(([k, v]) => [k, v instanceof File ? v.name : v]),
+      ...[...form.querySelectorAll('[data-tokens] input')].map((input) => input.value.trim()),
+    ])
+  )
 }
-let loaded = ''
+let loaded = '',
+  base = null
 export const unsaved = () => !!loaded && !!$('#setup') && snapshot() !== loaded
-export const settle = () => (loaded = snapshot() || '')
+export function settle() {
+  loaded = snapshot() || ''
+  base = $('#setup') && read()
+}
 export function noteChanges() {
   const note = $('#saveNote')
   if (!note) return
