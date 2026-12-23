@@ -4,7 +4,7 @@ import { icon } from './icons.js'
 import { promptText } from './prompt.js'
 import { dialog } from './shell.js'
 import { nextStep, plural, setupSteps } from './next.js'
-import { app, demo } from './store.js'
+import { app, demo, limitReached } from './store.js'
 
 export function agentSetup() {
   dialog(
@@ -61,16 +61,18 @@ export function enable() {
     ],
     ['Daily limit', plural(profile.daily, 'application')],
   ]
+  const used = limitReached()
   dialog(
     'Turn on auto-apply',
     `<div class="meaning handoff">${icon('info')}<div><p><b>This sends real applications.</b></p><p>Jobs you approved go out first. Matches that pass every check and ask nothing new can also go out without another look from you.</p></div></div>
+    ${used ? `<div class="meaning">${icon('info')}<div><p><b>Today’s limit is already used up.</b> You can turn this on now. The next applications go out tomorrow.</p></div></div>` : ''}
     <div class="sent"><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
     <ul class="plain"><li>It searches now, then every hour, and works through the queue every five minutes. Closing this tab doesn’t stop it.</li><li>Some forms receive your PDF before the final click. A click already made can’t be undone.</li><li>Only use it with employers that allow automated applications.</li></ul>
     <form id="enable" class="stack"><label>Type APPLY to confirm<input required autocomplete="off" autocapitalize="characters" pattern="APPLY" name="confirm" placeholder="APPLY"></label></form>`,
     {
       foot:
         btn('close', 'Not now') +
-        '<button class="primary" type="submit" form="enable">Turn on and send</button>',
+        `<button class="primary" type="submit" form="enable">${used ? 'Turn on for tomorrow' : 'Turn on and send'}</button>`,
     },
   )
 }
@@ -117,12 +119,20 @@ export function leaveProfile() {
 // Search works with Node alone. Reading forms needs a local Chromium. Without this
 // check a job would be marked as manual only because a tool is not installed.
 export function needsBrowser() {
-  const steps = ['npm install --no-save playwright', './node_modules/.bin/playwright install chromium']
+  const { folder, windows } = app.state
+  const steps = [
+    folder && `cd "${folder}"`,
+    'npm install --no-save playwright',
+    windows
+      ? '.\\node_modules\\.bin\\playwright install chromium'
+      : './node_modules/.bin/playwright install chromium',
+  ].filter(Boolean)
   dialog(
     'One install left',
     `<p>Searching works already. To read and fill in forms, FieldApply uses its own copy of the Chromium browser, which isn’t installed yet.</p>
-    <p>Stop the app with Control-C, run these two commands in the FieldApply folder, then start it again.</p>
-    ${steps.map(command).join('')}<small>Together they download a few hundred megabytes. Your jobs and profile are not affected.</small>`,
+    <p>${windows ? 'Open PowerShell' : 'Open the Terminal app'} and run these one at a time. Leave FieldApply running.</p>
+    ${steps.map(command).join('')}<p>When the last one finishes, come back and try again. There’s nothing to restart.</p>
+    <small>Together they download a few hundred megabytes. Your jobs and profile are not affected.</small>`,
   )
 }
 export const command = (text) =>
