@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { resources } from '../lib/assets.mjs'
 import { browser, closeBrowser } from '../lib/browser.mjs'
 import { contains, list, places, statesIn } from '../lib/catalog.mjs'
-import { assess, newProfile, starterProfile } from '../lib/domain.mjs'
+import { assess, newProfile, sanitizeProfile, starterProfile } from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
 import { start } from '../server.mjs'
 
@@ -204,4 +204,17 @@ test('Rules: the box above the list finds jobs by any words on the row', async (
     await page.locator('#query').fill(typed)
     assert.equal(await page.locator('.listing').count(), count, typed)
   }
+})
+test('Rules: long lists are kept whole, or refused with a reason', () => {
+  const words = Array.from({ length: 400 }, (_, i) => 'Operations Coordinator Level ' + i)
+  for (const key of ['titles', 'exclude', 'locations'])
+    assert.deepEqual(list(sanitizeProfile(search({ [key]: words.join(', ') }))[key]), words)
+  for (const [key, value] of [
+    ['exclude', 'a, '.repeat(9000)],
+    ['city', 'a'.repeat(901)],
+  ])
+    assert.throws(
+      () => sanitizeProfile(search({ [key]: value })),
+      (error) => /save again/.test(error.message) && error.field === key,
+    )
 })
