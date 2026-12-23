@@ -182,19 +182,10 @@ function openBrowser(url) {
     .on('error', () => {})
     .unref()
 }
-const words = {
-  new: 'new matches',
-  qualify: 'to check for fit',
-  questions: 'waiting for answers',
-  ready: 'ready to send',
-  submitting: 'sending',
-  submitted: 'submitted',
-  uncertain: 'to confirm',
-  manual: 'to apply for on their site',
-  external: 'applied by you',
-  blocked: 'on hold',
-  skipped: 'skipped',
-}
+// People copy a status from the app or from this output, so its label works as well as its key.
+export const statusKey = (text) =>
+  Object.keys(statuses).find((k) => [k, statuses[k]].some((x) => x.toLowerCase() === text.toLowerCase())) ||
+  text
 // Employers wrote the title, questions and description, so each is kept to one line.
 function posting(j, command) {
   const section = (title, rows) => (rows.length ? ['', title, ...rows] : [])
@@ -221,20 +212,21 @@ function posting(j, command) {
     'Answering, approving and sending happen in the app.',
   ].join('\n')
 }
-export function format(result, command) {
+function nothing(total, command, { query, status, saved }) {
+  if (total) return `Nothing more to show. There are ${total} in all.`
+  if (command === 'search') return 'No open jobs match. Try a broader title or fewer filters.'
+  if (query || status || saved !== undefined) return 'No jobs match. Run ./fieldapply jobs to see them all.'
+  return 'Nothing to show yet.'
+}
+export function format(result, command, args = {}) {
   if (result.prompts) return posting(result, command)
   if (Array.isArray(result)) return result.map((p) => p.label + '  ·  ' + p.id).join('\n')
   if (result.items) {
     const rows = result.items.map((j) => {
-      const about = [
-        j.company,
-        j.location,
-        words[j.status] ? j.status : '',
-        j.time?.slice(0, 16).replace('T', ' '),
-      ]
+      const about = [j.company, j.location, statuses[j.status], j.time?.slice(0, 16).replace('T', ' ')]
       return [j.title, '  ' + about.filter(Boolean).join(' · '), '  ' + (j.url || j.id)].join('\n')
     })
-    if (!rows.length) return 'Nothing to show yet.'
+    if (!rows.length) return nothing(result.total, command, args)
     rows.push('Showing ' + rows.length + ' of ' + result.total)
     if (result.coverage?.some((s) => s.error))
       rows.push('Some employers did not respond. Use --json for details.')
@@ -244,7 +236,7 @@ export function format(result, command) {
     return 'Auto-apply is paused for every profile. An application that was already being sent may still finish.'
   if (result.counts) {
     const counts = Object.entries(result.counts).map(
-      ([k, n]) => `  ${String(n).padStart(4)}  ${words[k] || k}`,
+      ([k, n]) => `  ${String(n).padStart(4)}  ${statuses[k] || k}`,
     )
     return [
       ...('live' in result
@@ -351,7 +343,9 @@ async function main() {
   }
   const print = (result) =>
     console.log(
-      json ? JSON.stringify(result) : format(result, command).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' '),
+      json
+        ? JSON.stringify(result)
+        : format(result, command, args).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' '),
     )
   if (command === 'pause') return print(await call(port, command))
   if (command === 'mcp') return stdio(port)
@@ -390,6 +384,7 @@ async function main() {
   if (extra.length) throw Error('Unexpected arguments. Run fieldapply help.')
   if (demo) args.profile = 'demo'
   if (remove) args.saved = false
+  if (args.status) args.status = statusKey(args.status)
   if (arg !== undefined) args[command === 'add' ? 'url' : 'job'] = arg
   for (const k of ['limit', 'offset']) if (k in args) args[k] = Number(args[k])
   print(await call(port, command, args))

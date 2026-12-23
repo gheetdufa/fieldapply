@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createServer } from 'node:http'
 import { execFile, spawn } from 'node:child_process'
 import { invoke } from '../lib/agent.mjs'
-import { format } from '../bin/fieldapply.mjs'
+import { format, statusKey } from '../bin/fieldapply.mjs'
 import { createEngine } from '../lib/engine.mjs'
 import { newProfile } from '../lib/domain.mjs'
 import { sampleJob } from '../lib/sample.mjs'
@@ -188,4 +188,20 @@ test('CLI names the missing install and leaves jobs alone', async (t) => {
   const [first] = doctor.install
   assert.ok(first.startsWith('npm install') || existsSync(join(doctor.folder, first.split(' ')[0])))
   assert.match(doctor.install.at(-1), /playwright install chromium$/)
+})
+
+test('CLI job statuses use the words of the app and refuse unknown ones', async (t) => {
+  for (const text of ['questions', 'Questions', 'needs answers', 'Needs answers'])
+    assert.equal(statusKey(text), 'questions')
+  const { engine, port } = await app(t)
+  const all = await cli(port, ['jobs', '--demo', '--status', 'New match'])
+  assert.match(all.out, /· New match\n[\s\S]*Showing 4 of 4/)
+  const none = await cli(port, ['jobs', '--demo', '--status', 'needs answers'])
+  assert.deepEqual([none.code, none.out], [0, 'No jobs match. Run ./fieldapply jobs to see them all.\n'])
+  const wrong = await cli(port, ['jobs', '--status', 'bogus'])
+  assert.equal(wrong.code, 1)
+  assert.match(wrong.err, /Choose status from .*new.*qualify.*questions/)
+  await assert.rejects(invoke(engine, 'jobs', { status: 'bogus' }), /Choose status from/)
+  assert.match(format({ total: 4, items: [] }, 'jobs'), /There are 4 in all/)
+  assert.match(format({ total: 0, items: [], coverage: [] }, 'search'), /No open jobs match/)
 })

@@ -89,7 +89,7 @@ test('Interface doctor names the exact fix for each missing piece', () => {
 test('Interface terminal output is readable and keeps the ids that commands need', async () => {
   const status = { live: false, attempts: 1, daily: 3, missing: ['a PDF résumé'], counts: { questions: 2 } }
   assert.match(format(status), /Auto-apply is off\. 1 of 3/)
-  assert.match(format(status), /2 {2}waiting for answers/)
+  assert.match(format(status), /2 {2}Needs answers/)
   assert.match(format(status), /add a PDF résumé/)
   const items = [{ id: 'greenhouse:a:1', title: 'Nurse', company: 'A', location: 'Remote', status: 'new' }]
   assert.match(format({ total: 9, items }), /greenhouse:a:1[\s\S]*Showing 1 of 9/)
