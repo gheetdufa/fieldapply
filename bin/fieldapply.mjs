@@ -348,12 +348,20 @@ export function format(result, command, args = {}) {
   }
   if (result.paused)
     return 'Auto-apply is paused for every profile. An application that was already being sent may still finish.'
+  if ('duplicate' in result)
+    return (
+      (result.duplicate ? 'This job is already on your list.' : 'Added to your list.') +
+      ' Read it with ./fieldapply show ' +
+      result.jobId
+    )
+  if ('saved' in result) return result.saved ? 'Saved.' : 'No longer saved.'
   if (result.counts) {
     const counts = Object.entries(result.counts).map(
       ([k, n]) => `  ${String(n).padStart(4)}  ${statuses[k] || k}`,
     )
     return [
       ...('live' in result ? sending(result) : []),
+      ...(result.simulation ? ['A practice run on made-up jobs. Nothing was really sent.'] : []),
       ...unanswered(result.coverage),
       ...(silent(result.coverage) && counts.length ? ['These are your jobs from before:'] : []),
       ...(counts.length ? counts : ['  No jobs yet. Try ./fieldapply refresh']),

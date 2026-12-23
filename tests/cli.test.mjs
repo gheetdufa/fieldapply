@@ -529,3 +529,11 @@ test('Downloaded README covers a blocked file, Terminal, practice and the sponso
   assert.doesNotMatch(plain, /—/)
   assert.match(readme('https://sponsor.example'), /sponsored by https:\/\/sponsor\.example/)
 })
+
+test('CLI answers simple commands in sentences', async () => {
+  assert.match(format({ simulation: true, counts: { submitted: 1 } }), /made-up jobs.*\n +1 {2}Submitted/)
+  assert.equal(format({ saved: true }), 'Saved.')
+  assert.equal(format({ saved: false }), 'No longer saved.')
+  assert.match(format({ jobId: 'lever:a:1', duplicate: false }), /^Added .*show lever:a:1$/)
+  assert.match(format({ jobId: 'lever:a:1', duplicate: true }), /already on your list/)
+})
