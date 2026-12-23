@@ -76,6 +76,20 @@ test('Interface suggests one next step and asks for the profile before any answe
   assert.equal(nextStep(view(['new', 'ready'])).act, 'enable')
   assert.equal(nextStep(view(['new', 'ready'], { armed: 'a' })).act, 'review')
   assert.equal(nextStep(view(['submitted'])).act, undefined)
+  const clinical = view(['blocked', 'blocked'], {
+    missing: ['name, email and phone', 'a current license'],
+    profile: { licenseRequired: true },
+  })
+  assert.equal(nextStep(clinical).key, 'licenses')
+  assert.equal(nextStep(clinical).title, '2 jobs are waiting for your license')
+  assert.match(nextStep(view([], { stats: [{ error: 'x' }] })).title, /could be reached/)
+  assert.match(nextStep(view(['submitted'], { stale: true })).title, /search changed/)
+  const spent = view(['ready'], {
+    armed: 'a',
+    attempts: 3,
+    profile: { daily: 3 },
+  })
+  assert.equal(nextStep(spent).title, 'Done for today')
 })
 test('Interface setup steps recognize everything the server can report missing', () => {
   for (const field of ['clinical', 'custom']) {

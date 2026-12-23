@@ -22,6 +22,18 @@ export function nextStep(state) {
   const armed = !!state.id && state.armed === state.id
   const [waiting, ready, review] = ['attention', 'ready', 'review'].map(count)
   const steps = setupSteps(state).filter((step) => !step.done)
+  const license = steps.find((step) => step.section === 'licenses')
+  const held = count('blocked')
+  // Without a license every clinical match is on hold, so nothing else is worth doing first.
+  if (license && held && !review && !waiting && !ready)
+    return {
+      kind: 'setup',
+      title: plural(held, 'job') + (held === 1 ? ' is' : ' are') + ' waiting for your license',
+      body: 'Clinical jobs stay on hold until you add a current license. FieldApply checks each posting against it.',
+      act: 'section',
+      key: 'licenses',
+      label: license.label,
+    }
   if (steps.length)
     return {
       kind: 'setup',
@@ -66,6 +78,28 @@ export function nextStep(state) {
       act: 'review',
       key: 'review',
       label: 'Start reviewing',
+    }
+  const { stats = [], stale, attempts, profile } = state
+  if (stats.length && stats.every((s) => s.error))
+    return {
+      kind: 'clear',
+      title: 'No employer could be reached',
+      body: 'None of the job boards responded. Check your internet connection, then check for new jobs again.',
+    }
+  if (stale)
+    return {
+      kind: 'clear',
+      title: 'Your search changed',
+      body: 'Check for new jobs to see what matches it now.',
+    }
+  if (armed && ready && attempts >= profile.daily)
+    return {
+      kind: 'clear',
+      title: 'Done for today',
+      body:
+        'Today’s limit is used up. ' +
+        (ready === 1 ? 'The job you approved goes' : `The ${ready} jobs you approved go`) +
+        ' out tomorrow if FieldApply is running.',
     }
   return {
     kind: 'clear',

@@ -13,25 +13,58 @@ export const app = {
   queue: [],
   // The group being worked through one by one, or empty when browsing.
   reviewing: '',
+  // The profile practice was opened from, so leaving it leads back there.
+  home: '',
   working: false,
+  // Set while the local server can't be reached.
+  offline: false,
 }
 export const demo = () => app.id === 'demo'
-export async function request(path, body) {
-  const res = await fetch(path, {
+// Auto-apply is on for the profile on screen, and whether it can still send today.
+export const live = () => !!app.state.armed && app.state.armed === app.id
+export const limitReached = () => app.state.attempts >= app.state.profile.daily
+
+const key = () => document.querySelector('meta[name=fieldapply]')
+const send = (path, body) =>
+  fetch(path, {
     headers: {
-      'X-FieldApply': document.querySelector('meta[name=fieldapply]').content,
+      'X-FieldApply': key().content,
       'Content-Type': 'application/json',
     },
     method: body ? 'POST' : 'GET',
     body: body ? JSON.stringify(body) : undefined,
+  }).catch(() => {
+    app.offline = true
+    throw Object.assign(
+      Error('FieldApply isn’t running. Open it again, then repeat this. What you typed is still here.'),
+      { offline: true },
+    )
   })
+export async function request(path, body) {
+  let res = await send(path, body)
+  if (res.status === 403) {
+    // FieldApply was restarted, which changes the page's key. Pick up the new one and carry on.
+    const fresh = await (await send('/')).text()
+    key().content = fresh.match(/name="fieldapply" content="([a-f0-9]+)"/)?.[1] || key().content
+    res = await send(path, body)
+  }
+  app.offline = false
   const result = await res.json()
-  if (!res.ok) throw Error(result.error || 'Please reload the page.')
+  if (!res.ok)
+    throw Object.assign(Error(result.error || 'Please reload the page.'), {
+      field: result.field,
+      code: result.code,
+    })
   return result
 }
 export const action = (op, data = {}) => request('/action', { op, id: app.id, ...data })
 export const credit = (op, data = {}) => request('/credits', { op, id: app.id, ...data })
 export async function load() {
-  app.state = await request('/state?id=' + encodeURIComponent(app.id))
-  app.id = app.state.id
+  const { id } = app
+  const state = await request('/state?id=' + encodeURIComponent(id))
+  // The person may have switched profile while this was on its way.
+  if (app.id !== id) return false
+  app.state = state
+  app.id = state.id
+  return true
 }
