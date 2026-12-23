@@ -10,6 +10,8 @@ import { installSteps, tools, validate } from '../lib/agent.mjs'
 import { clean } from '../lib/domain.mjs'
 import { statuses, meaning } from '../public/status.js'
 
+const schemaOf = (command) => tools.find((t) => t.name === 'fieldapply_' + command)?.inputSchema
+const jobStatuses = schemaOf('jobs').properties.status.enum
 const help = `FieldApply  ·  find, check and send job applications from this computer
 
   Start here
@@ -21,7 +23,7 @@ const help = `FieldApply  ·  find, check and send job applications from this co
     fieldapply search --query "Nurse"   Look without saving
       [--field health] [--locations Boston] [--workplace Remote]
     fieldapply refresh                  Check your employers for new jobs
-    fieldapply add URL                  Track one job link
+    fieldapply add "URL"                Track one job link
       [--title text] [--company text] [--location text]
 
   Work through them
@@ -31,15 +33,27 @@ const help = `FieldApply  ·  find, check and send job applications from this co
     fieldapply show ID                  Read a posting and its open questions
     fieldapply inspect ID               Read its form without typing or sending
     fieldapply shortlist ID             Save it. Add --remove to unsave
-    fieldapply history | profiles
-    fieldapply pause                    Stop auto-apply now
+    fieldapply history                  See what happened, newest first
+    fieldapply profiles                 List your profiles and their IDs
+    fieldapply pause                    Stop auto-apply now, for every profile
 
   Use an AI agent
     fieldapply agent claude | codex     Start a session with FieldApply connected
     fieldapply agent prompt | config    Print text or settings for another client
     fieldapply mcp                      Serve tools over stdio
 
-  Flags: --json  --profile ID  --demo  --limit 1..50  --offset N  --port N
+  Flags
+    --profile ID                        Use that profile instead of the first one
+    --demo                              Use the practice jobs instead of yours
+      Both work with status, jobs, show, inspect, shortlist and history.
+      refresh and add take --profile only.
+    --status                            For jobs. Takes one of these, or its label in the app:
+      ${jobStatuses.slice(0, 6).join(', ')},
+      ${jobStatuses.slice(6).join(', ')}
+    --limit 1..50  --offset N           Page through search, jobs and history
+    --json                              Print data for scripts
+    --port N                            Talk to an app on another port
+
   "serve" runs the app without opening a browser.
   Approving jobs and turning on auto-apply only happen in the app.
 `
@@ -84,8 +98,15 @@ export async function call(port, command, args) {
     headers: { 'X-FieldApply': token, 'Content-Type': 'application/json', Origin: url },
     body: JSON.stringify({ command, args }),
     signal: AbortSignal.timeout(240000),
+  }).catch((error) => {
+    throw Error(
+      error.name === 'TimeoutError'
+        ? 'FieldApply is still working on that. Run ./fieldapply status in a few minutes.'
+        : 'FieldApply stopped before it answered. Start it again, then run ./fieldapply status.',
+    )
   })
-  if (res.status === 404) throw Error('Restart the local FieldApply server to load the CLI bridge.')
+  if (res.status === 404)
+    throw Error('The FieldApply that is open is an older version. Stop it, then start it again.')
   const data = await res.json()
   if (!res.ok) throw Error(data.error || 'Invalid response.')
   return data
@@ -165,7 +186,9 @@ export function agentLaunch(name, port) {
       ],
     ]
   if (name === 'claude') return [name, ['--mcp-config', JSON.stringify(entry)]]
-  throw Error('Choose codex, claude or config.')
+  throw Error(
+    'Say which agent, like ./fieldapply agent claude. The choices are claude, codex, prompt and config.',
+  )
 }
 // Returns the app only when this process started it, so nobody stops one that was already open.
 async function ensure(port) {
@@ -283,6 +306,7 @@ function nothing(total, command, { query, status, saved }) {
   if (query || status || saved !== undefined) return 'No jobs match. Run ./fieldapply jobs to see them all.'
   return 'Nothing to show yet.'
 }
+const printable = (text) => text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ')
 const silent = (coverage) => !!coverage?.length && coverage.every((s) => s.error)
 // Without this an employer that is down looks like an employer with no jobs.
 function unanswered(coverage = []) {
@@ -338,10 +362,57 @@ export function format(result, command, args = {}) {
   }
   return JSON.stringify(result, null, 2)
 }
+// Tools name their arguments. People type words and flags, so mistakes are explained in those terms.
+export function toArgs(command, words, { demo, remove, ...args }) {
+  const schema = schemaOf(command)
+  if (!schema) throw Error(`There is no "${command}" command. Run ./fieldapply help to see them all.`)
+  // Practice is always the demo, so saying so is not a mistake.
+  if (demo && command !== 'practice') args.profile = 'demo'
+  if (remove) args.saved = false
+  const known = (k) => Object.hasOwn(schema.properties, k)
+  const wrong = Object.keys(args).find((k) => !known(k))
+  if (wrong) {
+    const flag = demo && wrong === 'profile' ? 'demo' : remove && wrong === 'saved' ? 'remove' : wrong
+    throw Error(`${command} does not use --${flag}. Run ./fieldapply help to see what it takes.`)
+  }
+  const [slot] = schema.required
+  const stray = words[slot ? 1 : 0]
+  if (stray !== undefined) {
+    if (command === 'jobs' && stray.includes(':'))
+      throw Error('To read one job, run ./fieldapply show ' + stray)
+    if (known('query')) {
+      const query = [args.query, ...words].filter(Boolean).join(' ')
+      throw Error(`Put the words to look for in quotes: ./fieldapply ${command} --query "${query}"`)
+    }
+    throw Error(`${command} does not take "${stray}". Run ./fieldapply help to see what it takes.`)
+  }
+  if (words.length) args[slot] = words[0]
+  if (slot && args[slot] === undefined)
+    throw Error(
+      command === 'add'
+        ? 'add needs a link to a job, in quotes: ./fieldapply add "https://..."'
+        : `${command} needs a job ID. Run ./fieldapply jobs to see them.`,
+    )
+  if (args.status) args.status = statusKey(args.status)
+  for (const k of ['limit', 'offset']) if (k in args) args[k] = Number(args[k])
+  return args
+}
+function parse(config) {
+  try {
+    return util.parseArgs(config)
+  } catch (error) {
+    const flag = error.message.match(/--?[\w-]+/)?.[0]
+    if (!flag || !/^ERR_PARSE_ARGS/.test(error.code)) throw error
+    if (error.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION')
+      throw Error(`There is no ${flag} flag. Run ./fieldapply help to see them all.`)
+    throw Error(
+      flag + (/does not take/.test(error.message) ? ' does not take a value.' : ' needs a value after it.'),
+    )
+  }
+}
 async function main() {
-  const { parseArgs } = util
   const current = supported(process.version)
-  if (!current && !(parseArgs && process.argv[2] === 'doctor'))
+  if (!current && !(util.parseArgs && process.argv[2] === 'doctor'))
     throw Error(
       `FieldApply needs Node 22 or later, and this is Node ${process.versions.node}. ${nodeSite}, then try again.`,
     )
@@ -363,13 +434,13 @@ async function main() {
     ].map((k) => [k, { type: 'string' }]),
   )
   for (const key of ['help', 'json', 'demo', 'saved', 'remove', 'open']) options[key] = { type: 'boolean' }
+  options.help.short = 'h'
   // A flag that pause has no use for, or a typo in one, must not leave auto-apply running.
-  const loose = parseArgs({ allowPositionals: true, options, strict: false })
-  const {
-    values,
-    positionals: [command, arg, ...extra],
-  } = loose.positionals[0] === 'pause' ? loose : parseArgs({ allowPositionals: true, options })
-  const { port = '4248', json, remove, demo, open, help: wantsHelp, ...args } = values
+  const loose = parse({ allowPositionals: true, options, strict: false })
+  const { values, positionals } =
+    loose.positionals[0] === 'pause' ? loose : parse({ allowPositionals: true, options })
+  const [command, ...words] = positionals
+  const { port = '4248', json, open, help: wantsHelp, ...flags } = values
   if (wantsHelp || !command || command === 'help') {
     console.log(help)
     return
@@ -433,15 +504,12 @@ async function main() {
     stopWith(app)
     return
   }
-  const print = (result) =>
-    console.log(
-      json
-        ? JSON.stringify(result)
-        : format(result, command, args).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' '),
-    )
+  const print = (result, args) =>
+    console.log(json ? JSON.stringify(result) : printable(format(result, command, args)))
   if (command === 'pause') return print(await call(port, command))
   if (command === 'mcp') return stdio(port)
   if (command === 'agent') {
+    const [arg] = words
     if (arg === 'prompt') {
       const { promptText } = await import('../public/prompt.js')
       console.log(json ? JSON.stringify({ prompt: promptText }) : promptText)
@@ -469,14 +537,9 @@ async function main() {
     }
     return
   }
-  if (extra.length) throw Error('Unexpected arguments. Run fieldapply help.')
-  if (demo) args.profile = 'demo'
-  if (remove) args.saved = false
-  if (args.status) args.status = statusKey(args.status)
-  if (arg !== undefined) args[command === 'add' ? 'url' : 'job'] = arg
-  for (const k of ['limit', 'offset']) if (k in args) args[k] = Number(args[k])
+  const args = toArgs(command, words, flags)
   const result = await call(port, command, args)
-  print(result)
+  print(result, args)
   if (silent(result.coverage)) process.exitCode = 1
 }
 // Node gives this module's real path, but the path as typed may go through a link.
@@ -493,6 +556,6 @@ if (started())
       err.code === 'EADDRINUSE'
         ? 'Port 4248 was just taken. Run ./fieldapply doctor to see what to do.'
         : err.message
-    console.error(process.argv.includes('--json') ? JSON.stringify({ error: message }) : message)
+    console.error(process.argv.includes('--json') ? JSON.stringify({ error: message }) : printable(message))
     process.exitCode = 1
   })

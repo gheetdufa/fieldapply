@@ -17,8 +17,8 @@ import { join } from 'node:path'
 import { createServer } from 'node:http'
 import { createServer as createSocket } from 'node:net'
 import { execFile, spawn } from 'node:child_process'
-import { invoke } from '../lib/agent.mjs'
-import { format, statusKey } from '../bin/fieldapply.mjs'
+import { invoke, tools } from '../lib/agent.mjs'
+import { format, statusKey, toArgs } from '../bin/fieldapply.mjs'
 import { createEngine } from '../lib/engine.mjs'
 import { newProfile } from '../lib/domain.mjs'
 import { sampleJob } from '../lib/sample.mjs'
@@ -431,4 +431,59 @@ test('CLI stops the app when its window closes, also after a form check', { time
   child.kill('SIGHUP')
   assert.deepEqual(await ended, { code: 0, signal: null })
   assert.match((await run(['status'])).err, /offline/)
+})
+
+test('CLI mistakes are explained in the words that were typed', async (t) => {
+  const { engine, port } = await app(t)
+  const cases = [
+    [['bogus'], /^There is no "bogus" command\. Run \.\/fieldapply help/],
+    [['show'], /^show needs a job ID\. Run \.\/fieldapply jobs/],
+    [['add'], /^add needs a link to a job/],
+    [['show', 'a', 'b'], /^show does not take "b"/],
+    [['show', 'sample:nope', '--demo'], /^No job in this profile has that ID\. The jobs command/],
+    [['jobs', 'greenhouse:acme:1'], /run \.\/fieldapply show greenhouse:acme:1/],
+    [['search', 'Nurse'], /in quotes: \.\/fieldapply search --query "Nurse"/],
+    [['search', '--query', 'Registered', 'Nurse'], /--query "Registered Nurse"/],
+    [['search', '--demo'], /^search does not use --demo\./],
+    [['status', '--query', 'x'], /^status does not use --query\./],
+    [['jobs', '--profile', 'nope'], /^No profile has that ID\. The profiles command/],
+    [['jobs', '--limit', '99'], /^Invalid limit\. Use a whole number from 1 to 50\./],
+    [['jobs', '--limit', 'ten'], /from 1 to 50/],
+    [['jobs', '--sort'], /^There is no --sort flag\./],
+    [['jobs', '--json=1'], /^--json does not take a value\./],
+    [['jobs', '--query', '--saved'], /^--query needs a value after it\./],
+    [['agent'], /agent claude\. The choices are claude, codex, prompt and config/],
+    [['start'], /always runs on port/],
+  ]
+  for (const [args, message] of cases) {
+    const r = await cli(port, args)
+    assert.equal(r.code, 1, args.join(' '))
+    assert.match(r.err || r.all, message)
+    assert.equal(r.err.trim().split('\n').length, 1)
+  }
+  assert.match(JSON.parse((await cli(port, ['bogus', '--json'])).err).error, /no "bogus" command/)
+  assert.doesNotMatch((await cli(port, ['bog\u001b[31mus'])).err, /\u001b/)
+  assert.equal(engine.view('demo').jobs.filter((j) => j.saved).length, 0)
+  // Flags that say what is already true are fine.
+  assert.deepEqual(toArgs('practice', [], { demo: true }), {})
+  assert.deepEqual(toArgs('shortlist', ['a'], { demo: true, remove: true }), {
+    profile: 'demo',
+    saved: false,
+    job: 'a',
+  })
+})
+test('CLI help covers every command and is right about flags', async () => {
+  for (const flag of ['-h', '--help', 'help']) {
+    const { code, out } = await cli(1, [flag])
+    assert.equal(code, 0)
+    for (const { name } of tools) assert.match(out, new RegExp('fieldapply ' + name.split('_')[1]))
+  }
+  const { out } = await cli(1, ['help'])
+  const takes = (key) => tools.filter((x) => x.inputSchema.properties[key]).map((x) => x.name.split('_')[1])
+  const both = out.match(/Both work with (.*)\./)[1].split(/, | and /)
+  const named = [...both, 'refresh', 'add', 'pause']
+  assert.deepEqual(takes('profile').sort(), named.sort())
+  assert.deepEqual(takes('limit').sort(), ['history', 'jobs', 'search'])
+  for (const status of tools.find((x) => x.name === 'fieldapply_jobs').inputSchema.properties.status.enum)
+    assert.ok(out.includes(status))
 })
