@@ -309,3 +309,33 @@ test('A job checked before a license ran out waits for the person again', async 
   assert.equal(sent.includes(first), false)
   assert.equal(sent.includes(second), true)
 })
+test('A job whose send button may have been pressed never returns to the queue', async () => {
+  let sends = 0
+  const { e, act, on, status, dir } = await setup(async (a, j, { send, begin }) => {
+    if (!send) return { status: 'ready', review: { signature: 's', ask: [], fill: [] } }
+    sends++
+    begin([])
+    throw Error('Lost contact.')
+  })
+  await on('inspect', first)
+  await on('approve', first, { signature: 's', values: {}, confirm: true })
+  await act('arm', { confirm: 'APPLY', version: e.view().version })
+  await act('pause')
+  assert.equal(status(first), 'uncertain')
+  // Two windows: it never arrived in one, applied and taken back in the other.
+  await on('unsent', first)
+  await on('restore', first)
+  assert.equal(status(first), 'uncertain')
+  await on('external', first)
+  // Older versions did not keep where a job was before it was marked.
+  const file = join(dir, 'profiles.json')
+  const data = JSON.parse(readFileSync(file, 'utf8'))
+  for (const j of data.profiles[0].jobs) delete j.before
+  writeFileSync(file, JSON.stringify(data))
+  const later = createEngine(dir, { search, driver: async () => assert.fail('must not send') })
+  const { id } = later.view()
+  const { token } = await later.action({ id, op: 'detail', jobId: first })
+  await later.action({ id, op: 'restore', jobId: first, token })
+  assert.equal(later.view().jobs.find((j) => j.id === first).status, 'uncertain')
+  assert.ok(sends > 0)
+})
