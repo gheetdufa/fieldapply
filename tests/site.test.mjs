@@ -63,3 +63,9 @@ test('The home page stays readable, focusable and uncut at every width', async (
   assert.deepEqual(ring, ['See how to start', 'rgb(255, 255, 255)', 'solid'])
   await page.close()
 })
+test('The home page only promises to bring required questions to you', async (t) => {
+  const { url } = await site(t)
+  const body = await (await fetch(url + '/')).text()
+  assert.match(body, /Any other required question comes to you\. Optional ones can stay blank\./)
+  assert.doesNotMatch(body, /Every other question|Anything else on the form/)
+})
