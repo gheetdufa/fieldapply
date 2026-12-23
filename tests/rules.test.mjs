@@ -22,7 +22,7 @@ import { readControls } from '../lib/controls.mjs'
 import { employer, readBoard } from '../public/employers.js'
 import { readable } from '../public/html.js'
 import { prose } from '../public/prose.js'
-import { board, discover, getJSON, importPosting } from '../lib/boards.mjs'
+import { board, discover, getJSON, importPosting, normalize } from '../lib/boards.mjs'
 import { start } from '../server.mjs'
 
 after(closeBrowser)
@@ -635,4 +635,20 @@ test('Rules: a closed job, a board that is down and a refusal are told apart', a
   for (const { error } of (await discover(search({ boards }))).stats) assert.match(error, /No job board/)
   answer('{}', 200)
   for (const { error } of (await discover(search({ boards }))).stats) assert.match(error, /isn’t responding/)
+})
+test('One posting never changes what a place means for the next', () => {
+  const p = { ...newProfile('general'), titles: 'Nurse', locations: 'Virginia' }
+  const fits = (location) =>
+    !!assess(
+      p,
+      normalize('greenhouse', 'acme', {
+        id: 1,
+        title: 'Nurse',
+        content: 'Care.',
+        location: { name: location },
+      }),
+    )
+  assert.equal(fits('Northern Virginia, United States'), true)
+  for (const other of ['Omaha, United States', 'Remote - United States', 'United States'])
+    assert.equal(fits(other), false, other)
 })
