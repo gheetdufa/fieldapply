@@ -22,7 +22,7 @@ import { readControls } from '../lib/controls.mjs'
 import { employer, readBoard } from '../public/employers.js'
 import { readable } from '../public/html.js'
 import { prose } from '../public/prose.js'
-import { board } from '../lib/boards.mjs'
+import { board, importPosting } from '../lib/boards.mjs'
 import { start } from '../server.mjs'
 
 after(closeBrowser)
@@ -571,4 +571,14 @@ test('Rules: holding Backspace stops at the chips', async (t) => {
   assert.equal(await box('job titles').inputValue(), '')
   await page.keyboard.press('Backspace')
   assert.deepEqual(await chips('job titles'), before.slice(0, -1))
+})
+test('Rules: saved links keep the vacancy they name and lose only tracking', async () => {
+  const add = async (url) => (await importPosting({ url, title: 'Ward Nurse' })).url
+  for (const [typed, kept] of [
+    ['https://jobs.trust.example/vacancy?ref=4711', 'https://jobs.trust.example/vacancy?ref=4711'],
+    ['https://jobs.trust.example/v?source=7&utm_medium=x&gclid=y', 'https://jobs.trust.example/v?source=7'],
+    ['https://jobs.trust.example/v?refId=9&trk=2', 'https://jobs.trust.example/v?refId=9&trk=2'],
+    ['https://www.linkedin.com/jobs/view/9/?refId=a&trackingId=b', 'https://www.linkedin.com/jobs/view/9/'],
+  ])
+    assert.equal(await add(typed), kept)
 })
