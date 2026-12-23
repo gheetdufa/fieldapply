@@ -73,7 +73,8 @@ export async function stdio(port) {
   const stream = createInterface({ input: process.stdin, crlfDelay: Infinity })
   const send = (obj) => process.stdout.write(JSON.stringify(obj) + '\n')
   const error = (id, code, message) => send({ jsonrpc: '2.0', id, error: { code, message } })
-  let initialized = false
+  let initialized = false,
+    turn = Promise.resolve()
   for await (const line of stream) {
     let msg
     try {
@@ -110,12 +111,15 @@ export async function stdio(port) {
         error(id, -32602, 'Unknown FieldApply tool')
         continue
       }
-      try {
-        const data = await call(port, params.name.slice('fieldapply_'.length), params.arguments ?? {})
-        ok({ content: [{ type: 'text', text: JSON.stringify(data) }] })
-      } catch (e) {
-        ok({ isError: true, content: [{ type: 'text', text: e.message }] })
-      }
+      const command = params.name.slice('fieldapply_'.length)
+      const run = () =>
+        call(port, command, params.arguments ?? {}).then(
+          (data) => ok({ content: [{ type: 'text', text: JSON.stringify(data) }] }),
+          (e) => ok({ isError: true, content: [{ type: 'text', text: e.message }] }),
+        )
+      // Calls run one at a time, in order. Pause never waits behind a slow search or form check.
+      if (command === 'pause') run()
+      else turn = turn.then(run)
     } else error(id, -32601, 'Method not supported')
   }
 }

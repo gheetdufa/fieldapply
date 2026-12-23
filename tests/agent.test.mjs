@@ -57,6 +57,7 @@ test('CLI and MCP share the queue but cannot enable or approve applications', as
       .trim()
       .split('\n')
       .map((s) => JSON.parse(s))
+      .sort((a, b) => a.id - b.id)
     assert.equal(replies[1].result.tools.length, tools.length)
     assert.equal(JSON.parse(replies[2].result.content[0].text).items[0].id, 'sample:license')
     assert.equal(replies[3].error.code, -32602)
