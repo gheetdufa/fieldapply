@@ -26,7 +26,8 @@ const platforms = {
 }
 export function employer(source) {
   const [kind, slug = ''] = String(source).split(':')
-  const known = names[slug.toLowerCase()]
+  const key = slug.toLowerCase()
+  const known = Object.hasOwn(names, key) && names[key]
   return {
     name: known || slug.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase()) || String(source),
     platform: platforms[kind.toLowerCase()] || '',
@@ -53,6 +54,13 @@ const hosts = {
   'jobs.smartrecruiters.com': 'smartrecruiters',
   'careers.smartrecruiters.com': 'smartrecruiters',
 }
+// Links to a form inside another page name the employer later, after a word of the platform's own.
+function owner(kind, url) {
+  const [first, second, name = ''] = url.pathname.split('/').slice(1)
+  if (kind === 'greenhouse' && first === 'embed') return url.searchParams.get('for') ?? ''
+  if (kind === 'smartrecruiters' && first === 'oneclick-ui') return second === 'company' ? name : ''
+  return first
+}
 // Accepts what people copy from the address bar, or the short platform:employer form.
 // The server checks the result again when the profile is saved.
 export function readBoard(text) {
@@ -69,9 +77,14 @@ export function readBoard(text) {
   const tenant = url?.hostname.match(/^([a-z0-9-]{1,63})\.recruitee\.com$/)
   if (tenant) return 'recruitee:' + tenant[1]
   const kind = Object.hasOwn(hosts, url?.hostname ?? '') && hosts[url.hostname]
-  const slug = url?.pathname.split('/')[1]
+  const slug = kind && owner(kind, url)
   if (kind && /^[\w-]{1,180}$/.test(slug)) return kind + ':' + slug
+  const quoted = `“${value.length > 60 ? value.slice(0, 60) + '…' : value}”`
+  if (slug === '')
+    throw Error(
+      `${quoted} doesn’t name an employer on a supported job board. Paste the link to the employer’s own list of jobs.`,
+    )
   throw Error(
-    'That link isn’t from a supported job board. Look for greenhouse.io, lever.co, ashbyhq.com, recruitee.com or smartrecruiters.com in the address.',
+    `${quoted} isn’t from a supported job board. Look for greenhouse.io, lever.co, ashbyhq.com, recruitee.com or smartrecruiters.com in the address.`,
   )
 }

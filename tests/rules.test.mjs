@@ -19,8 +19,10 @@ import {
 } from '../lib/domain.mjs'
 import { createEngine } from '../lib/engine.mjs'
 import { readControls } from '../lib/controls.mjs'
+import { employer, readBoard } from '../public/employers.js'
 import { readable } from '../public/html.js'
 import { prose } from '../public/prose.js'
+import { board } from '../lib/boards.mjs'
 import { start } from '../server.mjs'
 
 after(closeBrowser)
@@ -512,4 +514,27 @@ test('Rules: a description shows its headings and items without stray marks', ()
     ],
   )
   assert.match(prose(''), /^<p>This posting has no description here\./)
+})
+const links = {
+  'https://boards.greenhouse.io/embed/job_board?for=acmeco': 'greenhouse:acmeco',
+  'https://boards.greenhouse.io/embed/job_app?for=acmeco&token=77': 'greenhouse:acmeco',
+  'https://jobs.smartrecruiters.com/oneclick-ui/company/BirchCo/publication/1234': 'smartrecruiters:BirchCo',
+  'https://jobs.lever.co/embed': 'lever:embed',
+}
+test('Rules: a link to an embedded form gives the employer it names, or says it names none', () => {
+  for (const [link, source] of Object.entries(links)) {
+    assert.equal(readBoard(link), source)
+    const { kind, slug } = board(link)
+    assert.equal(kind + ':' + slug, source)
+  }
+  for (const link of [
+    'https://boards.greenhouse.io/embed/job_app?token=77',
+    'https://jobs.smartrecruiters.com/oneclick-ui/',
+  ]) {
+    assert.throws(() => readBoard(link), /doesn’t name an employer/)
+    assert.throws(() => board(link))
+  }
+  assert.throws(() => readBoard('https://acme.wd5.myworkdayjobs.com/careers'), /“https:\/\/acme\.wd5/)
+  assert.equal(employer('greenhouse:constructor').name, 'Constructor')
+  assert.equal(employer('greenhouse:doordashusa').name, 'DoorDash')
 })
