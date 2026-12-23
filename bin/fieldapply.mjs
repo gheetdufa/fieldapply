@@ -229,9 +229,22 @@ function unanswered(coverage = []) {
     ? [`No employer answered: ${names.join(', ')}. Check your internet connection, then try again.`]
     : [`${failed.length} of ${coverage.length} employers did not answer: ${names.join(', ')}.`]
 }
+function sending({ live, active, activeHere, label, attempts, daily }) {
+  const used = `${attempts} of ${daily} applications used today.`
+  const name = label ? [label] : []
+  if (live && active && !activeHere)
+    return [
+      `Auto-apply is ON for ${active.label}. See it with ./fieldapply status --profile ${active.id}`,
+      '',
+      ...name,
+      used,
+    ]
+  return [...name, `Auto-apply is ${live ? 'ON' : 'off'}. ${used}`]
+}
 export function format(result, command, args = {}) {
   if (result.prompts) return posting(result, command)
-  if (Array.isArray(result)) return result.map((p) => p.label + '  ·  ' + p.id).join('\n')
+  if (Array.isArray(result))
+    return result.map((p) => p.label + '  ·  ' + p.id + (p.active ? '  ·  auto-apply is ON' : '')).join('\n')
   if (result.items) {
     const rows = result.items.map((j) => {
       // Local time, as in the app. Daily limits count by local day too.
@@ -251,11 +264,7 @@ export function format(result, command, args = {}) {
       ([k, n]) => `  ${String(n).padStart(4)}  ${statuses[k] || k}`,
     )
     return [
-      ...('live' in result
-        ? [
-            `Auto-apply is ${result.live ? 'ON' : 'off'}. ${result.attempts} of ${result.daily} applications used today.`,
-          ]
-        : []),
+      ...('live' in result ? sending(result) : []),
       ...unanswered(result.coverage),
       ...(silent(result.coverage) && counts.length ? ['These are your jobs from before:'] : []),
       ...(counts.length ? counts : ['  No jobs yet. Try ./fieldapply refresh']),

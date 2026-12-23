@@ -246,3 +246,32 @@ test('CLI history shows local time and keeps the exact time in JSON', async (t) 
     assert.ok((await show(zone)).includes('Skipped · ' + local(zone)))
   assert.equal(JSON.parse(await show('Asia/Tokyo', '--json')).items[0].time, time)
 })
+
+test('CLI status names its profile and the one that is sending', async (t) => {
+  const { engine, id } = await board(t, { status: 'manual', note: 'x' })
+  const sam = (await engine.action({ op: 'create', label: 'Sam nursing' })).id
+  const contact = { first: 'Sam', last: 'Lee', email: 'sam@example.invalid', phone: '2025550143' }
+  await engine.action({
+    op: 'save',
+    id: sam,
+    label: 'Sam nursing',
+    profile: { ...engine.view(id).profile, ...contact, daily: 4 },
+    resume: { name: 'cv.pdf', data: Buffer.from('%PDF-1.4').toString('base64') },
+  })
+  assert.match(format(await invoke(engine, 'status')), /^My search\nAuto-apply is off\. 0 of 3/)
+  await engine.action({ op: 'arm', id: sam, confirm: 'APPLY', version: engine.view(sam).version })
+  const other = await invoke(engine, 'status')
+  assert.deepEqual([other.live, other.activeHere, other.active.label], [true, false, 'Sam nursing'])
+  assert.match(format(other), /^Auto-apply is ON for Sam nursing\..*\n\nMy search\n0 of 3/)
+  assert.ok(format(other).includes('status --profile ' + sam))
+  assert.match(
+    format(await invoke(engine, 'status', { profile: sam })),
+    /^Sam nursing\nAuto-apply is ON\. 0 of 4/,
+  )
+  const listed = format(await invoke(engine, 'profiles')).split('\n')
+  assert.deepEqual(
+    listed.map((line) => /is ON/.test(line)),
+    [false, true],
+  )
+  await invoke(engine, 'pause')
+})
