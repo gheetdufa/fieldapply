@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:http'
@@ -19,14 +28,13 @@ const folder = (t) => {
 }
 // Every run names a port, so a test can never reach an app this person is really using.
 const cli = (port, args, { env = {}, file = './fieldapply', before = [] } = {}) =>
-  new Promise((resolve) =>
-    execFile(
-      file,
-      [...before, ...args, '--port', String(port)],
-      { env: { ...process.env, ...env } },
-      (e, out, err) => resolve({ code: e ? e.code : 0, out, err, all: out + err }),
-    ),
-  )
+  new Promise((resolve) => {
+    const all = [...before, ...args, '--port', String(port)]
+    const child = execFile(file, all, { env: { ...process.env, ...env }, timeout: 20000 }, (e, out, err) =>
+      resolve({ code: e ? e.code : 0, out, err, all: out + err }),
+    )
+    child.stdin.end()
+  })
 async function app(t) {
   const app = await start({ port: 0, dir: folder(t), offline: true })
   t.after(() => app.close())
@@ -291,4 +299,40 @@ test('CLI runs through a linked folder or a linked command', async (t) => {
   }
   const none = await cli(1, ['help'], { env: { PATH: dir }, file: '/bin/sh', before: ['fieldapply'] })
   assert.match(none.err, /needs Node 22 or later/)
+})
+
+test('CLI and the Mac launcher refuse a Node that is too old and say what to install', async (t) => {
+  const dir = folder(t)
+  const shim = join(dir, 'old.cjs')
+  writeFileSync(
+    shim,
+    `Object.defineProperty(process, 'version', { value: 'v18.0.0' })
+    Object.defineProperty(process, 'versions', { value: { ...process.versions, node: '18.0.0' } })`,
+  )
+  const env = { NODE_OPTIONS: '--require=' + shim }
+  const start = await cli(1, ['start'], { env })
+  assert.equal(start.code, 1)
+  assert.match(start.err, /^FieldApply needs Node 22 or later, and this is Node 18\.0\.0\. .*nodejs\.org/)
+  assert.match((await cli(1, ['doctor'], { env })).out, /– Node 18\.0\.0 is too old/)
+
+  // The launcher with a stand-in app, an old Node where Homebrew puts it and other ones after it.
+  const app = join(dir, 'My Jobs')
+  mkdirSync(join(app, 'bin'), { recursive: true })
+  writeFileSync(join(app, 'bin/fieldapply.mjs'), "console.log('ran ' + process.argv[2])")
+  const old = join(dir, 'old-node')
+  writeFileSync(old, `#!/bin/sh\nNODE_OPTIONS='--require=${shim}' exec '${process.execPath}' "$@"\n`)
+  chmodSync(old, 0o755)
+  const launch = async (second) => {
+    const file = join(app, 'Open.command')
+    const text = readFileSync('Open FieldApply.command', 'utf8')
+    writeFileSync(
+      file,
+      text.replace('/opt/homebrew/bin/node', `"${old}"`).replace('/usr/local/bin/node', `"${second}"`),
+    )
+    return cli(1, [], { file: '/bin/zsh', before: [file], env: { PATH: '/usr/bin:/bin' } })
+  }
+  if (existsSync('/bin/zsh')) {
+    assert.equal((await launch(process.execPath)).out, 'ran start\n')
+    assert.match((await launch(old)).out, /needs Node 22 or later[\s\S]*nodejs\.org/)
+  }
 })

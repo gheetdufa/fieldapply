@@ -76,6 +76,9 @@ test('Interface doctor names the exact fix for each missing piece', () => {
     server: 'http://x',
   }
   assert.doesNotMatch(checkup(ready, true), /install|–/)
+  const old = checkup({ ...ready, node: 'v20.11.1' }, false)
+  assert.match(old, /– Node 20\.11\.1 is too old.*22 or later\n.*nodejs\.org/)
+  assert.doesNotMatch(old, /✓|fieldapply start/)
   const install = ['npm install --no-save playwright', './node_modules/.bin/playwright install chromium']
   const bare = checkup({ ...ready, playwright: false, chromium: false, claude: false, install }, false)
   assert.match(

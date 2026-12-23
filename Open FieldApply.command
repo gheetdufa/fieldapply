@@ -2,7 +2,8 @@
 # Double-click to start FieldApply and open it in your browser.
 cd "${0:A:h}"
 for candidate in /opt/homebrew/bin/node /usr/local/bin/node "$(command -v node)"; do
-  [[ -x "$candidate" ]] && NODE="$candidate" && break
+  # An older Node can come first on this list, so take the first one that is new enough.
+  [[ -x "$candidate" && "$("$candidate" -p 'parseInt(process.versions.node)' 2>/dev/null)" == <22-> ]] && NODE="$candidate" && break
 done
 if [[ -z "$NODE" ]]; then
   echo "FieldApply needs Node 22 or later, and this Mac doesn't have it yet."

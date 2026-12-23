@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createInterface } from 'node:readline'
-import { parseArgs } from 'node:util'
+// Older versions of Node lack parseArgs, and a named import would fail before the version check.
+import * as util from 'node:util'
 import { spawn } from 'node:child_process'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -147,11 +148,16 @@ export function agentLaunch(name, port) {
   if (name === 'claude') return [name, ['--mcp-config', JSON.stringify(entry)]]
   throw Error('Choose codex, claude or config.')
 }
+const supported = (version) => parseInt(version.replace('v', '')) >= 22
+const nodeSite = 'Install the LTS version from https://nodejs.org'
 export function checkup(result, running) {
+  const version = 'Node ' + result.node.replace('v', '')
+  if (!supported(result.node))
+    return `  – ${version} is too old. FieldApply needs 22 or later\n      ${nodeSite}, then run this again`
   const forms = result.playwright && result.chromium
   const agents = ['claude', 'codex'].filter((name) => result[name])
   const lines = [
-    [true, 'Node ' + result.node.replace('v', ''), ''],
+    [true, version, ''],
     [true, 'Search, saved jobs and history', ''],
     [
       forms,
@@ -275,6 +281,12 @@ export function format(result, command, args = {}) {
   return JSON.stringify(result, null, 2)
 }
 async function main() {
+  const { parseArgs } = util
+  const current = supported(process.version)
+  if (!current && !(parseArgs && process.argv[2] === 'doctor'))
+    throw Error(
+      `FieldApply needs Node 22 or later, and this is Node ${process.versions.node}. ${nodeSite}, then try again.`,
+    )
   const options = Object.fromEntries(
     [
       'job',
@@ -318,25 +330,22 @@ async function main() {
           return false
         }
       })
-    const forms = availability()
+    // Playwright ends the whole process when Node is too old for it, so don't even look then.
+    const forms = current ? availability() : { playwright: null, chromium: null }
     const result = {
       node: process.version,
       ...forms,
-      install: Object.values(forms).every(Boolean) ? [] : installSteps(),
+      install: current && !Object.values(forms).every(Boolean) ? installSteps() : [],
       folder: dirname(dirname(fileURLToPath(import.meta.url))),
       codex: installed('codex'),
       claude: installed('claude'),
       server: url,
     }
-    if (json) {
-      console.log(JSON.stringify(result))
-      return
-    }
     const running = await call(port, 'status', {}).then(
       () => true,
       () => false,
     )
-    console.log(checkup(result, running))
+    console.log(json ? JSON.stringify({ ...result, supported: current, running }) : checkup(result, running))
     return
   }
   if (command === 'serve' || command === 'start') {
