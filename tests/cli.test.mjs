@@ -318,15 +318,21 @@ test('CLI and the Mac launcher refuse a Node that is too old and say what to ins
   assert.match(start.err, /^FieldApply needs Node 22 or later, and this is Node 18\.0\.0\. .*nodejs\.org/)
   assert.match((await cli(1, ['doctor'], { env })).out, /– Node 18\.0\.0 is too old/)
 
+  // Except that pausing an app that runs on a newer Node still works.
+  const { port } = await app(t)
+  const paused = await cli(port, ['pause'], { env })
+  assert.deepEqual([paused.code, /paused for every profile/.test(paused.out)], [0, true])
+  assert.equal((await cli(port, ['status'], { env })).code, 1)
+
   // The launcher with a stand-in app, an old Node where Homebrew puts it and other ones after it.
-  const app = join(dir, 'My Jobs')
-  mkdirSync(join(app, 'bin'), { recursive: true })
-  writeFileSync(join(app, 'bin/fieldapply.mjs'), "console.log('ran ' + process.argv[2])")
+  const home = join(dir, 'My Jobs')
+  mkdirSync(join(home, 'bin'), { recursive: true })
+  writeFileSync(join(home, 'bin/fieldapply.mjs'), "console.log('ran ' + process.argv[2])")
   const old = join(dir, 'old-node')
   writeFileSync(old, `#!/bin/sh\nNODE_OPTIONS='--require=${shim}' exec '${process.execPath}' "$@"\n`)
   chmodSync(old, 0o755)
   const launch = async (second) => {
-    const file = join(app, 'Open.command')
+    const file = join(home, 'Open.command')
     const text = readFileSync('Open FieldApply.command', 'utf8')
     writeFileSync(
       file,

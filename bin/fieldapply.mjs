@@ -412,9 +412,13 @@ function parse(config) {
 }
 async function main() {
   const current = supported(process.version)
-  if (!current && !(util.parseArgs && process.argv[2] === 'doctor'))
+  // The app may be running on a newer Node than this terminal has, so pause works wherever it can.
+  const typed = (word) => process.argv.includes(word)
+  const enough = util.parseArgs && (typed('doctor') || (typed('pause') && globalThis.fetch))
+  if (!current && !enough)
     throw Error(
-      `FieldApply needs Node 22 or later, and this is Node ${process.versions.node}. ${nodeSite}, then try again.`,
+      `FieldApply needs Node 22 or later, and this is Node ${process.versions.node}. ${nodeSite}, then try again.` +
+        (typed('pause') ? ' To pause now, choose Pause in the app or close its window.' : ''),
     )
   const options = Object.fromEntries(
     [
@@ -470,13 +474,15 @@ async function main() {
       claude: installed('claude'),
       server: url,
     }
-    const running = await call(port, 'status', {}).then(
-      () => true,
-      (error) => {
-        if (error.code !== 'offline') result.problem = error.message
-        return false
-      },
-    )
+    const look = () =>
+      call(port, 'status', {}).then(
+        () => true,
+        (error) => {
+          if (error.code !== 'offline') result.problem = error.message
+          return false
+        },
+      )
+    const running = current ? await look() : null
     console.log(json ? JSON.stringify({ ...result, supported: current, running }) : checkup(result, running))
     return
   }
