@@ -230,6 +230,7 @@
   font-size: 0.875rem;
 }
 .next.attention {
+  --ring: #1c1500;
   color: #1c1500;
   background: var(--sun);
   border-color: var(--sun);
@@ -283,7 +284,6 @@
 .tabs .count {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  opacity: 0.72;
 }
 .search {
   position: relative;
@@ -292,7 +292,7 @@
 .search svg {
   position: absolute;
   left: 12px;
-  top: 12px;
+  top: calc(50% - 9px);
   color: var(--dim);
   pointer-events: none;
 }
@@ -424,5 +424,15 @@
   .tile {
     color: hsl(var(--h) 80% 84%);
     background: hsl(var(--h) 34% 26%);
+  }
+}
+@media (forced-colors: active) {
+  .tabs button.active {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .save.selected {
+    color: Highlight;
   }
 }

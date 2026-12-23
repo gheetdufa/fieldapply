@@ -77,8 +77,12 @@ svg {
   display: none !important;
 }
 :focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--ring, var(--link));
   outline-offset: 2px;
+}
+/* Places the keyboard starts from, not controls. */
+:is(#page, h1, #dialogTitle):focus-visible {
+  outline: none;
 }
 ::selection {
   background: var(--sun);

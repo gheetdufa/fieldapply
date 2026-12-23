@@ -96,6 +96,7 @@
   gap: 7px;
   margin-top: 18px;
   color: #2b1f00;
+  --ring: #1c1500;
 }
 .fields b {
   margin-right: 4px;

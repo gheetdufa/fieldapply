@@ -14,7 +14,7 @@
   gap: 6px;
   padding: 6px;
   background: var(--surface);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius-small);
 }
 .tokens:hover {
@@ -112,7 +112,6 @@
   display: grid;
   gap: 18px;
   padding: 24px 26px 26px;
-  scroll-margin-top: 84px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -188,6 +187,10 @@ label.drop {
   background: var(--brand-soft);
   border-color: var(--link);
 }
+.drop:focus-within {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
 .savebar {
   position: sticky;
   bottom: 16px;
@@ -226,5 +229,10 @@ label.drop {
   }
   .savebar button {
     flex: 1;
+  }
+}
+@media (max-height: 34em) {
+  .savebar {
+    position: static;
   }
 }

@@ -20,6 +20,8 @@
   --dim: #556079;
   --line: #dae0ec;
   --line-strong: #b9c3d8;
+  /* Marks where a field is, so it needs 3 to 1 against the page. */
+  --edge: #7f8aa5;
 
   --brand: #2344d6;
   --brand-hover: #1a35ad;
@@ -55,6 +57,7 @@
     --dim: #a3aec9;
     --line: #28324f;
     --line-strong: #46527a;
+    --edge: #6a78a6;
 
     --brand: #3d5cf0;
     --brand-hover: #5270ff;

@@ -116,13 +116,13 @@ textarea {
   font-weight: 400;
   line-height: 1.45;
   background: var(--surface);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius-small);
   transition: border-color 0.14s;
 }
 input::placeholder,
 textarea::placeholder {
-  color: color-mix(in srgb, var(--dim) 82%, transparent);
+  color: var(--dim);
 }
 :is(input:not([type='checkbox'], [type='radio']), select, textarea):hover {
   border-color: var(--dim);
@@ -218,7 +218,7 @@ fieldset {
 }
 /* Work in progress */
 .spinner,
-button.busy::after {
+button[aria-busy='true']::after {
   flex: none;
   width: 16px;
   height: 16px;
@@ -228,11 +228,11 @@ button.busy::after {
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
-button.busy {
+button[aria-busy='true'] {
   pointer-events: none;
 }
-.listing button.busy::after,
-.bar button.busy::after {
+.listing button[aria-busy='true']::after,
+.bar button[aria-busy='true']::after {
   display: none;
 }
 @keyframes spin {
@@ -242,7 +242,12 @@ button.busy {
 }
 @media (prefers-reduced-motion: reduce) {
   .spinner,
-  button.busy::after {
+  button[aria-busy='true']::after {
     animation-duration: 2.8s;
+  }
+}
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
   }
 }
