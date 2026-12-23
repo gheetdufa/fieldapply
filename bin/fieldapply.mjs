@@ -418,7 +418,7 @@ async function main() {
   if (!current && !enough)
     throw Error(
       `FieldApply needs Node 22 or later, and this is Node ${process.versions.node}. ${nodeSite}, then try again.` +
-        (typed('pause') ? ' To pause now, choose Pause in the app or close its window.' : ''),
+        (typed('pause') ? ' To pause now, choose Pause now in the app or close its window.' : ''),
     )
   const options = Object.fromEntries(
     [

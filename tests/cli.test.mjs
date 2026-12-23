@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:http'
 import { createServer as createSocket } from 'node:net'
-import { execFile, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { invoke, tools } from '../lib/agent.mjs'
 import { format, statusKey, toArgs } from '../bin/fieldapply.mjs'
 import { createEngine } from '../lib/engine.mjs'
@@ -492,4 +492,40 @@ test('CLI help covers every command and is right about flags', async () => {
   assert.deepEqual(takes('limit').sort(), ['history', 'jobs', 'search'])
   for (const status of tools.find((x) => x.name === 'fieldapply_jobs').inputSchema.properties.status.enum)
     assert.ok(out.includes(status))
+})
+
+test('Downloaded README covers a blocked file, Terminal, practice and the sponsor', async (t) => {
+  // Packaging exports the last commit, so do it in a throwaway one.
+  const dir = join(folder(t), 'src')
+  const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' })
+  for (const name of ['bin', 'lib', 'public', 'server.mjs', 'package.json', 'fieldapply', '.gitignore'])
+    cpSync(name, join(dir, name), { recursive: true })
+  cpSync('Open FieldApply.command', join(dir, 'Open FieldApply.command'))
+  git('init', '-q')
+  git('add', '-A')
+  git(
+    '-c',
+    'user.name=t',
+    '-c',
+    'user.email=t@example.invalid',
+    '-c',
+    'commit.gpgsign=false',
+    'commit',
+    '-qm',
+    'x',
+  )
+  const readme = (...origin) => {
+    execFileSync(process.execPath, ['bin/package-client.mjs', ...origin], { cwd: dir, stdio: 'ignore' })
+    return execFileSync('unzip', ['-p', 'dist/FieldApply.zip', 'FieldApply/README.md'], {
+      cwd: dir,
+      encoding: 'utf8',
+    })
+  }
+  const plain = readme()
+  assert.match(plain, /Privacy & Security[\s\S]*Open Anyway/)
+  assert.match(plain, /open the Terminal app[\s\S]*drag this folder/)
+  assert.match(plain, /choose Help and then\n"Try a practice run"/)
+  assert.match(plain, /stop FieldApply first[\s\S]*\$env:FIELDAPPLY_BROKER_URL="https/)
+  assert.doesNotMatch(plain, /—/)
+  assert.match(readme('https://sponsor.example'), /sponsored by https:\/\/sponsor\.example/)
 })

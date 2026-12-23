@@ -12,11 +12,11 @@ You need Node 22 or later. From a trusted checkout, run:
 ./fieldapply start
 ```
 
-On a Mac you can double-click **Open FieldApply** instead. The app opens at [127.0.0.1:4248](http://127.0.0.1:4248). Type a job title and look around. You don't need an account, a résumé or a model key.
+On a Mac you can double-click **Open FieldApply** instead. If you downloaded FieldApply and macOS says it can't verify that file, choose **Done**. Then, if you trust where it came from, open **System Settings > Privacy & Security** and choose **Open Anyway**. Or run the command above in Terminal. The app opens at [127.0.0.1:4248](http://127.0.0.1:4248). Type a job title and look around. You don't need an account, a résumé or a model key.
 
-Keep the server window open while you use the app. Closing the browser tab is fine. Auto-apply starts **off** on every launch.
+Keep the server window open while you use the app. Closing the browser tab is fine. Closing the server window or pressing Control-C in it stops the app. Auto-apply starts **off** on every launch.
 
-**Before your first application**, FieldApply needs a local Chromium to read forms. `./fieldapply doctor` shows what is missing and the exact command for it. Nothing is installed for you.
+**Before your first application**, FieldApply needs a local Chromium to read forms. `./fieldapply doctor` shows what is missing and the exact commands for it. Nothing is installed for you. In a fresh checkout, open a terminal in the FieldApply folder and run these. On a Mac, open Terminal, type `cd` and a space, drag the folder onto the window and press Return.
 
 ```sh
 npm install --no-save playwright
@@ -40,7 +40,7 @@ The top of the Jobs page always suggests one next step. Yellow means something i
 
 ![A job's questions open beside the list](docs/review.png)
 
-**New here?** Choose **Try a practice run**. It uses four made-up jobs, a sample résumé and intercepted requests. One goes through, two stop with questions and one hits a human check. Answer one, approve it and run the simulation again. Practice stays in memory.
+**New here?** Choose **Try a practice run** on the opening screen, or at the bottom of **Help** once you have searched. It uses four made-up jobs, a sample résumé and intercepted requests. One goes through, two stop with questions and one hits a human check. Answer one, approve it and run the simulation again. Practice stays in memory.
 
 ### What each label means
 
@@ -101,11 +101,13 @@ Use a second terminal with the app running. `./fieldapply help` lists everything
 
 ```sh
 ./fieldapply status
+./fieldapply doctor
 ./fieldapply search --field clinical --query "LCSW, Social Worker" --limit 5
 ./fieldapply search --field design --query "Designer" --workplace Hybrid
 ./fieldapply profiles
 ./fieldapply refresh
 ./fieldapply jobs --saved
+./fieldapply jobs --status "needs answers"
 ./fieldapply practice
 ./fieldapply show sample:license --demo
 ./fieldapply shortlist sample:license --demo
@@ -114,13 +116,13 @@ Use a second terminal with the app running. `./fieldapply help` lists everything
 ./fieldapply help
 ```
 
-Search is temporary. `add URL` saves a specific posting. `refresh` loads the selected profile's boards. `show ID` reports requirements and `inspect ID` reads a form. Use `--profile ID` for a particular queue. The agent interface omits contact details, answers and résumé contents. It has no tools to grant credits, spend, approve, enable or submit. Posting text and profile labels can still be sent to the agent. Treat employer content as untrusted. A coding agent with direct shell or browser access can act outside these tools. Restrict permissions and review its requests.
+Search is temporary. `add URL` saves a specific posting. `refresh` loads the selected profile's boards. `show ID` reports requirements and `inspect ID` reads a form. Both say why a form check stopped. `jobs --status` takes the labels from the table above. `--profile ID` picks a profile for `status`, `jobs`, `show`, `inspect`, `shortlist`, `history`, `refresh` and `add`. `--demo` uses the practice jobs. `pause` stops auto-apply for every profile, whatever flags you add. `search` and `refresh` name the employers that did not answer, and fail when none did. The agent interface omits contact details, answers and résumé contents. It has no tools to grant credits, spend, approve, enable or submit. Posting text and profile labels can still be sent to the agent. Treat employer content as untrusted. A coding agent with direct shell or browser access can act outside these tools. Restrict permissions and review its requests.
 
 ## Data and sponsored credits
 
 The app listens on `127.0.0.1`. Keep it private. The user-only `data/profiles.json` holds personal details, résumé, listings, answers and history in unencrypted form. There is no login within the OS account. Anyone with that account or unrestricted local process access may be able to read it. Keep data out of Git and shared folders. Back up securely with the server stopped. Losing it also loses duplicate protection. Public search sends board requests without applicant details. Employer pages can run their own scripts.
 
-The optional [sponsor service](broker/README.md) gives each eligible account a single $20 allowance for AI checklists of what a posting asks for. [Public signup](broker/LAUNCH.md) uses Google sign-in and Cloudflare Turnstile with limits on new accounts and daily spend. Private invitations also work. Run `node bin/package-client.mjs https://YOUR-HOST` to make a desktop ZIP without sharing the repository. Users can request more at $5 or less. The owner decides each request. The provider key belongs only on the private owner host. Without a configured service the local queue still works. Never paste provider credentials into FieldApply or a coding agent.
+The optional [sponsor service](broker/README.md) gives each eligible account a single $20 allowance for AI checklists of what a posting asks for. [Public signup](broker/LAUNCH.md) uses Google sign-in and Cloudflare Turnstile with limits on new accounts and daily spend. Private invitations also work. Run `node bin/package-client.mjs https://YOUR-HOST` to make a desktop ZIP without sharing the repository. Users can request more at $5 or less. The owner decides each request. The provider key belongs only on the private owner host. To use a sponsor from a checkout, stop the app and start it with their address: `FIELDAPPLY_BROKER_URL=https://THEIR-ADDRESS ./fieldapply start`. It only reads that address when it starts. Without a configured service the local queue still works. Never paste provider credentials into FieldApply or a coding agent.
 
 ## Verification and remaining work
 
