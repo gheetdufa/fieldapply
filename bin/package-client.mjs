@@ -14,8 +14,6 @@ if (
   console.error('Provide only the public HTTPS origin. Never pass a token or provider key.')
   process.exit(1)
 }
-// Explicitly export committed application code, with no local profiles, access files,
-// backend source, deployment files, or build environment.
 const files = [
   'Open FieldApply.command',
   'fieldapply',
@@ -39,75 +37,56 @@ const files = [
   ].map((name) => 'lib/' + name + '.mjs'),
   ...publicFiles.map((name) => 'public/' + name),
 ]
-const sponsorSteps = `AI checklists need a sponsor. If you have one, stop FieldApply first. It only reads the
-sponsor's address when it starts. Then start it in this folder with the address they gave you.
-On a Mac or Linux:
+const sponsorSteps = `AI checklists need a sponsor. To add one, stop FieldApply first, then start it with their address.
+
+Mac or Linux:
 
     FIELDAPPLY_BROKER_URL=https://THEIR-ADDRESS node bin/fieldapply.mjs start
 
-In Windows PowerShell:
+Windows PowerShell:
 
     $env:FIELDAPPLY_BROKER_URL="https://THEIR-ADDRESS"; node bin/fieldapply.mjs start
 `
 const readme = `# FieldApply
 
-Find jobs on employers' own boards, answer only what the form can't know about you,
-and send when you say so. Everything runs on this computer.
+Search employers' own job boards, track your matches, and fill in applications from this computer.
 
 ## Start
 
-1. Install Node 22 or later from https://nodejs.org if you don't have it.
-2. On a Mac, double-click "Open FieldApply". Anywhere else, open a terminal in this
-   folder and run:
+1. Install Node 22 or later from https://nodejs.org.
+2. On a Mac, double-click "Open FieldApply". Anywhere else, open a terminal in this folder and run:
 
        node bin/fieldapply.mjs start
 
-3. Type a job title and look around. You don't need a resume or an account yet.
+3. Type a job title to search.
 
 Keep the window that opens. Closing it stops FieldApply.
-Not sure what is missing? Run  node bin/fieldapply.mjs doctor
 
 ## If your Mac blocks "Open FieldApply"
 
-macOS warns about downloaded files it can't verify, and this is one of them. If you trust
-the person who sent you this folder, choose Done in the warning. Then do one of these:
+If you trust who sent you this folder, choose Done. Then open System Settings > Privacy & Security,
+scroll down and choose Open Anyway.
 
-- Open System Settings and choose Privacy & Security. Scroll down to Security and choose
-  Open Anyway. The button is there for about an hour after you tried to open the file.
-- Or skip the file. Open Terminal in this folder, as described below, and run
-  node bin/fieldapply.mjs start
+## To read and fill in forms
 
-## Open Terminal in this folder
-
-On a Mac, open the Terminal app. It is in Applications, inside Utilities. Type cd and a
-space, drag this folder onto the Terminal window and press Return. What you type next runs
-in this folder. If FieldApply is already open, leave its window alone and use a new one.
-
-## Before you can apply
-
-Reading and filling in forms uses a local copy of Chromium. Open Terminal in this folder,
-as described above, and run these once, one after the other:
+On a Mac, open the Terminal app, type cd and a space, drag this folder onto the window and press
+Return. Then run these once:
 
     npm install --no-save playwright
-    ./node_modules/.bin/playwright install chromium
+    npx playwright install chromium
 
-Then reload the FieldApply page. To see it work on made-up jobs, choose Help and then
-"Try a practice run" at the bottom.
+Reload the page. To try it on made-up jobs, choose Help, then "Try a practice run".
 
 ## Good to know
 
-- Auto-apply is off every time you start. Nothing is sent until you turn it on.
-- Closing the browser tab doesn't stop it. Choose Pause now, or close the server window.
-- Your profile and resume are stored unencrypted in the data folder. Never send
-  this folder to anyone after you have used it.
-- Using Codex or Claude Code? Choose Agent setup in the app. Treat job descriptions
-  as untrusted text.
+- Auto-apply is off every time you start. Once on, it can send new matches that ask nothing new
+  without another review.
+- Your profile and resume are stored unencrypted in the data folder. Don't share this folder after
+  you have used it.
 
 ## Credits (optional)
 
-${origin ? 'AI checklists are sponsored by ' + origin + '. Choose Credits in the app to sign in. The sponsor sees your account and the public postings you ask about, never your resume or answers. Confirm you trust the sponsor first.' : sponsorSteps}
-Never enter a provider key or connection code in an agent chat.
-`
+${origin ? 'AI checklists are sponsored by ' + origin + '. Choose Credits in the app to sign in. The sponsor sees your account and the public postings you ask about, never your resume or answers.' : sponsorSteps}`
 const dest = join(root, 'dist', 'FieldApply.zip')
 mkdirSync(join(root, 'dist'), { recursive: true })
 execFileSync(

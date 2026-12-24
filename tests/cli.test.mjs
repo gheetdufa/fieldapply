@@ -30,7 +30,7 @@ const folder = (t) => {
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
-// Every run names a port, so a test can never reach an app this person is really using.
+// Always name a port, so tests never reach an app in use.
 const cli = (port, args, { env = {}, file = './fieldapply', before = [] } = {}) =>
   new Promise((resolve) => {
     const all = [...before, ...args, '--port', String(port)]
@@ -114,7 +114,6 @@ test('MCP pause and ping answer while a slow call is still running', { timeout: 
   assert.ok(replies.findIndex((r) => r.id === 2) < replies.findIndex((r) => r.id === 3))
 })
 
-// A real profile with one job from a made-up board, and a form check that returns `outcome`.
 async function board(t, outcome) {
   const item = { ...sampleJob('1', 'Designer', 'Acme', 'Boston, MA'), kind: 'greenhouse', slug: 'acme' }
   const engine = createEngine(folder(t), {
@@ -178,7 +177,6 @@ test('CLI and agents see the state the app shows, with the reason a check stoppe
 })
 
 test('CLI names the missing install and leaves jobs alone', async (t) => {
-  // A browser folder with nothing in it, set before any Playwright code loads.
   const script = `
     import { start } from './server.mjs'
     const app = await start({ port: 0, dir: process.argv[1], offline: true })
@@ -199,7 +197,6 @@ test('CLI names the missing install and leaves jobs alone', async (t) => {
   assert.ok(jobs.length && jobs.every((j) => j.status === 'new'))
   const doctor = JSON.parse((await cli(port, ['doctor', '--json'], { env })).out)
   assert.equal(doctor.chromium, false)
-  // Each step runs a file that exists, or one the step before it installs.
   const [first] = doctor.install
   assert.ok(first.startsWith('npm install') || existsSync(join(doctor.folder, first.split(' ')[0])))
   assert.match(doctor.install.at(-1), /playwright install chromium$/)
@@ -235,7 +232,6 @@ test('CLI says when employers did not answer', async (t) => {
   const many = format({ counts: {}, coverage: Array(8).fill(down).concat(up) }, 'refresh')
   assert.match(many, /8 of 9 employers.*, 3 more\./)
 
-  // Scripts can tell too, with or without --json.
   const server = createServer((req, res) =>
     res.end(
       req.method === 'GET'
@@ -319,13 +315,11 @@ test('CLI and the Mac launcher refuse a Node that is too old and say what to ins
   assert.match(start.err, /^FieldApply needs Node 22 or later, and this is Node 18\.0\.0\. .*nodejs\.org/)
   assert.match((await cli(1, ['doctor'], { env })).out, /– Node 18\.0\.0 is too old/)
 
-  // Except that pausing an app that runs on a newer Node still works.
   const { port } = await app(t)
   const paused = await cli(port, ['pause'], { env })
   assert.deepEqual([paused.code, /paused for every profile/.test(paused.out)], [0, true])
   assert.equal((await cli(port, ['status'], { env })).code, 1)
 
-  // The launcher with a stand-in app, an old Node where Homebrew puts it and other ones after it.
   const home = join(dir, 'My Jobs')
   mkdirSync(join(home, 'bin'), { recursive: true })
   writeFileSync(join(home, 'bin/fieldapply.mjs'), "console.log('ran ' + process.argv[2])")
@@ -354,7 +348,6 @@ test('CLI tells a free port from a paused app and from another program', async (
     )
   const other = await listen(createServer((req, res) => res.end('<h1>Something else</h1>')))
   const raw = await listen(createSocket((socket) => socket.end('hello\n')))
-  // A paused app still accepts connections. It just never answers.
   const paused = await listen(createSocket((socket) => t.after(() => socket.destroy())))
   for (const port of [other, raw]) {
     const r = await cli(port, ['status'])
@@ -373,7 +366,6 @@ test('CLI tells a free port from a paused app and from another program', async (
   assert.match((await cli(free, ['doctor'])).out, /– App is not running\n {6}\.\/fieldapply start/)
 })
 
-// A copy of the app with its own usual port, for commands that insist on that port. It can't open a browser.
 async function installed(t) {
   const dir = join(folder(t), 'FieldApply')
   const spare = createSocket()
@@ -471,7 +463,6 @@ test('CLI mistakes are explained in the words that were typed', async (t) => {
   assert.match(JSON.parse((await cli(port, ['bogus', '--json'])).err).error, /no "bogus" command/)
   assert.doesNotMatch((await cli(port, ['bog\u001b[31mus'])).err, /\u001b/)
   assert.equal(engine.view('demo').jobs.filter((j) => j.saved).length, 0)
-  // Flags that say what is already true are fine.
   assert.deepEqual(toArgs('practice', [], { demo: true }), {})
   assert.deepEqual(toArgs('shortlist', ['a'], { demo: true, remove: true }), {
     profile: 'demo',
@@ -496,7 +487,6 @@ test('CLI help covers every command and is right about flags', async () => {
 })
 
 test('Download runs on its own and its README covers what can go wrong', async (t) => {
-  // Packaging exports the last commit, so do it in a throwaway one.
   const dir = join(folder(t), 'src')
   const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' })
   for (const name of ['bin', 'lib', 'public', 'server.mjs', 'package.json', 'fieldapply', '.gitignore'])
@@ -525,7 +515,7 @@ test('Download runs on its own and its README covers what can go wrong', async (
   const plain = readme()
   assert.match(plain, /Privacy & Security[\s\S]*Open Anyway/)
   assert.match(plain, /open the Terminal app[\s\S]*drag this folder/)
-  assert.match(plain, /choose Help and then\n"Try a practice run"/)
+  assert.match(plain, /choose Help, then "Try a practice run"/)
   assert.match(plain, /stop FieldApply first[\s\S]*\$env:FIELDAPPLY_BROKER_URL="https/)
   assert.doesNotMatch(plain, /—/)
   assert.match(readme('https://sponsor.example'), /sponsored by https:\/\/sponsor\.example/)
