@@ -5,18 +5,17 @@ import { join } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 
 export const dollar = 1000000
-export const hold = 10000 // one cent, in millionths of a dollar
+export const hold = 10000
 const day = 86400000
 const hash = (s) => createHash('sha256').update(s).digest('hex')
 const secret = (prefix) => prefix + randomBytes(32).toString('hex')
-// `kind` lets the public site explain a refusal to a visitor in its own words.
 export class CreditError extends Error {
   constructor(message, kind) {
     super(message)
     this.kind = kind
   }
 }
-// The app recognizes the start of this message, including copies already handed out.
+// The app matches the start of this message.
 function check(ok, message = 'Access denied. Check your invite or reconnect.', kind) {
   if (!ok) throw new CreditError(message, kind)
 }
@@ -85,7 +84,6 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
     const request = one('SELECT decision,ts FROM requests WHERE id=? ORDER BY number DESC LIMIT 1', a.id)
     const remaining = Math.max(0, a.grant_usd - spent)
     const pending = request?.decision === 'pending'
-    // When the daily limit on asking ends, for someone low enough to ask.
     const nextRequest = remaining <= 5 * dollar && !pending ? (request?.ts ?? 0) + day : null
     return {
       remaining,
@@ -111,7 +109,7 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
           /^[a-zA-Z0-9_-]{1,255}$/.test(identity.sub),
         'Google hasn’t verified this account’s email. Use another Google account.',
       )
-      // Stable subject from server-authenticated Google UserInfo. Do not retain email or access tokens.
+      // Never store the Google email or tokens.
       const id = 'g_' + hash('https://accounts.google.com/' + identity.sub).slice(0, 48)
       const code = secret('invite_')
       return tx(() => {
@@ -134,7 +132,6 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
           run('INSERT INTO accounts (id,grant_usd) VALUES (?,?)', id, 20 * dollar)
           run('INSERT INTO members VALUES (?,?,?)', id, t, t)
         }
-        // Keep an existing device connected until the new code is actually redeemed.
         run('UPDATE accounts SET invite=?,expiry=? WHERE id=?', hash(code), t + 600000, id)
         return { code, returning: !!member }
       })
@@ -321,7 +318,7 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
       })
     },
     settle({ id, nonce }, amount) {
-      // Unknown outcomes retain the full reservation, even across restarts.
+      // Unknown outcomes keep the full hold, even across restarts.
       const valid = Number.isSafeInteger(amount) && amount >= 0
       const state = !valid ? 'unknown' : amount > hold ? 'overrun' : amount ? 'charged' : 'unused'
       check(

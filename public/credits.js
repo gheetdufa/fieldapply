@@ -12,7 +12,6 @@ const retry = () => btn('credits', 'Try again', '', 'primary')
 const disconnect = () => `<p>${btn('forget', 'Disconnect this computer', '', 'link danger')}</p>`
 
 export async function credits(op = 'balance', data = {}) {
-  // Open straight away, so a slow sponsor never looks like a button that did nothing.
   if (op === 'balance') dialog(title, '<p role="status">Checking your balance…</p>')
   let html
   try {
@@ -22,7 +21,6 @@ export async function credits(op = 'balance', data = {}) {
     html = `${note(`<p>${esc(error.message)}</p>`, 'handoff')}<div class="actions">${retry()}</div>
       <details><summary>Disconnect</summary><p>This removes the saved connection from this computer. You would need a new code to connect again.</p>${disconnect()}</details>`
   }
-  // They may have closed this, or opened a job, while the sponsor was answering.
   if (!modal.open || $('#dialogTitle').textContent !== title) return
   dialog(title, html)
   if (document.activeElement === document.body) $('#dialog [data-act=close]').focus()
@@ -60,7 +58,6 @@ function view(c) {
       ${more(c)}
       <details><summary>Reconnect or disconnect</summary><p>To replace this connection, get a new code on ${esc(c.host)}. Credits work in one profile on one computer at a time. If you lose this computer, ask the sponsor to revoke it.</p>${redeemForm()}${disconnect()}</details>`
 }
-// Asking for more: possible now, waiting for an answer, or not yet.
 function more(c) {
   if (c.pending) return note('<p>You asked for more credit. The sponsor hasn’t answered yet.</p>')
   const low = c.remaining <= 5000000
@@ -68,7 +65,6 @@ function more(c) {
   if (c.canRequest)
     return `${answer && note(`<p>${answer}You can ask again.</p>`)}${btn('refill', 'Ask for more credit', '', 'primary')}`
   if (!low) return '<small>You can ask for more once you have $5 or less, up to once a day.</small>'
-  // Older sponsors don't say when, only that it is too soon.
   const next = new Date(c.nextRequest || Date.now() + 864e5)
   const day = next.toDateString() === new Date().toDateString() ? 'today' : 'tomorrow'
   const time = c.nextRequest ? ' after ' + clock(c.nextRequest) : ''
@@ -78,23 +74,18 @@ export function redeemForm() {
   return '<form id="redeem" class="inline"><label>Connection code<input type="password" name="invite" autocomplete="off" placeholder="invite_…" maxlength="71" pattern="invite_[0-9a-f]{64}" required></label><button class="primary">Connect</button></form>'
 }
 
-// Checklists cost money, so keep each one until the page is reloaded. A job's panel is
-// redrawn whenever it is saved, checked or reopened.
 const made = new Map()
 const slot = (profile, jobId) => profile + ' ' + jobId
-// The finished checklist for a job in this profile, or its progress, or nothing.
 export const savedChecklist = (jobId) => made.get(slot(app.id, jobId)) || ''
 export async function makeBrief() {
   const profile = app.id,
     jobId = app.job.id,
     key = slot(profile, jobId)
-  // The panel may show another job, or none, by the time the answer arrives.
   const show = (html) => {
     const pane = $('#brief')
     if (!pane || app.id !== profile || app.job?.id !== jobId) return
     const inside = pane.contains(document.activeElement)
     pane.innerHTML = html
-    // The pressed button is gone, so keep a keyboard user in the same section.
     if (inside) pane.closest('details').querySelector('summary').focus()
   }
   if (made.has(key)) return show(made.get(key))

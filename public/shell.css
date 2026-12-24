@@ -11,7 +11,6 @@
 .skip:focus {
   top: 0;
 }
-/* The browser scrolls a field only just into view, so tell it what the pinned bars cover. */
 html {
   scroll-padding-block: 6rem 1.5rem;
 }
@@ -200,7 +199,6 @@ main {
   max-width: 62ch;
 }
 
-/* Whose jobs these are, once the header is too narrow to say it */
 .whose {
   display: none;
   align-items: center;
@@ -215,7 +213,6 @@ main {
   }
 }
 
-/* Messages */
 #toast {
   position: fixed;
   inset: auto auto 24px 50%;
@@ -252,7 +249,6 @@ main {
 #toast button:hover {
   background: #ffffff1f;
 }
-/* Stay clear of the buttons pinned to the bottom of the profile. */
 body:has(.savebar) > #toast {
   bottom: 6.5rem;
 }
@@ -261,7 +257,6 @@ body:has(.savebar) > #toast {
     bottom: 8.5rem;
   }
 }
-/* In a dialog it takes a line of its own, so it never covers what comes next. */
 dialog #toast {
   position: static;
   flex: 1 0 100%;
@@ -274,7 +269,6 @@ dialog #toast {
 dialog > #toast {
   margin: 16px 24px 0;
 }
-/* Live state and progress, pinned under the header */
 #status {
   position: sticky;
   top: 76px;
@@ -368,7 +362,6 @@ dialog > #toast {
   flex: none;
 }
 
-/* Short windows, a phone on its side or a page at 200% zoom: give the height back. */
 @media (max-height: 34em) {
   html,
   html:has(.savebar) {
@@ -387,7 +380,6 @@ dialog > #toast {
     bottom: 1.5rem;
   }
 }
-/* High contrast themes drop background colors, so say it with the theme's own. */
 @media (forced-colors: active) {
   nav button.active::after {
     background: Highlight;

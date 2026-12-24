@@ -132,7 +132,6 @@ test('both signup forms send the exact browser Origin and reach the Google redir
           '<input type="hidden" name="cf-turnstile-response" value="test-token">')`,
       })
     if (url.origin !== origin) return route.abort()
-    // Forward the browser's actual headers to the local broker. Never follow Google redirects.
     const response = await route.fetch({ url: local + url.pathname, maxRedirects: 0 })
     if (request.method() === 'POST') {
       postedOrigin = await request.headerValue('origin')

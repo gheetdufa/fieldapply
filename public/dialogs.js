@@ -116,8 +116,6 @@ export function leaveProfile() {
       btn('save-first', 'Save profile', '', 'primary'),
   })
 }
-// Search works with Node alone. Reading forms needs a local Chromium. Without this
-// check a job would be marked as manual only because a tool is not installed.
 export function needsBrowser() {
   const { folder, windows } = app.state
   const steps = [

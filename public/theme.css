@@ -1,4 +1,4 @@
-/* Cobalt sky, canola field. Yellow is reserved for one meaning: this needs you. */
+/* Yellow means one thing: this needs you. */
 @font-face {
   font-family: 'Familjen Grotesk';
   src: url('/fonts/familjen.woff2') format('woff2');
@@ -20,7 +20,6 @@
   --dim: #556079;
   --line: #dae0ec;
   --line-strong: #b9c3d8;
-  /* Marks where a field is, so it needs 3 to 1 against the page. */
   --edge: #7f8aa5;
 
   --brand: #2344d6;

@@ -22,7 +22,6 @@ const env = {
   TURNSTILE_SITE_KEY: 'mock-public-key',
   TURNSTILE_SECRET_KEY: 'fake-turnstile-secret',
 }
-// The real broker on a loopback port, with Google and Cloudflare answered here.
 async function site(t, { open = true, ...limits } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'fa-site-'))
   const state = { offset: 0, person: { sub: '101', email_verified: true, email: 'someone@example.invalid' } }
@@ -90,7 +89,6 @@ test('Shared links open the page they name and unknown addresses explain themsel
   assert.deepEqual([status, type], [404, 'text/html'])
   assert.match(body, /Page not found[\s\S]*href="\/"/)
   assert.doesNotMatch(body, /script%3E|<script/)
-  // The desktop app's addresses keep answering in JSON.
   for (const [path, options] of [
     ['/redeem'],
     ['/balance?x=1'],
@@ -98,7 +96,6 @@ test('Shared links open the page they name and unknown addresses explain themsel
     ['/about', { method: 'POST' }],
   ])
     assert.deepEqual(await get(path, options), [404, 'application/json', '{}'], path)
-  // Guessing addresses is limited on its own, so it can't shut visitors out.
   for (let i = 0; i < 300; i++) await get('/wp-admin/' + i)
   assert.equal((await get('/wp-admin'))[0], 429)
   assert.equal((await get('/'))[0], 200)
@@ -114,7 +111,6 @@ const post = (url, body, headers = {}) =>
     headers: { origin, 'content-type': 'application/x-www-form-urlencoded', ...headers },
     body,
   })
-// Passes the human check and returns a way to come back from Google.
 async function begin(url) {
   const res = await post(url, 'cf-turnstile-response=token')
   assert.equal(res.status, 303)
@@ -139,10 +135,8 @@ test('A stopped sign-in names its real cause', async (t) => {
   const cancel = await begin(url)
   const [status, body] = await cancel('error=access_denied')
   assert.deepEqual([status, heading(body)], [400, 'You cancelled the sign-in'])
-  // The session is spent, so the same address can't be used to finish signing in.
   assert.equal((await cancel())[0], 403)
   assert.equal(heading((await cancel('error=access_denied'))[1]), 'You cancelled the sign-in')
-  // Nothing from the address is repeated on the page.
   const [, other] = await (await begin(url))('error=%3Cscript%3Eserver_error')
   assert.equal(heading(other), 'That sign-in didn’t finish')
   assert.doesNotMatch(other, /server_error|<script/)
@@ -160,7 +154,6 @@ test('Reloading the page with the code neither fails, repeats the code nor makes
     assert.doesNotMatch(body, /invite_[a-f0-9]/)
     assert.match(body, /Get a new code/)
   }
-  // The reload did not replace the code, and it still ends on time.
   assert.equal(heading((await (await begin(s.url))())[1]), 'Wait a moment')
   s.offset = 9.9 * 60000
   assert.equal(s.db.redeem(code, newDevice().publicKey).pending, false)
@@ -208,7 +201,6 @@ test('Any other public name moves to the address where sign-in works', async (t)
   assert.deepEqual(await visit('www.sponsor.example', '/?utm_source=a'), [302, origin + '/'])
   assert.deepEqual(await visit('WWW.sponsor.example:443', '/signup/?code=x'), [302, origin + '/signup'])
   assert.deepEqual(await visit('sponsor.example.', '/signup'), [302, origin + '/signup'])
-  // A code is never carried to another address.
   assert.deepEqual(await visit('www.sponsor.example', '/auth/google?code=x&state=y'), [403, undefined])
   for (const host of [
     'sponsor.example',
@@ -230,7 +222,6 @@ test('The page with the code says to stop a running app before connecting a spon
     /\$env:FIELDAPPLY_BROKER_URL='https:\/\/sponsor\.example'; node bin\/fieldapply\.mjs start/,
   )
 })
-// The desktop side of the bridge, talking to the real broker above.
 function desktop(t, broker, base = 'https://sponsor.test', send) {
   const dir = mkdtempSync(join(tmpdir(), 'fa-desk-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -264,7 +255,6 @@ test('Credits name a wrong clock, a replaced connection and an unreachable spons
   await assert.rejects(call('balance'), /still connected/)
   await assert.rejects(call('brief'), /may have used up to \$0\.01/)
   down = false
-  // The same account connecting in a second profile ends the first connection.
   await call('redeem', s.db.invite('friend', true), 'second')
   for (const op of ['balance', 'brief']) {
     const { expired, connected } = await call(op)
@@ -307,7 +297,6 @@ test('A refused code says why, and a declined request says when to ask again', a
   assert.equal((await call('balance')).connected, true)
   assert.equal((await call('balance')).nextRequest, null)
   const { token } = s.db.redeem(s.db.invite('spender'), newDevice().publicKey)
-  // Spend down to $5, a cent at a time, within the daily limits.
   for (let i = 0; i < 1500; i++) {
     s.offset += i % 100 ? 61000 : 86400001
     s.db.settle(s.db.reserve(token, randomUUID(), 'job'), hold)
@@ -322,7 +311,6 @@ test('A refused code says why, and a declined request says when to ask again', a
   s.offset += 86400001
   assert.equal(s.db.balance(token).canRequest, true)
 })
-// The real page with the sponsor's answers written by the test. No sponsor is contacted.
 async function screen(t) {
   const dir = mkdtempSync(join(tmpdir(), 'fa-screen-'))
   const app = await start({ dir, offline: true, port: 0 })
@@ -386,7 +374,6 @@ test('Credits open at once and always offer something that can help', async (t) 
     await open({ ...connected, declined: true, canRequest: true }),
     /declined[^]*Ask for more credit/,
   )
-  // An answer that arrives after the person left must not reopen the dialog.
   let release
   sponsor.answer = () => new Promise((resolve) => (release = () => resolve(connected)))
   await page.keyboard.press('Escape')
@@ -402,7 +389,6 @@ test('Credits open at once and always offer something that can help', async (t) 
 test('A finished checklist is kept for its own job and profile, and a failed one can be retried', async (t) => {
   const { page, sponsor, dialog } = await screen(t)
   t.after(closeBrowser)
-  // Stands in for the job panel, which other code redraws whenever the job changes.
   const panel = (id) =>
     page.evaluate(async (id) => {
       const { app } = await import('/store.js')
@@ -423,7 +409,6 @@ test('A finished checklist is kept for its own job and profile, and a failed one
   sponsor.answer = () => new Promise((resolve) => (release = resolve))
   await pane.getByRole('button', { name: 'Try again' }).click()
   await pane.getByText('Making a checklist').waitFor()
-  // Moving on while it is being made shows nothing on the other job and loses nothing.
   await panel('two')
   assert.equal(await pane.innerText(), 'Make')
   const answered = page.waitForResponse('**/credits')

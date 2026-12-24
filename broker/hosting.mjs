@@ -1,7 +1,5 @@
 import { chmodSync, chownSync, lstatSync, mkdirSync } from 'node:fs'
 
-// Hosted mode exists only in the owner-service container. Local development
-// binds loopback and uses a separate ledger by default.
 export function settings(env) {
   if (env.FIELDAPPLY_HOSTED !== 'railway') return { host: '127.0.0.1', port: 4250 }
   if (env.RAILWAY_VOLUME_MOUNT_PATH !== '/data')
@@ -17,7 +15,7 @@ export function prepareDirectory(dir) {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   if (!lstatSync(dir).isDirectory()) throw Error('Invalid ledger directory.')
   if (process.getuid() === 0) {
-    // Railway mounts volumes as root. The official node image defines uid/gid 1000.
+    // Railway mounts volumes as root. The node image runs as uid 1000.
     chownSync(dir, 1000, 1000)
     process.setgroups([])
     process.setgid(1000)

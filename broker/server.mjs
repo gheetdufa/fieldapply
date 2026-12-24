@@ -5,7 +5,6 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { ledger, CreditError } from './ledger.mjs'
 import { brief } from './brief.mjs'
 
-// Requests from the desktop app, with the exact fields each accepts. These always answer in JSON.
 const routes = {
   '/redeem': ['code', 'publicKey'],
   '/balance': [],
@@ -23,7 +22,7 @@ export function openLedger() {
   })
 }
 export function service(db, options = {}) {
-  // Also enforce edge limits at the TLS proxy. Never trust forwarded headers from clients.
+  // Never trust forwarded headers from clients.
   let reset = 0,
     requests = 0,
     redemptions = 0

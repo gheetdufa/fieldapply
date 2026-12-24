@@ -4,7 +4,6 @@
 html {
   color: var(--ink);
   background: var(--bg);
-  /* Sizes are in rem so the browser's own text size setting is respected. */
   font: 1rem/1.5 var(--text);
   accent-color: var(--brand);
   scrollbar-gutter: stable;
@@ -80,7 +79,6 @@ svg {
   outline: 3px solid var(--ring, var(--link));
   outline-offset: 2px;
 }
-/* Places the keyboard starts from, not controls. */
 :is(#page, h1, #dialogTitle):focus-visible {
   outline: none;
 }

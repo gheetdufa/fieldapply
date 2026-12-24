@@ -1,4 +1,3 @@
-/* Chips */
 .field {
   display: grid;
   gap: 6px;
@@ -68,7 +67,6 @@
 .problem:empty {
   display: none;
 }
-/* Sections */
 .settings {
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr);
@@ -152,7 +150,6 @@
     border-radius: 0;
   }
 }
-/* The file input covers the whole target, so the browser handles drop and click. */
 label.drop {
   position: relative;
   display: flex;

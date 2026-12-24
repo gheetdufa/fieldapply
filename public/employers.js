@@ -1,4 +1,3 @@
-// Board addresses are lowercase slugs. These are the names people recognize.
 const names = {
   doordashusa: 'DoorDash',
   hellofresh: 'HelloFresh',
@@ -33,13 +32,11 @@ export function employer(source) {
     platform: platforms[kind.toLowerCase()] || '',
   }
 }
-// A location often repeats the workplace, as in "Remote - United States" plus "Remote".
 export function place(job) {
   const location = String(job.location || '').trim()
   const stated = job.mode && location.toLowerCase().includes(job.mode.toLowerCase())
   return [location, stated ? '' : job.mode].filter(Boolean).join(' · ')
 }
-// Stable color per employer so repeat companies are easy to spot in a long list.
 export function tile(company) {
   const text = String(company || '?')
   let n = 0
@@ -54,15 +51,12 @@ const hosts = {
   'jobs.smartrecruiters.com': 'smartrecruiters',
   'careers.smartrecruiters.com': 'smartrecruiters',
 }
-// Links to a form inside another page name the employer later, after a word of the platform's own.
 function owner(kind, url) {
   const [first, second, name = ''] = url.pathname.split('/').slice(1)
   if (kind === 'greenhouse' && first === 'embed') return url.searchParams.get('for') ?? ''
   if (kind === 'smartrecruiters' && first === 'oneclick-ui') return second === 'company' ? name : ''
   return first
 }
-// Accepts what people copy from the address bar, or the short platform:employer form.
-// The server checks the result again when the profile is saved.
 export function readBoard(text) {
   const value = String(text).trim()
   const short = value.match(/^([a-z]+):([\w-]{1,180})$/i)

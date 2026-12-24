@@ -7,11 +7,9 @@ import { app, demo, limitReached } from './store.js'
 
 export const page = $('#page'),
   modal = $('#dialog')
-// Clicking the dimmed page behind a dialog closes it. Dragging a text selection out does not.
 let pressed = null
 modal.addEventListener('pointerdown', (e) => (pressed = e.target))
 modal.addEventListener('click', (e) => {
-  // The second half of a double click on a job lands here once its panel is open.
   if (e.target === modal && pressed === modal && e.detail < 2) modal.close()
 })
 modal.addEventListener('close', () => {
@@ -19,8 +17,6 @@ modal.addEventListener('close', () => {
   app.reviewing = ''
   panelClosed()
 })
-// Changes whenever the panel shows something else, and is 0 while it is closed. Slow work
-// compares it, so a panel the person closed or moved on from never comes back by itself.
 let serial = 0
 export const showing = () => (modal.open ? serial : 0)
 
@@ -43,8 +39,6 @@ export function alertUser(msg, error = false, back = null) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => (toast.hidden = true), error || back ? 8000 : 4000)
 }
-// An open dialog covers the page, so the message has to live inside it to be seen. Above the
-// pinned buttons it hides nothing and moves nothing. Without those it goes under the title.
 function placeToast() {
   const foot = $('.foot')
   if (!modal.open) document.body.append(toast)
@@ -66,7 +60,6 @@ export function dialog(title, html, { sheet = false, tools = '', foot = '' } = {
   serial++
   if (!toast.hidden) document.body.append(toast)
   modal.className = sheet ? 'sheet' : ''
-  // Errors sit beside the buttons that caused them, where nothing can scroll over them.
   const error = '<div id="modalError" class="error" role="alert" hidden></div>'
   modal.innerHTML = `<header class="bar"><h2 id="dialogTitle" tabindex="-1">${esc(title)}</h2>${tools}<button type="button" data-act="close" data-id="" aria-label="Close" title="Close">${icon('x')}</button></header>
     <div class="pad stack">${foot ? '' : error}${html}</div>${foot && `<footer class="foot">${error}${foot}</footer>`}`
@@ -76,8 +69,6 @@ export function dialog(title, html, { sheet = false, tools = '', foot = '' } = {
   }
   if (!toast.hidden) placeToast()
   modal.scrollTop = 0
-  // Stay on the button that was pressed if it is still here. Otherwise start at the title,
-  // which also tells a screen reader what this is.
   const same = was && modal.querySelector(was)
   if (same && !same.disabled) same.focus()
   else if (!modal.querySelector('[autofocus]')) $('#dialogTitle').focus()
@@ -111,7 +102,6 @@ export function status() {
         ? `<div class="working" data-key="working"><i class="spinner"></i><span>${esc(progress)}</span></div>`
         : ''),
   )
-  // The page is hidden behind an open panel, so repeat progress inside it.
   const inside = $('.foot small')
   if (inside) {
     inside.dataset.text ??= inside.textContent
@@ -119,7 +109,6 @@ export function status() {
     if (inside.textContent !== text) inside.textContent = text
   }
 }
-// Icon buttons keep their name in a span so small screens can show the icon alone.
 const tool = (act, label, k) =>
   `<button type="button" data-act="${act}" aria-label="${label}" title="${label}">${icon(k)}<span>${label}</span></button>`
 const tabs = [
@@ -146,7 +135,6 @@ export function masthead() {
   </div>`,
   )
 }
-// Small screens have no room for the profile name in the header, so it goes above the title.
 const whose = () =>
   !demo() && app.state.profiles.length > 1
     ? `<p class="whose">${icon('user')}${esc(app.state.label)}</p>`

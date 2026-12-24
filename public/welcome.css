@@ -1,4 +1,3 @@
-/* First run: a field, a question and a search */
 .welcome {
   position: relative;
   padding: 52px 40px 32px;
@@ -40,8 +39,6 @@
 .finder small {
   grid-column: 1/-1;
 }
-/* Below this width a stretched scene would put the plane and sun behind the words.
-   Keep it at a fixed size instead and let the rows run on underneath. */
 @media (max-width: 65em) {
   .welcome {
     background:
@@ -240,7 +237,6 @@
     display: none;
   }
 }
-/* The postmark is dark ink, so its paper stays light. */
 @media (prefers-color-scheme: dark) {
   .demo.stamped,
   .hero img {

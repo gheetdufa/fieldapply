@@ -1,7 +1,5 @@
 import { esc, readable } from './html.js'
 
-// Boards send their lists, headings and paragraphs as one text with a dot between the lines. Only lines
-// that read like a heading become one, because most short lines are items of a list.
 const usual = new RegExp(
   '^(?:' +
     '(?:about|why|who|how|what|when|where|our|your|more about) .+|' +
@@ -31,7 +29,6 @@ function headed(lines) {
         (!/[.,;!]$|: |^#/.test(line) &&
           (usual.test(line) ||
             (/\p{Lu}{4}/u.test(line) && !/[\p{Ll}\p{Lo}]/u.test(line)) ||
-            // A short line in capitals is only a heading when longer text follows it.
             (!before && titled(line) && !/[)\d]$/.test(line) && lines[i + 1]?.length >= 64))))
     before = heading
     return heading
@@ -41,7 +38,6 @@ export function prose(text) {
   const lines = readable(text || 'This posting has no description here. Open the original to read it.')
     .split(/\s*•[\s•]*/)
     .map((line) => line.replace(/\s+/g, ' ').trim())
-    // Rows of dashes are left out with the empty lines.
     .filter((line) => /[\p{L}\p{N}]/u.test(line))
   const headings = headed(lines)
   return lines.map((line, i) => (headings[i] ? `<h4>${esc(line)}</h4>` : `<p>${esc(line)}</p>`)).join('')

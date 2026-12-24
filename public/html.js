@@ -1,18 +1,15 @@
 import { tile } from './employers.js'
 import { icon } from './icons.js'
 export const $ = (s) => document.querySelector(s)
-// Invisible characters that flip the reading direction could make one employer's text
-// rearrange the words around it.
+// Strip characters that could visually reorder the text around them.
 const flips = /[\u202a-\u202e\u2066-\u2069]/g
 export const esc = (x) => exact(String(x ?? '').replace(flips, ''))
-// For values that have to come back exactly as they were, like the answer behind a button.
 export const exact = (x) =>
   String(x ?? '').replace(
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   )
-// Some boards encode their text twice. Undo the leftover for display only, because
-// a job's stored wording is part of the version an approval belongs to.
+// Display only. Stored wording is part of what an approval covers.
 const named = {
   ...{ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ' },
   ...{ mdash: '—', ndash: '–', hellip: '…', bull: '•', middot: '·', shy: '', times: '×', deg: '°' },
@@ -21,7 +18,6 @@ const named = {
   ...{ szlig: 'ß', aelig: 'æ', AElig: 'Æ', oelig: 'œ', OElig: 'Œ', oslash: 'ø', Oslash: 'Ø' },
   ...{ frac12: '½', iexcl: '¡', iquest: '¿' },
 }
-// Accented letters are named after the letter and its mark, like uuml and Eacute.
 const marks = { grave: 0x300, acute: 0x301, circ: 0x302, tilde: 0x303, uml: 0x308, ring: 0x30a, cedil: 0x327 }
 function letter(name) {
   const [, base, mark] = name.match(/^([A-Za-z])([a-z]+)$/) ?? []
@@ -62,7 +58,6 @@ export const check = (name, txt, selected = false, required = false) =>
   '>' +
   esc(txt) +
   '</label>'
-// Each part keeps its own reading direction, so an Arabic city can't pull in the text after it.
 export const facts = (...parts) =>
   parts
     .filter(Boolean)

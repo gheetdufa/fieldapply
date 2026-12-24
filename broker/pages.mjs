@@ -1,7 +1,5 @@
 import { readFileSync } from 'node:fs'
 
-// The hosted pages load nothing from other origins except the bot check. Everything
-// else is inlined, so the content policy can stay closed to scripts, fonts and images.
 const asset = (path) => readFileSync(new URL('../public/' + path, import.meta.url))
 const uri = (path, type) => `data:${type};base64,${asset(path).toString('base64')}`
 const summary =
@@ -86,6 +84,5 @@ export function document(title, main, { widget = false, heading = true } = {}) {
       : `<main>${main}</main>`
   }</body></html>`
 }
-// One form for the home page and /signup. It must post from this exact origin.
 export const joinForm = (site) =>
   `<form action="/signup" method="post"><div class="cf-turnstile" data-sitekey="${site}" data-action="fieldapply_signup" data-size="flexible"></div><noscript><p class="need">Signing in needs JavaScript for the human check. Turn it on and reload this page. You can use FieldApply without signing in.</p></noscript><button>Continue with Google</button></form>`

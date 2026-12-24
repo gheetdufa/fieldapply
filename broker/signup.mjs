@@ -18,23 +18,19 @@ export function signupSettings(env) {
     !turnstile
   )
     throw Error('Public sign-up requires an HTTPS origin, Google web credentials and Turnstile keys.')
-  // Cloudflare testing keys MUST NOT run against a funded broker.
+  // Cloudflare test keys must never guard real credits.
   if (/^[123]x0{8}/.test(site) || /^[123]x0{8}/.test(turnstile)) throw Error('Use live Turnstile keys.')
-  // Optional. Without it the home page tells visitors to ask whoever invited them.
   const download = env.FIELDAPPLY_DOWNLOAD_URL || ''
   if (download && !/^https:\/\/[a-z0-9.-]+\/[\w./-]*$/i.test(download))
     throw Error('Set FIELDAPPLY_DOWNLOAD_URL to a plain HTTPS link to the desktop ZIP.')
   return { origin, client, secret, site, turnstile, download }
 }
-// Shared links often gain a tracking query or a trailing slash. Neither changes the page.
 export const pagePath = (url) => url.split('?')[0].replace(/(.)\/$/, '$1')
-// Only names a visitor could have typed. Loopback, addresses and container names are how a
-// proxy or a health check reaches this service, so redirecting those could loop.
+// Redirecting loopback, IPs or health checks could loop.
 const publicName = (host) => /\.[a-z][a-z0-9-]*\.?$/.test(host)
 const again = '<p><a class="button" href="/signup">Start again</a></p>'
 const without =
   '<p>FieldApply still works without credits. Searching, checking forms and applying are free.</p><p><a class="button" href="/#start">See how to start</a></p>'
-// What a visitor sees when the ledger says no. The ledger's own words are for the app and the owner.
 const refusals = {
   today: [
     'No credits available right now',
@@ -59,7 +55,7 @@ function html(res, status, title, body, widget = false) {
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
-    // A native form POST sends Origin: null under no-referrer, failing the exact-origin check.
+    // no-referrer would send Origin: null and fail the origin check.
     'Referrer-Policy': widget ? 'same-origin' : 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy':
@@ -116,7 +112,6 @@ export function signupHandler(db, config, send = fetch) {
       reset = Date.now() + 60000
     }
     if (!['/', '/signup', '/auth/google'].includes(path)) {
-      // Counted apart, so a scanner guessing addresses can't close the real pages.
       return ++strays > 300 ? busy(res) : missing(res)
     }
     if (!config)
@@ -131,12 +126,9 @@ export function signupHandler(db, config, send = fetch) {
     if (++count > 300) return busy(res)
     try {
       if (req.method === 'GET' && path !== '/auth/google') {
-        // The form only works on the configured origin, so any other name moves there. The
-        // destination comes only from trusted configuration, and the query is dropped.
         const host = req.headers.host?.toLowerCase().replace(/:443$/, '') || ''
         if (host !== new URL(origin).hostname && publicName(host)) {
           res.writeHead(302, {
-            // Old Railway bookmarks were all for the sign-in page.
             Location: origin + (host.endsWith('.up.railway.app') ? '/signup' : path),
             'Cache-Control': 'no-store',
             'Referrer-Policy': 'no-referrer',
@@ -245,7 +237,6 @@ export function signupHandler(db, config, send = fetch) {
             'You stopped at Google. Nothing was changed or charged.',
             'You cancelled the sign-in',
           )
-        // A reload or the Back button lands here. The code itself is never kept or shown twice.
         if (!valid && finished.has(state))
           return fail(
             res,

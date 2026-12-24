@@ -2,10 +2,8 @@ import { inGroup } from './status.js'
 
 export const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many)
 
-// The server decides what is missing. This only turns that answer into steps.
 export function setupSteps(state) {
   const lacks = (text) => state.missing.some((item) => item.includes(text))
-  // Name what is left once some of it is there: "Add your last name and phone".
   const lacking = (text) => {
     const [, left] = state.missing.find((item) => item.includes(text))?.match(/\((.+) missing\)/) || []
     return left && 'Add your ' + left.replace(/, (?=[^,]+$)/, ' and ')
@@ -19,8 +17,7 @@ export function setupSteps(state) {
   return steps.map(([section, label, todo]) => ({ section, label, done: !todo }))
 }
 
-// One suggestion at a time. Profile comes before review because saving a profile
-// clears approvals, so answering questions first would mean answering them twice.
+// Profile first. Saving it clears approvals.
 export function nextStep(state) {
   const count = (group) => state.jobs.filter((j) => inGroup(j, group)).length
   const of = (status) => state.jobs.filter((j) => j.status === status && inGroup(j, 'attention')).length
@@ -29,7 +26,6 @@ export function nextStep(state) {
   const steps = setupSteps(state).filter((step) => !step.done)
   const license = steps.find((step) => step.section === 'licenses')
   const held = count('blocked')
-  // A license that is saved but doesn't count says why.
   const [, issue] = state.missing.find((item) => /licen[cs]e/.test(item))?.match(/\(your (.+)\)/) || []
   const reason = issue ? `Your ${issue}.` : 'FieldApply checks each posting against it.'
   const { stats = [] } = state
@@ -39,7 +35,6 @@ export function nextStep(state) {
       title: 'No employer could be reached',
       body: 'None of the job boards responded. Check your internet connection, then check for new jobs again.',
     }
-  // Without a license every clinical match is on hold, so nothing else is worth doing first.
   if (license && held && !review && !waiting && !ready)
     return {
       kind: 'setup',

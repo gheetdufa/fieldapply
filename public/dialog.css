@@ -81,7 +81,6 @@ body:has(dialog[open]) {
   }
 }
 
-/* Job panel: full height on the right, so the list stays visible beside it */
 dialog.sheet {
   width: min(640px, 100%);
   height: 100dvh;
@@ -205,7 +204,6 @@ dialog.sheet > .pad {
   height: 16px;
   color: var(--dim);
 }
-/* Questions to read, not to answer here */
 .asks {
   display: grid;
   gap: 6px;

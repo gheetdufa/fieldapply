@@ -31,7 +31,6 @@ const folder = (t) => {
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
-// The profile form of a new profile, in a real browser, without a network.
 async function editor(t) {
   const app = await start({ dir: folder(t), offline: true, port: 0 })
   const page = await (await browser()).newPage({ viewport: { width: 1200, height: 900 } })
@@ -129,7 +128,6 @@ test('Rules: a city with its state or country is one place, and lists of places 
     ['Boston; MA', ['Boston', 'MA']],
   ]) {
     assert.deepEqual(places(typed), expected)
-    // Saving the chips and reading them back changes nothing.
     assert.deepEqual(places(places(typed).join('; ')), expected)
   }
 })
@@ -250,7 +248,6 @@ test('Rules: a phone needs a number and an email needs a full address before sav
       (error) => /phone number/.test(error.message) && error.field === 'phone',
     )
   assert.throws(() => save({ email: 'riley@example' }), { field: 'email', message: /full email address/ })
-  // One saved before this check still counts as missing.
   assert.equal(missing(search({ ...person, boards: 'lever:x' }), pdf).length, 0)
   assert.equal(missing(search({ ...person, phone: 'abc', boards: 'lever:x' }), pdf).length, 1)
 })
@@ -346,10 +343,8 @@ test('Rules: an answer the employer’s page would refuse is caught before appro
     [start.key, 'soon', /needs a date/],
   ])
     assert.throws(() => approve({ [key]: value }), reason)
-  // Limits are not part of the signature, so approvals given before they were read still count.
   const form = ({ limits, ...rest }) => rest
   assert.equal(planned({}, [years, pay, why, start].map(form)).signature, review.signature)
-  // A profile detail that doesn't fit becomes a question instead of a failed attempt.
   assert.equal(planned({}, [field('Phone', { limits: { maxlength: '10' } })]).ask.length, 1)
 })
 test('Rules: after a failed attempt the questions come back instead of the refused answers', () => {
@@ -427,7 +422,6 @@ test('Rules: a review is only skipped when the posting plainly names the license
   )
   assert.match(look('Active Oregon LCSW license required.').blocked, /require an Oregon license/)
   assert.match(look('Active Texas LCSW license required.').blocked, /require a Texas license/)
-  // Nothing the person can act on beside a listing that is on hold.
   assert.doesNotMatch(look('Active Texas LCSW license required.').checks.join(), /another license/)
 })
 test('Rules: a posting with another way in asks instead of staying on hold', () => {

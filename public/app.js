@@ -34,10 +34,7 @@ import { inGroup } from './status.js'
 import { addToken, showTokens } from './tokens.js'
 import { action, app, demo, limitReached, live, load, request } from './store.js'
 
-// ---- Showing things
-
 const onProfile = () => app.tab === 'profile' && !demo()
-// Draw the screen the person just chose.
 function draw(options) {
   remember(options)
   masthead()
@@ -45,11 +42,9 @@ function draw(options) {
   if (onProfile()) profile()
   else if (app.tab === 'history') activity()
   else inbox()
-  // The control that was pressed is gone, so carry on from the top of the new screen.
   if (!options?.replace && !modal.open && document.activeElement === document.body)
     $('#page h1')?.focus({ preventScroll: true })
 }
-// Bring the current screen up to date without disturbing what the person is doing.
 function refresh() {
   masthead()
   status()
@@ -61,8 +56,6 @@ function refresh() {
 async function update() {
   if (await load()) refresh()
 }
-
-// ---- Moving around
 
 const scrolls = new Map()
 history.scrollRestoration = 'manual'
@@ -76,7 +69,6 @@ function go(tab) {
 async function switchTo(which, tab = 'inbox', options) {
   if (app.state) leaveScroll()
   if (which === 'demo' && !demo()) app.home = app.id
-  // An Undo belongs to the profile it came from.
   hideToast()
   modal.close()
   Object.assign(app, { id: which, tab, term: '', filter: 'all', limit: 40 })
@@ -94,25 +86,20 @@ async function visit({ id, tab }) {
   }
   scrollTo(0, scrolls.get(address()) || 0)
 }
-// Anything that leaves the profile form asks first when there is typing to lose.
 let held = null,
   afterSave = null
 function guard(next) {
   if (!onProfile() || !unsaved()) return next()
-  // An Undo for something typed here means nothing on the next screen.
   hideToast()
   leaveProfile()
   held = next
 }
 modal.addEventListener('close', () => (held = null))
 
-// ---- Doing things
-
 const oops = (error, here) => {
   if (error.offline) status()
   alertUser(error.message, true)
 }
-// Looking at something never waits for work in progress.
 const look = (fn) => Promise.resolve().then(fn).catch(oops)
 async function run(fn, button) {
   if (app.working)
@@ -153,7 +140,6 @@ async function copy(text) {
 }
 const jobData = () => ({ jobId: app.job.id, token: app.job.token })
 const listed = (jobId) => app.state.jobs.find((j) => j.id === jobId)
-// After a decision, go to the next job in the review or finish. Outside a review, just close.
 async function advance(jobId) {
   if (!app.reviewing) return modal.close()
   const open = (id) => listed(id) && inGroup(listed(id), app.reviewing)
@@ -206,7 +192,6 @@ async function inspect() {
   try {
     await action('inspect', jobData())
   } catch (error) {
-    // The panel may show another job by now, so say which one this was about.
     if (showing() !== here) error.message = title + ': ' + error.message
     throw error
   }
@@ -253,18 +238,14 @@ async function runNow() {
   )
 }
 
-// ---- Clicks
-
 window.addEventListener('beforeunload', (e) => {
   if ((onProfile() && unsaved()) || drafting()) e.preventDefault()
 })
 document.querySelector('.skip').addEventListener('click', (e) => {
-  // The address bar holds the current screen, so don't follow the link there.
   e.preventDefault()
   $('#page').focus()
   $('#page').scrollIntoView()
 })
-// The second half of a double click would land on the next job.
 const once = new Set(['skip', 'external', 'unsent', 'restore', 'inspect', 'bookmark', 'keep', 'undo'])
 const needsForms = (act) => ['inspect', 'enable'].includes(act) || (act === 'run' && demo())
 document.addEventListener('click', async (e) => {
@@ -272,7 +253,6 @@ document.addEventListener('click', async (e) => {
   if (!button) return
   const { act, id: key } = button.dataset
   if (e.detail > 1 && once.has(act)) return
-  // Pages from an older server do not report this, so only an explicit no counts.
   if (app.state.formChecks === false && needsForms(act)) {
     await load().catch(() => {})
     if (app.state.formChecks === false) return needsBrowser()
@@ -301,7 +281,6 @@ document.addEventListener('click', async (e) => {
     case 'save-first':
       afterSave = held
       modal.close()
-      // Something still needs fixing, so stay here.
       if (!$('#setup').checkValidity()) afterSave = null
       return $('#setup').requestSubmit()
     case 'copy-text':
@@ -452,8 +431,6 @@ document.addEventListener('click', async (e) => {
   }, button)
 })
 
-// ---- Typing and choosing
-
 document.addEventListener('input', (e) => {
   if (e.target.closest('#setup')) noteChanges()
   if (e.target.closest('#answers')) keepDraft(e.target.form)
@@ -472,7 +449,6 @@ document.addEventListener('change', (e) => {
   if (e.target.closest('#setup')) queueMicrotask(noteChanges)
   if (e.target.matches('#setup [name=pdf]')) return picked(e.target)
   if (e.target.matches('#setup [name=removeResume]') && e.target.checked) {
-    // Removing and replacing exclude each other. The last choice counts.
     const { pdf } = $('#setup').elements
     pdf.value = ''
     return picked(pdf)
@@ -489,7 +465,6 @@ document.addEventListener('change', (e) => {
       showTokens(f[k])
     }
   }
-  // A custom search starts from what is already there.
   if (f.field.value !== 'custom') fill(preset)
   f.licenseRequired.checked = f.field.value === 'clinical'
   f.allowExact.checked = false
@@ -497,7 +472,6 @@ document.addEventListener('change', (e) => {
   setLicense()
   if (f.titles.value === before.titles && f.boards.value === before.boards) return
   alertUser('Loaded titles and employers for ' + preset.name + '.', false, () => {
-    // Undo covers the whole change, including the license rule that came with the field.
     if (!f.field.isConnected) return
     fill(before)
     ;[f.field.value, f.licenseRequired.checked, f.allowExact.checked] = rules
@@ -508,8 +482,6 @@ document.addEventListener('change', (e) => {
   })
 })
 
-// ---- Forms
-
 async function saveProfile(form, search) {
   const stuck = [...form.querySelectorAll('[data-tokens] input')].find((input) => !addToken(input))
   if (stuck) {
@@ -517,8 +489,7 @@ async function saveProfile(form, search) {
     throw Error('Finish or clear the highlighted box, then save again.')
   }
   const resume = await readPdf(form)
-  // Only what was changed here is sent on top of the latest saved profile, so this
-  // never undoes something saved in another window.
+  // Send only what changed here, so edits from another window survive.
   const { profile: latest, label } = await request('/state?id=' + encodeURIComponent(app.id))
   await action('save', {
     ...edits({ profile: latest, label }),
@@ -565,7 +536,6 @@ async function approve(values, form) {
   })
   dropDraft(jobId)
   await update()
-  // Not sent after all. Stay with this job and show what changed.
   if (['questions', 'manual', 'closed'].includes(result.status)) {
     if (showing() === here) await detail(jobId)
     return alertUser(
@@ -620,7 +590,6 @@ document.addEventListener('submit', async (e) => {
     if (form.id === 'addJob') {
       const here = showing()
       const { jobId, duplicate } = await action('import', Object.fromEntries(values)).catch((error) => {
-        // Unsupported sites need a title. Show where to type it.
         if (!values.get('title') && !error.code && !error.offline) form.querySelector('details').open = true
         throw error
       })
@@ -634,7 +603,7 @@ document.addEventListener('submit', async (e) => {
       modal.close()
       const { here } = await mutate('arm', {
         confirm: values.get('confirm'),
-        // The profile as it was shown, so a change made elsewhere since then is refused.
+        // The version on screen. The server refuses if it changed since.
         version: form.dataset.version,
       })
       if (!here || !live()) return
@@ -658,9 +627,6 @@ document.addEventListener('submit', async (e) => {
   }, e.submitter)
 })
 
-// ---- Keys and browser history
-
-// Single keys only act when nobody is typing and no modifier is held.
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, select, textarea')) return
   const inPanel = modal.open && modal.classList.contains('sheet')
@@ -684,14 +650,11 @@ window.addEventListener('popstate', () => {
   const target = parse(location.hash)
   if (address({ id: target.id || app.state.profiles[0].id, tab: target.tab }) === address()) return
   if (onProfile() && unsaved()) {
-    // Stay here, with the question on top, until the person decides.
     history.pushState(null, '', address())
     return guard(() => look(() => visit(target)))
   }
   look(() => visit(target))
 })
-
-// ---- Start, then keep up with the server, other windows and agents
 
 if (history.state?.panel) history.replaceState(null, '', location.href)
 Object.assign(app, parse(location.hash))

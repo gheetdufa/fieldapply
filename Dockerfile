@@ -1,4 +1,3 @@
-# Railway builds only the private sponsored-credit service.
 FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production FIELDAPPLY_HOSTED=railway

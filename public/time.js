@@ -7,7 +7,6 @@ const parse = (value) => {
 export function clock(value) {
   return parse(value)?.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) || ''
 }
-// "Today", "Yesterday", "Friday", then a real date. A bare weekday is ambiguous after a week.
 export function dayLabel(value, now = new Date()) {
   const d = parse(value)
   if (!d) return ''

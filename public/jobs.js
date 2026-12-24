@@ -1,5 +1,5 @@
 import { $, btn, esc, facts, options, tileFor } from './html.js'
-import { fold } from './catalog.js' // Served from lib/catalog.mjs.
+import { fold } from './catalog.js'
 import { place } from './employers.js'
 import { icon } from './icons.js'
 import { morph, paint } from './morph.js'
@@ -28,13 +28,11 @@ export function inbox() {
           ]
         : ['begin', heading('Jobs', add) + begin() + footer()]
   paint(page, kind + ' ' + app.id, html)
-  // These keep what the person typed or chose, so set them only when it changed elsewhere.
   const query = $('#query')
   if (query && query.value !== app.term) query.value = app.term
   if ($('#sort')) $('#sort').value = app.sort
 }
 
-// Saved a profile but never searched.
 function begin() {
   const { missing } = app.state
   const [step] = setupSteps(app.state).filter((s) => !s.done)
@@ -49,7 +47,6 @@ function begin() {
 function practice() {
   const { jobs, history } = app.state
   const done = jobs.filter((j) => inGroup(j, 'complete')).length
-  // The human check can't be finished in practice, so it doesn't count as work left.
   const open = jobs.some((j) => ['questions', 'new', 'qualify'].includes(j.status))
   const [title, text, main] = !history.length
     ? [
@@ -182,7 +179,6 @@ function toolbar() {
   }
   const tabs = Object.entries(names)
     .map(([key, name]) => [key, name, app.state.jobs.filter((j) => inGroup(j, key)).length])
-    // Rare groups appear only when they hold something.
     .filter(([key, , n]) => n || key === app.filter || !['blocked', 'closed', 'skipped'].includes(key))
   return `<div class="tabs" role="group" aria-label="Show jobs">${tabs
     .map(
@@ -192,7 +188,6 @@ function toolbar() {
     .join('')}</div>
     <div class="toolbar"><div class="search">${icon('search')}<input type="search" id="query" aria-label="Filter jobs" placeholder="Search by title, company or city" value="${esc(app.term)}"></div><label class="sort"><span class="sr">Sort jobs</span><select id="sort">${options({ match: 'Best match', newest: 'Newest', company: 'Company' }, app.sort)}</select></label></div><p class="sr" id="tally" role="status">${tally()}</p><div id="results">${found()}</div>`
 }
-// The order work happens in, so the top of the list is always the most useful part.
 const sections = [
   ['attention', 'Needs you', 'Waiting on an answer or a check'],
   ['ready', 'Ready to send', 'Approved by you'],
@@ -254,7 +249,6 @@ export function visibleJobs(group = app.filter) {
   const words = fold(app.term).split(/[\s,]+/)
   const visible = app.state.jobs.filter((j) => {
     if (!inGroup(j, group)) return false
-    // Only what the row shows. Every word counts, in any order.
     const shown = fold([j.title, j.company, j.location, j.mode].join(' '))
     return words.every((word) => shown.includes(word))
   })
@@ -293,7 +287,6 @@ export function results() {
   morph($('#results'), found())
 }
 function row(j) {
-  // For something already sent, when that happened matters more than the posting's age.
   const when = j.acted ? (j.status === 'external' ? 'Marked ' : 'Sent ') + ago(j.acted) : ago(j.date)
   const about = facts(j.company, place(j), when)
   return `<div class="listing" data-key="${esc(j.id)}">

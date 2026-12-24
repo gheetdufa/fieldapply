@@ -133,12 +133,10 @@ export function jump(key) {
   const part = $('#section-' + key)
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   part.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
-  // Licenses start with the button that adds one while there are none.
   const first =
     key === 'licenses' && !part.querySelector('.license')
       ? '[data-act=license]'
       : 'input:not([type=hidden]), select'
-  // Land on the detail that is still missing, if there is one.
   const empty = [...part.querySelectorAll('[name=first], [name=last], [name=email], [name=phone]')].find(
     (input) => !input.value.trim(),
   )
@@ -146,7 +144,6 @@ export function jump(key) {
 }
 export async function picked(input) {
   const [file] = input.files
-  // The name and type can say PDF while the contents don't.
   const start = file
     ? await file
         .slice(0, 5)
@@ -189,12 +186,10 @@ export async function readPdf(form) {
   })
   return { data, name: pdf.name }
 }
-// Everything the form holds, in the shape the server stores.
 function read() {
   const f = $('#setup').elements
   const kept = app.state.profile
   const profile = {}
-  // The full name is only stored when it differs from the first and last name.
   for (const [k, v] of Object.entries({ full: '', ...kept }))
     if (f[k] && typeof v === 'string') profile[k] = f[k].value
   profile.daily = f.daily.value
@@ -212,7 +207,6 @@ function read() {
   })
   return { profile, label: f.label.value }
 }
-// The person's own changes, laid over the profile as it is saved right now.
 export function edits({ profile, label }) {
   const now = read()
   const changed = Object.entries(now.profile).filter(
@@ -223,8 +217,6 @@ export function edits({ profile, label }) {
     label: now.label === base.label ? label : now.label,
   }
 }
-// Compare with what was loaded, so typing and undoing it doesn't leave a warning behind.
-// Half-typed text in a chip box has no name, so it is counted separately.
 const snapshot = () => {
   const form = $('#setup')
   return (

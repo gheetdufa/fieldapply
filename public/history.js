@@ -7,7 +7,6 @@ import { app, demo } from './store.js'
 import { clock, dayLabel } from './time.js'
 
 function entry(e) {
-  // A send that was cut off before results were recorded. It isn't being sent any more.
   const cut =
     e.status === 'submitting' && !app.state.jobs.some((j) => j.id === e.id && j.status === 'submitting')
   if (cut) e = { ...e, status: 'uncertain' }

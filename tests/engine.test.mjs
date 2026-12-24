@@ -300,7 +300,6 @@ test('A job checked before a license ran out waits for the person again', async 
   }
   const { e, act, on, status } = await setup(driver, { profile: { ...person, boards: 'greenhouse:acme' } })
   await on('inspect', first)
-  // The next look finds a review made with an older set of current licenses.
   const again = await act('detail', { jobId: first })
   assert.equal(again.review, undefined)
   assert.match(again.note, /ran out/)
@@ -322,12 +321,10 @@ test('A job whose send button may have been pressed never returns to the queue',
   await act('arm', { confirm: 'APPLY', version: e.view().version })
   await act('pause')
   assert.equal(status(first), 'uncertain')
-  // Two windows: it never arrived in one, applied and taken back in the other.
   await on('unsent', first)
   await on('restore', first)
   assert.equal(status(first), 'uncertain')
   await on('external', first)
-  // Older versions did not keep where a job was before it was marked.
   const file = join(dir, 'profiles.json')
   const data = JSON.parse(readFileSync(file, 'utf8'))
   for (const j of data.profiles[0].jobs) delete j.before

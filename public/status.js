@@ -15,9 +15,7 @@ export const statuses = {
   closed: 'Closed',
   skipped: 'Skipped',
 }
-// History also records things that aren't a status a job can stay in.
 const events = { restored: 'Put back', unsent: 'Never arrived' }
-// What each status means and who acts next, in the words shown beside a job and in Help.
 export const meaning = {
   new: 'Matches your search. Read the posting, then check its form to see what it asks.',
   qualify: 'Something in the posting needs your judgment before it can be sent.',
@@ -33,7 +31,6 @@ export const meaning = {
   closed: 'The employer took this posting down, or its link has changed.',
   skipped: 'You passed on this one. Restore it any time.',
 }
-// The same, for one job as things are right now.
 export function explain(j) {
   if (demo())
     return (
@@ -56,8 +53,6 @@ export function explain(j) {
   return meaning[j.status]
 }
 export const complete = ['submitted', 'external']
-// A manual job is only urgent when automation handed it back. Boards that always need a
-// manual application are ordinary matches, and there can be hundreds of them.
 const handedBack = (j) => j.status === 'manual' && !j.manualOnly
 export const groups = {
   attention: (j) => ['questions', 'uncertain'].includes(j.status) || handedBack(j),
@@ -83,9 +78,6 @@ export const label = (j) =>
         : statuses[j.status] || events[j.status]
 export const pill = (j) =>
   `<span class="pill ${j.status} ${groups.attention(j) ? 'handoff' : ''}">${label(j)}</span>`
-// Sending records two events: the attempt with its answers, then the result. People
-// think of that as one thing, so show the result with the answers inside it, at the time
-// it was sent. Anything the person says about it later stays an entry of its own.
 export function merge(events) {
   const out = []
   for (let i = 0; i < events.length; i++) {

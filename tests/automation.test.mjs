@@ -119,7 +119,6 @@ test('Greenhouse validation shims are ignored and real controls remain visible',
   }
 })
 test('Simulated live queue is capped, persisted, duplicate-safe and off on restart', async () => {
-  // All IO is replaced here. No ATS is contacted.
   const dir = folder(),
     pdf = sample().resume,
     profile = {
@@ -399,7 +398,6 @@ test('Interface review walks through each waiting job, undoes a skip and ends wi
     await click('Undo')
     await p.getByText('Put back on your list.').waitFor()
     assert.equal(app.engine.view('demo').jobs.filter((j) => j.status === 'skipped').length, 0)
-    // Undo leads back to the job itself, questions and all.
     await p.getByRole('heading', { name: 'Job 1 of 3' }).waitFor()
     await click('Skip job')
     await p.getByRole('heading', { name: 'Job 2 of 3' }).waitFor()
@@ -499,7 +497,6 @@ test('Turning on auto-apply is refused when the profile changed behind the open 
     })
     await p.locator('#enable').waitFor()
     await save('Second')
-    // The page has caught up with the change, but the window still shows the first name.
     await p.waitForResponse((r) => r.url().includes('/state'), { timeout: 9000 })
     await p.locator('#enable [name=confirm]').fill('APPLY')
     const [request] = await Promise.all([

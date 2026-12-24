@@ -30,7 +30,6 @@ export async function start({
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
-        // Other sites can't load these files, so they can't tell that the app is running.
         'Cross-Origin-Resource-Policy': 'same-origin',
         'Content-Security-Policy':
           "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self' data:",
@@ -38,7 +37,6 @@ export async function start({
       res.end(type === 'application/json' ? JSON.stringify(body ?? {}) : body)
     }
     const origin = 'http://127.0.0.1:' + server.address().port
-    // The page has one address. Typing the usual alias for this computer leads there.
     if (
       req.method === 'GET' &&
       req.url === '/' &&
@@ -130,7 +128,6 @@ if (main && existsSync(main) && import.meta.url === pathToFileURL(realpathSync(m
       '\nLeave this window open while using the app. Press Control-C to stop.',
   )
   if (process.argv.includes('--open')) execFile('open', [app.url])
-  // Closing the terminal window sends SIGHUP. Without this, sending could go on with no window.
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'])
     process.on(sig, async () => {
       await app.close()

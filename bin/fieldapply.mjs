@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createInterface } from 'node:readline'
-// Older versions of Node lack parseArgs, and a named import would fail before the version check.
+// Old Node has no parseArgs. A named import would fail before the version check.
 import * as util from 'node:util'
 import { spawn } from 'node:child_process'
 import { dirname } from 'node:path'
@@ -62,7 +62,6 @@ export const endpoint = (port) => {
   return 'http://127.0.0.1:' + Number(port)
 }
 const trouble = (code, message) => Object.assign(Error(message), { code })
-// Finds the running app. Each way this can fail needs something different from the person.
 async function connect(port) {
   const url = endpoint(port)
   let page = ''
@@ -162,7 +161,6 @@ export async function stdio(port) {
           (data) => ok({ content: [{ type: 'text', text: JSON.stringify(data) }] }),
           (e) => ok({ isError: true, content: [{ type: 'text', text: e.message }] }),
         )
-      // Calls run one at a time, in order. Pause never waits behind a slow search or form check.
       if (command === 'pause') run()
       else turn = turn.then(run)
     } else error(id, -32601, 'Method not supported')
@@ -190,24 +188,20 @@ export function agentLaunch(name, port) {
     'Say which agent, like ./fieldapply agent claude. The choices are claude, codex, prompt and config.',
   )
 }
-// Returns the app only when this process started it, so nobody stops one that was already open.
 async function ensure(port) {
   try {
     await call(port, 'status', {})
   } catch (error) {
-    // The app only ever starts on its usual port. Two copies would overwrite each other's profiles.
     if (error.code !== 'offline' || Number(port) !== 4248) throw error
     const { start } = await import('../server.mjs')
     return start()
   }
 }
-// Closing the window sends SIGHUP. Playwright listens for it too, and that alone would keep
-// this process, and auto-apply, running without a window.
+// Without this, auto-apply keeps running after the window is closed.
 function stopWith(app) {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
     process.on(signal, () => app.close().finally(() => process.exit(0)))
 }
-// The sponsor address that was asked for now, if the app that is already open doesn't use it.
 async function unusedSponsor(port) {
   const file = new URL('../sponsor.json', import.meta.url)
   const saved = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).origin : ''
@@ -217,7 +211,6 @@ async function unusedSponsor(port) {
   const { sponsor, sponsored } = await (
     await fetch(url + '/state', { headers: { 'X-FieldApply': token }, signal: AbortSignal.timeout(4000) })
   ).json()
-  // Some versions only say whether there is a sponsor, not which one.
   const used = sponsor ?? (sponsored ? wanted : '')
   return used.replace(/\/$/, '') === wanted ? '' : wanted
 }
@@ -265,16 +258,13 @@ function openBrowser(url) {
       : process.platform === 'win32'
         ? ['cmd', ['/c', 'start', '', url]]
         : ['xdg-open', [url]]
-  // The address is printed either way, so a machine without a browser is not an error.
   spawn(bin, args, { stdio: 'ignore', detached: true })
     .on('error', () => {})
     .unref()
 }
-// People copy a status from the app or from this output, so its label works as well as its key.
 export const statusKey = (text) =>
   Object.keys(statuses).find((k) => [k, statuses[k]].some((x) => x.toLowerCase() === text.toLowerCase())) ||
   text
-// Employers wrote the title, questions and description, so each is kept to one line.
 function posting(j, command) {
   const section = (title, rows) => (rows.length ? ['', title, ...rows] : [])
   const question = ({ label: text, options, required }) => {
@@ -310,7 +300,6 @@ function nothing(total, command, { query, status, saved }) {
 const printable = (text) =>
   text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ').replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
 const silent = (coverage) => !!coverage?.length && coverage.every((s) => s.error)
-// Without this an employer that is down looks like an employer with no jobs.
 function unanswered(coverage = []) {
   const failed = coverage.filter((s) => s.error)
   if (!failed.length) return []
@@ -338,7 +327,6 @@ export function format(result, command, args = {}) {
     return result.map((p) => p.label + '  ·  ' + p.id + (p.active ? '  ·  auto-apply is ON' : '')).join('\n')
   if (result.items) {
     const rows = result.items.map((j) => {
-      // Local time, as in the app. Daily limits count by local day too.
       const time = j.time && new Date(j.time).toLocaleString('sv-SE').slice(0, 16)
       const about = [j.company, j.location, label(j) || j.status, time]
       return [j.title, '  ' + about.filter(Boolean).join(' · '), '  ' + (j.url || j.id)].join('\n')
@@ -372,11 +360,9 @@ export function format(result, command, args = {}) {
   }
   return JSON.stringify(result, null, 2)
 }
-// Tools name their arguments. People type words and flags, so mistakes are explained in those terms.
 export function toArgs(command, words, { demo, remove, ...args }) {
   const schema = schemaOf(command)
   if (!schema) throw Error(`There is no "${command}" command. Run ./fieldapply help to see them all.`)
-  // Practice is always the demo, so saying so is not a mistake.
   if (demo && command !== 'practice') args.profile = 'demo'
   if (remove) args.saved = false
   const known = (k) => Object.hasOwn(schema.properties, k)
@@ -422,7 +408,6 @@ function parse(config) {
 }
 async function main() {
   const current = supported(process.version)
-  // The app may be running on a newer Node than this terminal has, so pause works wherever it can.
   const typed = (word) => process.argv.includes(word)
   const enough = util.parseArgs && (typed('doctor') || (typed('pause') && globalThis.fetch))
   if (!current && !enough)
@@ -449,13 +434,11 @@ async function main() {
   )
   for (const key of ['help', 'json', 'demo', 'saved', 'remove', 'open']) options[key] = { type: 'boolean' }
   options.help.short = 'h'
-  // A flag that pause has no use for, or a typo in one, must not leave auto-apply running.
   const loose = parse({ allowPositionals: true, options, strict: false })
   const { values, positionals } =
     loose.positionals[0] === 'pause' ? loose : parse({ allowPositionals: true, options })
   const [command, ...words] = positionals
   const { port: chosen, json, open, help: wantsHelp, ...flags } = values
-  // Only pause gets this far with a flag that lacks its value.
   const port = typeof chosen === 'string' ? chosen : '4248'
   if (wantsHelp || !command || command === 'help') {
     console.log(help)
@@ -475,7 +458,6 @@ async function main() {
           return false
         }
       })
-    // Playwright ends the whole process when Node is too old for it, so don't even look then.
     const forms = current ? availability() : { playwright: null, chromium: null }
     const result = {
       node: process.version,
@@ -560,7 +542,6 @@ async function main() {
   print(result, args)
   if (silent(result.coverage)) process.exitCode = 1
 }
-// Node gives this module's real path, but the path as typed may go through a link.
 const started = () => {
   try {
     return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)

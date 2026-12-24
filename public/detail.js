@@ -19,8 +19,7 @@ function ask(f, i, prompts, saved = {}) {
   const name = 'a' + i
   const required = f.required ? 'required' : ''
   const before = saved[f.key]
-  // Up to six choices are one tap each. Nothing is ever chosen in advance unless
-  // the applicant already approved this exact answer for this exact form.
+  // Never preselect an answer the applicant hasn’t approved for this form.
   if (f.options.length && (f.multiple || f.options.length <= 6))
     return `<fieldset class="choices"><legend>${label}${help ? '<br>' + help : ''}</legend>${f.options
       .map((o) => {
@@ -34,7 +33,6 @@ function ask(f, i, prompts, saved = {}) {
         ? ''
         : `<label class="check"><input type="radio" name="${name}" value="" ${before ? '' : 'checked'}>Leave blank</label>`
     }</fieldset>`
-  // The employer's own limits, so a problem shows here instead of at their end.
   const limits = Object.entries({ ...(f.type === 'number' && { step: 'any' }), ...f.limits })
     .map(([key, value]) => `${key}="${exact(value)}"`)
     .join(' ')
@@ -49,8 +47,6 @@ function ask(f, i, prompts, saved = {}) {
       : `<input type="${type}" value="${esc(before)}" ${attrs}>`
   return `<label><span>${label}</span>${help}${field}</label>`
 }
-// Typed answers live here until they are approved, so closing the panel, looking at another
-// job or losing the connection never throws them away. Nothing is written to disk.
 const drafts = new Map()
 const slot = (jobId = app.job?.id) => app.id + ' ' + jobId
 export const drafting = () => drafts.size > 0
@@ -85,7 +81,6 @@ const canAnswer = (j) =>
   !!j.review &&
   !j.fit.blocked &&
   (demo() || !app.state.missing.length)
-// One main action per status, always in the same place.
 function footing(j) {
   const m = j.fit
   const open = !settled.includes(j.status)
@@ -132,8 +127,6 @@ function footing(j) {
     main
   return buttons && `<small ${hint ? '' : 'hidden'}>${hint}</small>` + buttons
 }
-// Auto-apply can change in another window while a job is open. Approving then means
-// something else, so the panel follows along without touching the answers.
 export function refreshPanel() {
   const form = $('#answers')
   if (!form || !showing()) return
@@ -144,7 +137,7 @@ export function refreshPanel() {
   form.dataset.spent = String(limitReached())
   const error = $('#modalError').outerHTML
   morph($('.foot'), error + footing(app.job))
-  // The button just started to mean "send now". Give a tap that was already on its way time to miss.
+  // The button now means "send now". Ignore a tap already on its way.
   const button = $('.foot .primary')
   if (turned && live() && button) {
     button.disabled = true
@@ -165,7 +158,6 @@ let latest = 0
 export async function detail(jobId) {
   const mine = ++latest
   const job = await action('detail', { jobId })
-  // Only the job asked for last is shown, however the answers arrive.
   if (mine !== latest) return
   app.job = job
   const j = job,
@@ -185,7 +177,6 @@ export async function detail(jobId) {
   if (!demo())
     html += `<div class="actions"><a class="button" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Open the original posting ${icon('out')}</a></div>`
   const tone = groups.attention(item) ? 'handoff' : complete.includes(item.status) ? 'good' : ''
-  // Approving leaves the same words behind as the status itself.
   const note = j.note && j.note !== m.blocked && j.note !== 'Approved for this posting.' ? j.note : ''
   html += `<div class="meaning ${tone}">${icon(tone === 'good' ? 'check' : 'info')}<div><p>${
     item.acted
@@ -210,7 +201,6 @@ export async function detail(jobId) {
           ? ''
           : '<div class="actions">' + btn('section', label, 'user', '', section) + '</div>')
     }
-    // What to weigh up only matters once nothing rules the job out.
     if (!m.blocked && (m.checks.length || m.evidence?.length))
       html += `<section class="fit"><h3>Check before applying</h3><ul>${m.checks
         .map((c) => `<li>${icon('search')}${esc(c)}</li>`)
@@ -246,7 +236,6 @@ export async function detail(jobId) {
         '</form>'
     }
   }
-  // Show the posting straight away while deciding. Tuck it away once there are questions to answer.
   const reading = groups.review(item) && !j.review
   html += `<details class="description" ${reading ? 'open' : ''}><summary>Job description</summary><div class="posting">${prose(j.description)}</div></details>`
   const at = app.queue.indexOf(j.id)
@@ -265,7 +254,6 @@ const bookmark = (saved) => {
   const name = saved ? 'Remove from saved' : 'Save for later'
   return `<button type="button" class="save ${saved ? 'selected' : ''}" data-act="keep" data-id="" aria-pressed="${!!saved}" aria-label="${name}" title="${name}">${icon('save')}</button>`
 }
-// Saving is a side note, so it only changes its own button.
 export function showSaved(saved) {
   const button = $('.bar [data-act=keep]')
   if (!button) return
