@@ -119,7 +119,6 @@ test('Greenhouse validation shims are ignored and real controls remain visible',
   }
 })
 test('Simulated live queue is capped, persisted, duplicate-safe and off on restart', async () => {
-  // All IO is replaced here. No ATS is contacted.
   const dir = folder(),
     pdf = sample().resume,
     profile = {
@@ -127,7 +126,7 @@ test('Simulated live queue is capped, persisted, duplicate-safe and off on resta
       first: 'Test',
       last: 'Applicant',
       email: 'smoke@example.invalid',
-      phone: '000',
+      phone: '2025550143',
       boards: 'greenhouse:fiction',
       titles: 'Curator',
       daily: 1,
@@ -215,7 +214,7 @@ test('UI saves a profile, switches to practice, answers an actual prompt and fit
     assert.equal((await fetch(app.url + '/state')).status, 403)
     await click('Set up profile')
     await p.locator('[name=first]').fill('Test')
-    await p.locator('[name=phone]').fill('123')
+    await p.locator('[name=phone]').fill('2025550143')
     await click('Add license')
     await p.locator('[name=type]').fill('LCSW')
     await p.locator('[name=state]').selectOption('NY')
@@ -235,10 +234,12 @@ test('UI saves a profile, switches to practice, answers an actual prompt and fit
     assert.equal(app.engine.view().resume, 'test.pdf')
     await click('Try a practice run')
     await click('Run simulation')
-    await p.waitForSelector('.submitted')
+    await p.waitForSelector('.pill.submitted')
     await p.getByText('Outpatient Therapist', { exact: true }).click()
-    assert.equal(await p.locator('#answers select').inputValue(), '')
-    await p.locator('#answers select').selectOption('No')
+    await p.waitForSelector('#answers')
+    assert.equal(await p.locator('#answers input[type=radio]').count(), 2)
+    assert.equal(await p.locator('#answers input:checked').count(), 0)
+    await p.locator('#answers').getByLabel('No', { exact: true }).check()
     await p.locator('#answers [name=confirm]').check()
     await click('Approve for the queue')
     await p.waitForSelector('dialog', { state: 'hidden' })
@@ -373,6 +374,138 @@ test('copyable agent setup, disconnected credits, mobile saved filters and agent
     assert.equal(await p.locator('.listing').count(), 1)
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
     assert.deepEqual(errors, [])
+  } finally {
+    await p.close()
+    await app.close()
+  }
+})
+test('Interface review walks through each waiting job, undoes a skip and ends with a next step', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage({ viewport: { width: 1200, height: 860 } })
+  p.setDefaultTimeout(4500)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const click = (name) => p.getByRole('button', { name, exact: true }).click()
+  try {
+    await p.goto(app.url)
+    await click('Try a practice run')
+    await click('Run simulation')
+    await click('Review one by one')
+    await p.getByRole('heading', { name: 'Job 1 of 3' }).waitFor()
+    await click('Skip job')
+    await p.getByRole('heading', { name: 'Job 2 of 3' }).waitFor()
+    assert.equal(app.engine.view('demo').jobs.filter((j) => j.status === 'skipped').length, 1)
+    await click('Undo')
+    await p.getByText('Put back on your list.').waitFor()
+    assert.equal(app.engine.view('demo').jobs.filter((j) => j.status === 'skipped').length, 0)
+    await p.getByRole('heading', { name: 'Job 1 of 3' }).waitFor()
+    await click('Skip job')
+    await p.getByRole('heading', { name: 'Job 2 of 3' }).waitFor()
+    await click('Skip job')
+    await p.getByRole('heading', { name: 'Job 3 of 3' }).waitFor()
+    await click('Skip job')
+    await p.getByRole('heading', { name: 'That was the last one' }).waitFor()
+    await click('Back to practice')
+    assert.equal(app.engine.view('demo').attempts, 1)
+    assert.deepEqual(errors, [])
+  } finally {
+    await p.close()
+    await app.close()
+  }
+})
+test('Interface profile editor adds chips, reads board links, guards unsaved work and restores presets', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage({ viewport: { width: 1200, height: 900 } })
+  p.setDefaultTimeout(4500)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const click = (name) => p.getByRole('button', { name, exact: true }).click()
+  try {
+    await p.goto(app.url)
+    await click('Set up profile')
+    await p.locator('#setup [name=field]').selectOption('design')
+    await p.getByLabel('Add to job titles').fill('Animator')
+    await p.keyboard.press('Enter')
+    await click('Remove Illustrator')
+    await p.getByLabel('Add to employers').fill('https://example.com/jobs')
+    await p.keyboard.press('Enter')
+    await p.getByText('isn’t from a supported job board').waitFor()
+    await p.getByLabel('Add to employers').fill('https://boards.greenhouse.io/acme/jobs/9')
+    await p.keyboard.press('Enter')
+    await click('Jobs')
+    await p.getByRole('heading', { name: 'Save your changes?' }).waitFor()
+    await click('Keep editing')
+    await click('Save profile')
+    await p.waitForSelector('.hero')
+    const { profile } = app.engine.view()
+    assert.match(profile.titles, /Animator/)
+    assert.doesNotMatch(profile.titles, /Illustrator/)
+    assert.match(profile.boards, /greenhouse:acme$/)
+    assert.equal(profile.boards.split('\n').length, 6)
+    assert.deepEqual(errors, [])
+  } finally {
+    await p.close()
+    await app.close()
+  }
+})
+test('Interface asks for the form tools before it touches a job', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage()
+  p.setDefaultTimeout(4500)
+  try {
+    await p.route('**/state?*', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({ response, json: { ...(await response.json()), formChecks: false } })
+    })
+    await p.goto(app.url)
+    await p.getByRole('button', { name: 'Try a practice run', exact: true }).click()
+    await p.getByRole('button', { name: 'Run simulation', exact: true }).click()
+    await p.getByRole('heading', { name: 'One install left' }).waitFor()
+    assert.ok(app.engine.view('demo').jobs.every((j) => j.status === 'new'))
+  } finally {
+    await p.close()
+    await app.close()
+  }
+})
+test('Turning on auto-apply is refused when the profile changed behind the open window', async () => {
+  const app = await start({ dir: folder(), offline: true, port: 0 })
+  const p = await (await browser()).newPage()
+  p.setDefaultTimeout(4500)
+  try {
+    const { id } = app.engine.view()
+    const save = (first) =>
+      app.engine.action({
+        id,
+        op: 'save',
+        profile: {
+          ...newProfile('design'),
+          first,
+          last: 'Person',
+          email: 'test@example.invalid',
+          phone: '2025550143',
+        },
+        resume: { name: 'cv.pdf', data: Buffer.from('%PDF-1.4\n%%EOF').toString('base64') },
+      })
+    await save('First')
+    const shown = app.engine.view(id).version
+    await p.goto(app.url)
+    await p.evaluate(() => {
+      const button = document.createElement('button')
+      button.dataset.act = 'enable'
+      document.body.append(button)
+      button.click()
+    })
+    await p.locator('#enable').waitFor()
+    await save('Second')
+    await p.waitForResponse((r) => r.url().includes('/state'), { timeout: 9000 })
+    await p.locator('#enable [name=confirm]').fill('APPLY')
+    const [request] = await Promise.all([
+      p.waitForRequest((r) => r.url().endsWith('/action')),
+      p.getByRole('button', { name: 'Turn on and send' }).click(),
+    ])
+    assert.equal(request.postDataJSON().version, shown)
+    await p.getByText('This profile changed after you opened that window.').waitFor()
+    assert.equal(app.engine.view(id).armed, '')
   } finally {
     await p.close()
     await app.close()

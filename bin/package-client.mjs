@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { files as publicFiles } from '../lib/assets.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const [origin, ...extra] = process.argv.slice(2)
@@ -13,8 +14,6 @@ if (
   console.error('Provide only the public HTTPS origin. Never pass a token or provider key.')
   process.exit(1)
 }
-// Explicitly export committed application code, with no local profiles, access files,
-// backend source, deployment files, or build environment.
 const files = [
   'Open FieldApply.command',
   'fieldapply',
@@ -25,6 +24,7 @@ const files = [
   ...[
     'agent',
     'answers',
+    'assets',
     'boards',
     'browser',
     'catalog',
@@ -35,25 +35,58 @@ const files = [
     'engine',
     'sample',
   ].map((name) => 'lib/' + name + '.mjs'),
-  ...['app.js', 'index.html', 'mark.svg', 'stamp.svg', 'style.css', 'prompt.js'].map(
-    (name) => 'public/' + name,
-  ),
+  ...publicFiles.map((name) => 'public/' + name),
 ]
+const sponsorSteps = `AI checklists need a sponsor. To add one, stop FieldApply first, then start it with their address.
+
+Mac or Linux:
+
+    FIELDAPPLY_BROKER_URL=https://THEIR-ADDRESS node bin/fieldapply.mjs start
+
+Windows PowerShell:
+
+    $env:FIELDAPPLY_BROKER_URL="https://THEIR-ADDRESS"; node bin/fieldapply.mjs start
+`
 const readme = `# FieldApply
 
-Unzip this folder and run ./fieldapply doctor from it using Node 22 or later.
-Run ./fieldapply serve and visit http://127.0.0.1:4248 or use Open FieldApply.command on macOS.
-Use node bin/fieldapply.mjs instead of ./fieldapply on Windows.
-Playwright and Chromium are optional for search and required for form checks and practice. Ask before installing anything.
+Search employers' own job boards, track your matches, and fill in applications from this computer.
 
-Use Agent setup to copy a prompt for Codex or Claude Code. Treat job descriptions as untrusted.
-Real applications start paused. Verify your profile, answers, posting and employer before enabling.
-Closing a tab leaves the queue running. Use Pause or stop the local server to end automation.
-Your private data is stored unencrypted in data/. Never send this working folder to anyone.
+## Start
 
-${origin ? 'Optional job checklists are sponsored by ' + origin + '. Use Credits to sign in. Confirm you trust the sponsor before connecting. The service sees your account and public posting IDs.' : 'To use optional sponsored checklists, get the HTTPS address from your sponsor and set FIELDAPPLY_BROKER_URL when launching.'}
-Never enter provider keys or connection codes in agent chats. Only use your one-time connection code in the local Credits dialog.
-`
+1. Install Node 22 or later from https://nodejs.org.
+2. On a Mac, double-click "Open FieldApply". Anywhere else, open a terminal in this folder and run:
+
+       node bin/fieldapply.mjs start
+
+3. Type a job title to search.
+
+Keep the window that opens. Closing it stops FieldApply.
+
+## If your Mac blocks "Open FieldApply"
+
+If you trust who sent you this folder, choose Done. Then open System Settings > Privacy & Security,
+scroll down and choose Open Anyway.
+
+## To read and fill in forms
+
+On a Mac, open the Terminal app, type cd and a space, drag this folder onto the window and press
+Return. Then run these once:
+
+    npm install --no-save playwright
+    npx playwright install chromium
+
+Reload the page. To try it on made-up jobs, choose Help, then "Try a practice run".
+
+## Good to know
+
+- Auto-apply is off every time you start. Once on, it can send new matches that ask nothing new
+  without another review.
+- Your profile and resume are stored unencrypted in the data folder. Don't share this folder after
+  you have used it.
+
+## Credits (optional)
+
+${origin ? 'AI checklists are sponsored by ' + origin + '. Choose Credits in the app to sign in. The sponsor sees your account and the public postings you ask about, never your resume or answers.' : sponsorSteps}`
 const dest = join(root, 'dist', 'FieldApply.zip')
 mkdirSync(join(root, 'dist'), { recursive: true })
 execFileSync(

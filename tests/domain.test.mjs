@@ -95,7 +95,7 @@ test('Discovery is restricted to known hosts and keeps distinct requisitions', a
   assert.equal(res.jobs.length, 4)
   assert.equal(res.stats.filter((s) => s.error).length, 1)
   for (const j of res.jobs) {
-    assert.ok(checkDestination(j, j.url))
+    assert.equal(checkDestination(j, j.url), j.kind !== 'ashby')
     assert.equal(checkDestination(j, j.url.replace('https://', 'https://bad.test/')), false)
     assert.equal(checkDestination(j, j.url + '-other'), false)
   }

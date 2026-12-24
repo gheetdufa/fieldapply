@@ -4,6 +4,7 @@
 broker/**
 !broker/admin.mjs
 !broker/signup.mjs
+!broker/pages.mjs
 !broker/server.mjs
 !broker/brief.mjs
 !broker/ledger.mjs
@@ -14,3 +15,10 @@ lib/**
 !lib/boards.mjs
 !lib/domain.mjs
 !lib/catalog.mjs
+!public/
+public/**
+!public/mark.svg
+!public/field.svg
+!public/stamp.svg
+!public/fonts/
+!public/fonts/familjen.woff2

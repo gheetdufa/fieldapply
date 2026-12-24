@@ -1,13 +1,14 @@
 import { creditClient } from './lib/credits.mjs'
 import { invoke } from './lib/agent.mjs'
 import { createServer } from 'node:http'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, realpathSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { createEngine } from './lib/engine.mjs'
-import { closeBrowser } from './lib/browser.mjs'
+import { availability, closeBrowser } from './lib/browser.mjs'
 import { presets, states } from './lib/domain.mjs'
+import { resources } from './lib/assets.mjs'
 
 export async function start({
   dir = fileURLToPath(new URL('./data/', import.meta.url)),
@@ -22,38 +23,39 @@ export async function start({
       (existsSync(sponsorConfig) && JSON.parse(readFileSync(sponsorConfig, 'utf8')).origin))
   const credits = creditClient(dir, engine, sponsor)
   const token = randomBytes(24).toString('hex')
-  const resources = {
-    '/': ['index.html', 'text/html'],
-    '/mark.svg': ['mark.svg', 'image/svg+xml'],
-    '/stamp.svg': ['stamp.svg', 'image/svg+xml'],
-    '/prompt.js': ['prompt.js', 'text/javascript'],
-    '/app.js': ['app.js', 'text/javascript'],
-    '/style.css': ['style.css', 'text/css'],
-  }
   const server = createServer(async (req, res) => {
     const send = (code, body, type = 'application/json') => {
       res.writeHead(code, {
-        'Content-Type': type + '; charset=utf-8',
+        'Content-Type': /^(text|application)/.test(type) ? type + '; charset=utf-8' : type,
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
+        'Cross-Origin-Resource-Policy': 'same-origin',
         'Content-Security-Policy':
           "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self' data:",
       })
       res.end(type === 'application/json' ? JSON.stringify(body ?? {}) : body)
     }
     const origin = 'http://127.0.0.1:' + server.address().port
+    if (
+      req.method === 'GET' &&
+      req.url === '/' &&
+      req.headers.host === 'localhost:' + server.address().port
+    ) {
+      res.writeHead(302, {
+        Location: origin + '/',
+        'Cache-Control': 'no-store',
+      })
+      return res.end()
+    }
     if ('http://' + req.headers.host !== origin || (req.headers.origin && req.headers.origin !== origin))
       return send(403, {})
-    const url = new URL(req.url, origin)
     try {
+      const url = new URL(origin + req.url)
       if (req.method === 'GET' && Object.hasOwn(resources, url.pathname)) {
         const [path, type] = resources[url.pathname]
-        return send(
-          200,
-          readFileSync(new URL('./public/' + path, import.meta.url), 'utf8').replace('__TOKEN__', token),
-          type,
-        )
+        const file = readFileSync(new URL('./public/' + path, import.meta.url))
+        return send(200, path === 'index.html' ? file.toString().replace('__TOKEN__', token) : file, type)
       }
       if (req.headers['x-fieldapply'] !== token) return send(403, { error: 'Reload this window.' })
       if (req.method === 'GET' && url.pathname === '/revision')
@@ -64,6 +66,10 @@ export async function start({
           presets,
           states,
           sponsored: !!sponsor,
+          sponsor: sponsor || '',
+          formChecks: Object.values(availability()).every(Boolean),
+          folder: fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]$/, ''),
+          windows: process.platform === 'win32',
         })
       if (
         req.method === 'POST' &&
@@ -85,7 +91,11 @@ export async function start({
       }
       send(404, {})
     } catch (error) {
-      send(400, { error: error.message.slice(0, 350) })
+      send(400, {
+        error: error.message.slice(0, 350),
+        field: error.field,
+        code: error.code,
+      })
     }
   })
   await new Promise((resolve, reject) => server.on('error', reject).listen(port, '127.0.0.1', resolve))
@@ -109,7 +119,8 @@ export async function start({
     },
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const main = process.argv[1]
+if (main && existsSync(main) && import.meta.url === pathToFileURL(realpathSync(main)).href) {
   const app = await start()
   console.log(
     'FieldApply is open at ' +
@@ -117,7 +128,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       '\nLeave this window open while using the app. Press Control-C to stop.',
   )
   if (process.argv.includes('--open')) execFile('open', [app.url])
-  for (const sig of ['SIGINT', 'SIGTERM'])
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'])
     process.on(sig, async () => {
       await app.close()
       process.exit(0)

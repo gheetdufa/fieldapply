@@ -32,12 +32,12 @@ export function metered(usage) {
   return Math.ceil(((input - cached) * 750 + cached * 75 + output * 4500) / 1000)
 }
 export async function brief(db, token, { nonce, job }, { key, live = false, send = fetch } = {}) {
-  if (!key || !live) throw new CreditError('Sponsored briefs are paused.')
+  if (!key || !live) throw new CreditError('The sponsor has paused AI checklists. Try again later.')
   if (
     typeof job !== 'string' ||
     !/^(greenhouse|lever|ashby|recruitee):[a-z0-9_-]{1,80}:[a-zA-Z0-9_-]{1,180}$/.test(job)
   )
-    throw new CreditError('Choose a supported public job.')
+    throw new CreditError('AI checklists aren’t supported for this job board.')
   const reservation = db.reserve(token, nonce, job)
   let charge = 0,
     result
@@ -81,12 +81,12 @@ export async function brief(db, token, { nonce, job }, { key, live = false, send
       .join('\n')
       .trim()
       .slice(0, 4000)
-    if (!result) throw Error('Empty brief.')
+    if (!result) throw Error('Empty checklist.')
   } catch {
     throw new CreditError(
       charge === 0
-        ? 'Could not read this public listing. No charge.'
-        : 'Brief unavailable. Up to $0.01 reserved for this attempt.',
+        ? 'Could not read this posting. No charge.'
+        : 'The checklist couldn’t be made. Up to $0.01 stays reserved for this try.',
     )
   } finally {
     db.settle(reservation, charge)

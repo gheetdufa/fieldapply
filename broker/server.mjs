@@ -1,10 +1,16 @@
-import { signupSettings, signupHandler } from './signup.mjs'
+import { signupSettings, signupHandler, pagePath } from './signup.mjs'
 import { prepareDirectory, settings } from './hosting.mjs'
 import { createServer } from 'node:http'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { ledger, CreditError } from './ledger.mjs'
 import { brief } from './brief.mjs'
 
+const routes = {
+  '/redeem': ['code', 'publicKey'],
+  '/balance': [],
+  '/request': [],
+  '/brief': ['job', 'nonce'],
+}
 export function openLedger() {
   const { dir } = settings(process.env)
   prepareDirectory(dir)
@@ -16,7 +22,7 @@ export function openLedger() {
   })
 }
 export function service(db, options = {}) {
-  // Also enforce edge limits at the TLS proxy. Never trust forwarded headers from clients.
+  // Never trust forwarded headers from clients.
   let reset = 0,
     requests = 0,
     redemptions = 0
@@ -33,14 +39,9 @@ export function service(db, options = {}) {
         res.end(JSON.stringify(body))
       }
       if (req.method === 'GET' && req.url === '/healthz') return reply(200, { ok: true })
-      if (req.url === '/' || req.url === '/signup' || req.url.startsWith('/auth/google?'))
-        return signup(req, res)
-      const routes = {
-        '/redeem': ['code', 'publicKey'],
-        '/balance': [],
-        '/request': [],
-        '/brief': ['job', 'nonce'],
-      }
+      const path = pagePath(req.url)
+      const api = path === '/healthz' || Object.hasOwn(routes, path)
+      if (req.url === '/signup' || (req.method === 'GET' && !api)) return signup(req, res)
       if (
         req.method !== 'POST' ||
         !Object.hasOwn(routes, req.url) ||

@@ -5,13 +5,19 @@ import { join } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 
 export const dollar = 1000000
-export const hold = 10000 // one cent, in millionths of a dollar
+export const hold = 10000
 const day = 86400000
 const hash = (s) => createHash('sha256').update(s).digest('hex')
 const secret = (prefix) => prefix + randomBytes(32).toString('hex')
-export class CreditError extends Error {}
-function check(ok, message = 'Access denied. Check your invite or reconnect.') {
-  if (!ok) throw new CreditError(message)
+export class CreditError extends Error {
+  constructor(message, kind) {
+    super(message)
+    this.kind = kind
+  }
+}
+// The app matches the start of this message.
+function check(ok, message = 'Access denied. Check your invite or reconnect.', kind) {
+  if (!ok) throw new CreditError(message, kind)
 }
 function accountId(ref) {
   check(typeof ref === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(ref), 'Use a stable, opaque user ID.')
@@ -55,9 +61,13 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
   const allocated = () => one('SELECT coalesce(sum(grant_usd),0) n FROM accounts').n
   const paused = () => !!one("SELECT 1 FROM controls WHERE name='paused'")
   function available(amount) {
-    check(!paused(), 'Owner has paused billing.')
-    check(allocated() + amount <= cap && cap > 0, 'Owner budget unavailable. Contact the owner.')
-    check(!one("SELECT 1 FROM usage WHERE state='overrun'"), 'Billing paused. Owner review required.')
+    check(!paused(), 'The sponsor has paused credits. Try again later.', 'none')
+    check(allocated() + amount <= cap && cap > 0, 'The sponsor’s budget has no room for this.', 'none')
+    check(
+      !one("SELECT 1 FROM usage WHERE state='overrun'"),
+      'Credits are paused while the sponsor checks a charge.',
+      'none',
+    )
   }
   function user(token) {
     check(typeof token === 'string' && /^fa_[\da-f]{64}$/.test(token))
@@ -73,13 +83,15 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
     const spent = one('SELECT coalesce(sum(cost),0) n FROM usage WHERE id=?', a.id).n
     const request = one('SELECT decision,ts FROM requests WHERE id=? ORDER BY number DESC LIMIT 1', a.id)
     const remaining = Math.max(0, a.grant_usd - spent)
+    const pending = request?.decision === 'pending'
+    const nextRequest = remaining <= 5 * dollar && !pending ? (request?.ts ?? 0) + day : null
     return {
       remaining,
       granted: a.grant_usd,
-      pending: request?.decision === 'pending',
-      canRequest:
-        remaining <= 5 * dollar &&
-        (!request || (request.decision !== 'pending' && request.ts <= now() - day)),
+      pending,
+      declined: request?.decision === 'denied',
+      nextRequest,
+      canRequest: nextRequest !== null && nextRequest <= now(),
     }
   }
   return {
@@ -95,9 +107,9 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
           identity.email.includes('@') &&
           typeof identity.sub === 'string' &&
           /^[a-zA-Z0-9_-]{1,255}$/.test(identity.sub),
-        'Use a verified Google account.',
+        'Google hasn’t verified this account’s email. Use another Google account.',
       )
-      // Stable subject from server-authenticated Google UserInfo. Do not retain email or access tokens.
+      // Never store the Google email or tokens.
       const id = 'g_' + hash('https://accounts.google.com/' + identity.sub).slice(0, 48)
       const code = secret('invite_')
       return tx(() => {
@@ -107,19 +119,19 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
           id,
         )
         if (member) {
-          check(!member.disabled, 'Contact the sponsor about this account.')
-          check(t >= member.last_login + 30000, 'Please wait 30 seconds before reconnecting.')
+          check(!member.disabled, 'Contact the sponsor about this account.', 'off')
+          check(t >= member.last_login + 30000, 'Please wait 30 seconds before reconnecting.', 'wait')
           run('UPDATE members SET last_login=? WHERE id=?', t, id)
         } else {
           check(
             one('SELECT count(*) n FROM members WHERE created>?', t - day).n < Number(signupLimit),
             'Public signup limit reached. Please try again tomorrow.',
+            'today',
           )
           available(20 * dollar)
           run('INSERT INTO accounts (id,grant_usd) VALUES (?,?)', id, 20 * dollar)
           run('INSERT INTO members VALUES (?,?,?)', id, t, t)
         }
-        // Keep an existing device connected until the new code is actually redeemed.
         run('UPDATE accounts SET invite=?,expiry=? WHERE id=?', hash(code), t + 600000, id)
         return { code, returning: !!member }
       })
@@ -168,7 +180,8 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
     },
     redeem(code, publicKey) {
       check(deviceKey(publicKey), 'Valid device required.')
-      check(typeof code === 'string' && /^invite_[\da-f]{64}$/.test(code))
+      const refused = 'This code is wrong, expired or already used. Get a new one from your sponsor.'
+      check(typeof code === 'string' && /^invite_[\da-f]{64}$/.test(code), refused)
       return tx(() => {
         const token = secret('fa_')
         check(
@@ -180,6 +193,7 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
             hash(code),
             now(),
           ).changes === 1,
+          refused,
         )
         const account = user(token)
         run('INSERT OR REPLACE INTO devices VALUES (?,?)', account.id, publicKey)
@@ -265,19 +279,16 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
         available(0)
         const t = now()
         check(!one('SELECT 1 FROM usage WHERE id=? AND nonce=?', a.id, nonce), 'Request already used.')
-        check(balance(a).remaining >= hold, 'Insufficient credit. Request more.')
+        check(balance(a).remaining >= hold, 'You don’t have enough credit left. Ask for more in Credits.')
         const spent = one('SELECT coalesce(sum(cost),0) n FROM usage WHERE ts>?', t - day).n
-        check(spent + hold <= dailyCap, 'Sponsor daily ceiling reached. Try later.')
+        check(spent + hold <= dailyCap, 'The sponsor’s daily ceiling is reached. Try again later.')
         const failures = one(
           "SELECT count(*) n, sum(id=?) mine FROM usage WHERE ts>? AND (state='unknown' OR (state='held' AND ts<?))",
           a.id,
           t - 3600000,
           t - 90000,
         )
-        check(
-          failures.n < 10 && failures.mine < 3,
-          'Repeated provider failures. Try later or contact the owner.',
-        )
+        check(failures.n < 10 && failures.mine < 3, 'Repeated provider failures. Try again in an hour.')
         const counts = one(
           "SELECT count(*) n, sum(id=?) mine, sum(id=? AND ts>?) minute, sum(ts>?) burst, sum(state='held' AND ts>?) busy, sum(id=? AND state='held' AND ts>?) active FROM usage WHERE ts>?",
           a.id,
@@ -296,18 +307,18 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
             counts.burst < 40 &&
             counts.busy < 8 &&
             !counts.active,
-          'Usage limit reached or brief in progress. Try later.',
+          'Another checklist is in progress, or a limit was reached. Try again later.',
         )
         check(
           !one("SELECT 1 FROM usage WHERE id=? AND job=? AND ts>? AND state!='unused'", a.id, job, t - 60000),
-          'Wait a minute before repeating this job.',
+          'Wait a minute before trying this job again.',
         )
         run("INSERT INTO usage VALUES (?,?,?,?,?,'held')", a.id, nonce, job, t, hold)
         return { id: a.id, nonce }
       })
     },
     settle({ id, nonce }, amount) {
-      // Unknown outcomes retain the full reservation, even across restarts.
+      // Unknown outcomes keep the full hold, even across restarts.
       const valid = Number.isSafeInteger(amount) && amount >= 0
       const state = !valid ? 'unknown' : amount > hold ? 'overrun' : amount ? 'charged' : 'unused'
       check(
@@ -320,7 +331,7 @@ export function ledger({ dir, budget = 0, daily = 1, signupLimit = 5, now = Date
         ).changes === 1,
         'Already settled.',
       )
-      check(state !== 'overrun', 'Unexpected usage. Billing paused.')
+      check(state !== 'overrun', 'This cost more than expected, so credits are paused.')
     },
   }
 }

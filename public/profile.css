@@ -1,0 +1,238 @@
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.field > .name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-small);
+}
+.tokens:hover {
+  border-color: var(--dim);
+}
+.tokens:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--link) 28%, transparent);
+  border-color: var(--link);
+}
+.chosen {
+  display: contents;
+}
+.chosen li {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.875rem;
+  background: var(--sunken);
+  border-radius: 6px;
+}
+.chosen li > span {
+  padding: 4px 2px 4px 10px;
+}
+.chosen button {
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  color: var(--dim);
+  background: transparent;
+  border: 0;
+}
+.chosen button:hover {
+  color: var(--bad);
+}
+.chosen button svg {
+  width: 14px;
+}
+.tokens input,
+.tokens input:is(:hover, :focus) {
+  flex: 1 1 150px;
+  width: auto;
+  min-height: 30px;
+  padding: 2px 6px;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+.problem {
+  font-size: 0.8125rem;
+  color: var(--bad);
+}
+.problem:empty {
+  display: none;
+}
+.settings {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+.toc {
+  position: sticky;
+  top: 92px;
+  display: grid;
+  gap: 2px;
+  height: auto;
+}
+.toc button {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 38px;
+  padding: 6px 10px;
+  color: var(--dim);
+  background: transparent;
+  border-color: transparent;
+  border-radius: var(--radius-small);
+}
+.toc button:hover {
+  color: var(--ink);
+  background: var(--sunken);
+}
+.toc svg {
+  width: 16px;
+  color: var(--ok);
+}
+.todo {
+  width: 12px;
+  height: 12px;
+  margin: 0 2px 0 0;
+  background: var(--sun);
+  border: 2px solid var(--sun-hover);
+  border-radius: 50%;
+}
+.part {
+  display: grid;
+  gap: 18px;
+  padding: 24px 26px 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.part + .part {
+  margin-top: 16px;
+}
+.part header p {
+  max-width: 64ch;
+  font-size: 0.875rem;
+}
+.short {
+  max-width: 200px;
+}
+.license {
+  padding: 18px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.license .link {
+  justify-self: start;
+  margin-left: -8px;
+}
+@media (max-width: 60em) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .toc {
+    display: none;
+  }
+}
+@media (max-width: 43.75em) {
+  .part {
+    margin-inline: -16px;
+    padding: 20px 16px;
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+label.drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  background: var(--bg);
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+.drop > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--link);
+}
+.hint.danger {
+  color: var(--bad);
+}
+.drop > span,
+.drop .hint {
+  display: grid;
+}
+.drop b {
+  font-size: 0.9375rem;
+}
+.drop input[type='file'] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.drop:hover,
+.drop:focus-within {
+  background: var(--brand-soft);
+  border-color: var(--link);
+}
+.drop:focus-within {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+.savebar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 12px 12px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-high);
+}
+.savebar small {
+  flex: 1;
+}
+.savebar.dirty {
+  border-color: var(--sun-hover);
+}
+.savebar.dirty small {
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (max-width: 43.75em) {
+  .savebar {
+    flex-wrap: wrap;
+    bottom: 0;
+    margin-inline: -16px;
+    padding: 12px 16px;
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .savebar small {
+    flex-basis: 100%;
+  }
+  .savebar button {
+    flex: 1;
+  }
+}
+@media (max-height: 34em) {
+  .savebar {
+    position: static;
+  }
+}

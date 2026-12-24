@@ -81,7 +81,7 @@ test('parallel connections, retries, exhaustion and a single owner-approved refi
     advance(i % 100 === 0 ? day : minute)
     db.settle(db.reserve(token, randomUUID(), job), hold)
   }
-  assert.throws(() => db.reserve(token, randomUUID(), job), /Insufficient/)
+  assert.throws(() => db.reserve(token, randomUUID(), job), /enough credit/)
   assert.equal(db.request(token).pending, true)
   assert.throws(() => second.request(token))
   db.decide(1, null)
